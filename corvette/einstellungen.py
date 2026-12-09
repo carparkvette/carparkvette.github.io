@@ -21,8 +21,9 @@ C5_MODELLJAHRE = range(1997, 2005)  # 1997, 1998, ..., 2004
 
 # Welche Autos gesucht werden (siehe profile.py). Weglassen, was man nicht braucht.
 #   "c5"    = Corvette C5 (1997–2004), jeder Zustand
+#   "c6"    = Corvette C6 (2005–2013), alle Varianten, jeder Zustand
 #   "c7z06" = Corvette C7 Z06 (2015–2019), ohne Totalschäden
-AKTIVE_PROFILE = ["c5", "c7z06"]
+AKTIVE_PROFILE = ["c5", "c6", "c7z06"]
 
 # Höflich zu den Webseiten sein: Sekunden Pause zwischen zwei Abrufen.
 PAUSE_ZWISCHEN_ABRUFEN = 2.0

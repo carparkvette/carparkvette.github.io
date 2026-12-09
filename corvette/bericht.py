@@ -49,6 +49,26 @@ SUCHLINKS_C7 = [
     ("🌐", "Classic Driver (Klassiker-Händler weltweit)", "https://www.classicdriver.com/en/cars", "c7z06"),
 ]
 
+SUCHLINKS_C6 = [
+    "Für die C6 (selbst nachschauen / Suchauftrag anlegen)",
+    ("🇩🇪", "mobile.de – Corvette 2005–2013", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1700%3B6%3B%3B&fr=2005%3A2013&dam=false", "c6"),
+    ("🇺🇸", "cars.com – Corvette 2005–2013", "https://www.cars.com/shopping/results/?makes[]=chevrolet&models[]=chevrolet-corvette&year_min=2005&year_max=2013&stock_type=used", "c6"),
+    ("🇺🇸", "AutoTrader.com – Corvette 2005–2013", "https://www.autotrader.com/cars-for-sale/chevrolet/corvette?startYear=2005&endYear=2013", "c6"),
+    ("🇺🇸", "CarGurus – Corvette", "https://www.cargurus.com/Cars/l-Used-Chevrolet-Corvette-d22", "c6"),
+    ("🇺🇸", "AutoTempest – Corvette 2005–2013 (viele Seiten auf einmal)", "https://www.autotempest.com/results?make=chevrolet&model=corvette&minyear=2005&maxyear=2013", "c6"),
+    ("🇺🇸", "Cars & Bids – C6", "https://carsandbids.com/search?q=corvette%20c6", "c6"),
+    ("🇺🇸", "Hemmings – Corvette", "https://www.hemmings.com/classifieds/cars-for-sale/chevrolet/corvette", "c6"),
+    ("🇺🇸", "CorvetteForum – Marktplatz C6", "https://www.corvetteforum.com/forums/c6-corvettes-for-sale-wanted-174/", "c6"),
+    ("🇩🇪", "eBay.de – Corvette C6", "https://www.ebay.de/sch/9801/i.html?_nkw=corvette+c6", "c6"),
+    ("🇨🇭", "AutoScout24.ch – Corvette", "https://www.autoscout24.ch/de/s/mo-corvette/mk-chevrolet", "c6"),
+    ("🇬🇧", "Car & Classic – C6", "https://www.carandclassic.com/search?q=corvette%20c6", "c6"),
+    ("🌐", "Facebook Marketplace – Corvette C6", "https://www.facebook.com/marketplace/search/?query=corvette%20c6", "c6"),
+    "Preisarchive C6: was eine C6 wirklich gebracht hat",
+    ("📊", "Bring a Trailer – verkaufte C6", "https://bringatrailer.com/chevrolet/c6-corvette/", "c6"),
+    ("📊", "bid.cars – C6 bei Copart/IAAI (mit Endpreisen)", "https://bid.cars/en/search/results?search-type=filters&type=Automobile&make=Chevrolet&model=Corvette&year-from=2005&year-to=2013", "c6"),
+    ("📊", "Stat.vin – Corvette", "https://stat.vin/cars/chevrolet/corvette", "c6"),
+]
+
 SUCHLINKS = [
     "Inserate (sperren Programme – bitte selbst schauen)",
     ("🇺🇸", "Hemmings", "https://www.hemmings.com/classifieds/cars-for-sale/chevrolet/corvette"),
@@ -358,9 +378,18 @@ def erzeugen(db) -> str:
         del a["qk"]
     daten = json.dumps(autos, ensure_ascii=False).replace("</", "<\\/")
     links = ""
-    for eintrag in SUCHLINKS + SUCHLINKS_C7:
+    # Japan/Export-Links gelten für alle Profile – für die C6 eine Kopie mit "c6"
+    japan_c6 = []
+    if "c6" in {p.id for p in profile.aktive()}:
+        start = SUCHLINKS.index(next(e for e in SUCHLINKS if isinstance(e, str) and e.startswith("Japan")))
+        for e in SUCHLINKS[start:]:
+            if isinstance(e, str) and not e.startswith("Japan"):
+                break
+            japan_c6.append(e.replace("Exportbörsen", "Exportbörsen für die C6") if isinstance(e, str) else tuple(e[:3]) + ("c6",))
+    for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7:
         if isinstance(eintrag, str):
-            links += f'<h4 data-pr="{"c7z06" if "Z06" in eintrag else "c5"}">{eintrag}</h4>'
+            pr = "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
+            links += f'<h4 data-pr="{pr}">{eintrag}</h4>'
         else:
             f, n, u = eintrag[:3]
             pr = eintrag[3] if len(eintrag) > 3 else "c5"
@@ -1616,6 +1645,16 @@ const C7_CHECK = [
   ["Reifen", /Reifen/, "Reifenalter (Cup 2 / Run-Flat) – DOT-Nummer prüfen"],
   ["Historie", /Unfall|Carfax/, "Carfax/Autocheck, Rennstrecken-Nutzung, Track-Mods?"],
 ];
+const C6_CHECK = [
+  ["Z06/427 (LS7)", /Motor|Ventil|Öl/, "Nur Z06/427 (LS7): Ventilführungen geprüft/gemacht? (bekanntes Problem – Nachweis/Rechnung?)"],
+  ["Lenkradschloss", /Lenkradschloss/, "„Service Steering Column“-Meldung? Rückruf/Abschaltung erledigt?"],
+  ["Türöffner", /Elektrik|Batterie|Tür/, "Elektrische Türöffner (innen/außen) gehen zuverlässig? Notentriegelung bekannt?"],
+  ["Öl", /Undicht|Öl/, "Ölverlust (Ölwanne, Hauptdichtring hinten)? Ölverbrauch?"],
+  ["Kupplung (Schalter)", /Kupplung/, "Kupplung trennt sauber? Nehmerzylinder/Leitung entlüftet (bekannt bei C6)?"],
+  ["Automatik", /Getriebe/, "Ab 2006 Paddle-Shift-Automatik: schaltet weich, kein Rucken?"],
+  ["Dach", /Verdeck|Targa|Glasdach/, "Targa-Dach/Verdeck dicht, Dichtungen ok? Elektrisches Verdeck (Cabrio) funktioniert?"],
+  ["Fahrwerk", /Fahrwerk|Stoßdämpfer/, "Magnetic Ride (falls vorhanden): Warnmeldung? Dämpfer sehr teuer."],
+];
 const C5_CHECK = [
   ["Lenkradschloss", /Lenkradschloss/, "„Service Steering Column“-Meldung? Rückruf erledigt?"],
   ["Klappscheinwerfer", /Scheinwerfermotor/, "gehen beide Scheinwerfer sauber auf und zu?"],
@@ -1643,7 +1682,7 @@ function merkmalBlock(a) {
   }
   if (a.al && a.al.length) h += `<details class="mk-seite"><summary>Ausstattungsliste der Seite (${a.al.length})</summary>${a.al.map(esc).join(" · ")}</details>`;
   const alles = JSON.stringify(mk);
-  const check = (PROF === "c7z06" ? C7_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
+  const check = (PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
   let hinweis;
   if (!a.tx) hinweis = "Der Inseratstext wird gerade nach und nach eingelesen (bei jedem Suchlauf ein Stück, nachts viel). Schau später nochmal – oder öffne das Inserat.";
   else if (!h) hinweis = /IAAI|Copart/.test(a.q) ? "Versicherungsauktion: Es gibt keinen Verkäufertext – die Schadensangaben der Auktion stehen oben beim Zustand." : "Im Inserat steht nichts Auswertbares zu Ausstattung, Mängeln oder Reparaturen.";

@@ -6,7 +6,7 @@ Welche Profile aktiv sind, steht in einstellungen.py (AKTIVE_PROFILE).
 import re
 from dataclasses import dataclass, field
 
-from . import c5, c7z06
+from . import c5, c6, c7z06
 
 
 @dataclass
@@ -28,6 +28,10 @@ PROFILE = {
     "c5": Profil(
         id="c5", name="Corvette C5 (1997–2004)", kurz="C5", modelljahre=range(1997, 2005),
         einstufen=c5.einstufen, jahr_aus_vin=c5.jahr_aus_vin, such_jahre=(1997, 2004),
+    ),
+    "c6": Profil(
+        id="c6", name="Corvette C6 (2005–2013)", kurz="C6", modelljahre=range(2005, 2014),
+        einstufen=c6.einstufen, jahr_aus_vin=c6.jahr_aus_vin, such_jahre=(2005, 2013),
     ),
     "c7z06": Profil(
         id="c7z06", name="Corvette C7 Z06 (2015–2019)", kurz="C7 Z06", modelljahre=range(2015, 2020),

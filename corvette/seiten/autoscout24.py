@@ -27,6 +27,12 @@ TEILSUCHEN = {
         ("19|1689||", 1997, 2004, None, None),       # Chevrolet Corvette, EZ 1997–2004
         ("19|1689||", 2005, None, 310, None),        # Chevrolet Corvette, später zugelassen
     ],
+    "c6": [
+        ("16380|||", 2005, 2013, None, None),        # Corvette, EZ 2005–2013
+        ("19|1689||", 2005, 2013, None, None),       # Chevrolet Corvette, EZ 2005–2013
+        ("16380|||", 2014, None, 330, None),         # später zugelassen, max. 330 kW (C6 ohne Z06/ZR1; C7 hat 343+)
+        ("19|1689||", 2014, None, 330, None),
+    ],
     "c7z06": [  # Z06: 478 kW – ab 440 kW bleiben nur Z06/ZR1/C8 übrig, die Erkennung sortiert
         ("16380|||", 2014, None, None, 440),
         ("19|1689||", 2014, None, None, 440),

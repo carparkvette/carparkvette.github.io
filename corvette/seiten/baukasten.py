@@ -112,6 +112,10 @@ def variante(text: str) -> str:
     t = text.lower()
     if "z06" in t:
         return "Z06"
+    if re.search(r"\bzr-?1\b", t):
+        return "ZR1"
+    if "grand sport" in t:
+        return "Grand Sport" + (" Cabrio" if re.search(r"convertible|cabrio|roadster", t) else "")
     if re.search(r"convertible|cabrio|roadster|spider|décapotable|cabriolet|kabriolet|\bcab\b|\bconv\b", t):
         return "Cabrio"
     if re.search(r"hardtop|fixed roof|\bfrc\b", t):
