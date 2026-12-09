@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, autobazar, autoscout24, autotraderca, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
+from . import (mobilede, autobazar, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
                copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, tcv, uscartrader, willhaben, zweitehands)
 
@@ -50,11 +50,12 @@ SEITEN = [
     # Japan (Export)
     tcv,             # TCV / tradecarview – Preise ab Hafen (FOB)
     sbtjapan,        # SBT Japan – Preise ab Hafen (FOB)
+    carsensor,       # CarSensor – Händler in Japan (Kauf über Export-Vermittler)
     goonetex,        # Goo-net Exchange – Preise ab Hafen (FOB), Jahr = japanische Erstzulassung
 ]
 
 # Schnelle Seiten für den automatischen Lauf alle 30 Minuten (python main.py --schnell).
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
-SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
+SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "carsensor", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
            "autovit", "mobilebg", "autobazar", "polovni", "sscom"}
