@@ -376,7 +376,21 @@ def erzeugen(db) -> str:
     gruppen_bilden(autos)
     for a in autos:
         del a["qk"]
-    daten = json.dumps(autos, ensure_ascii=False).replace("</", "<\\/")
+    anzahl = {p.id: sum(1 for a in autos if a["pr"] == p.id and a["on"]) for p in profile.aktive()}
+    version = datetime.now().strftime("%Y%m%d%H%M")
+    if E.CLOUD:
+        # Jeder Reiter bekommt seine eigene Datendatei – das Handy lädt nur die, die gerade angezeigt wird
+        for p in profile.aktive():
+            teil = json.dumps([a for a in autos if a["pr"] == p.id], ensure_ascii=False, separators=(",", ":"))
+            (BERICHT_DATEI.parent / f"daten_{p.id}.js").write_text(
+                "window.AUTODATEN=" + teil.replace("</", "<\\/") + ";", encoding="utf-8")
+        daten = "(window.AUTODATEN || [])"
+        lader = ("<script>(function(){var p='c5';try{p=localStorage.getItem('c5-profil')||'c5'}catch(e){}"
+                 f"var P={json.dumps(list(profil_namen))};if(P.indexOf(p)<0)p=P[0];"
+                 f"document.write('<script src=\"daten_'+p+'.js?v={version}\"><\\/script>');}})();</script>")
+    else:
+        daten = json.dumps(autos, ensure_ascii=False).replace("</", "<\\/")
+        lader = ""
     links = ""
     # Japan/Export-Links gelten für alle Profile – für die C6 eine Kopie mit "c6"
     japan_c6 = []
@@ -394,7 +408,8 @@ def erzeugen(db) -> str:
             f, n, u = eintrag[:3]
             pr = eintrag[3] if len(eintrag) > 3 else "c5"
             links += f'<a data-pr="{pr}" href="{u}" target="_blank" rel="noopener noreferrer">{f} {n}</a>'
-    html = (VORLAGE.replace("__DATEN__", daten)
+    html = (VORLAGE.replace("__DATEN_LADER__", lader).replace("__DATEN__", daten)
+                   .replace("__ANZAHL__", json.dumps(anzahl))
                    .replace("__SUCHLINKS__", links)
                    .replace("__HEIMAT__", json.dumps(
                        {"name": HEIMAT_NAME, "lat": E.HEIMAT_LAT, "lon": E.HEIMAT_LON} if E.HEIMAT_LAT is not None else None,
@@ -802,6 +817,10 @@ VORLAGE = r"""<!DOCTYPE html>
   .stern { color: #111827; }
   .stern.an { background: #f59e0b; color: #fff; }
   .auto { cursor: pointer; }
+  .mehr-karten { grid-column: 1 / -1; display: block; width: 100%; margin: 6px 0 20px; padding: 14px; border-radius: 14px;
+                 border: 1px dashed var(--linie, #d1d5db); background: transparent; color: inherit; font-size: .95rem; cursor: pointer; }
+  /* Karten außerhalb des Bildschirms erst zeichnen, wenn sie gebraucht werden */
+  .auto { content-visibility: auto; contain-intrinsic-size: auto 720px; }
   /* Dropdown mit Häkchen */
   .mw-feld { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 600; color: #374151; position: relative; }
   .mw { position: relative; }
@@ -1078,8 +1097,12 @@ try {
   <div id="g-text"></div>
 </div>
 
+__DATEN_LADER__
 <script>
 const ALLE_AUTOS = __DATEN__;
+const ANZAHL = __ANZAHL__;          // Autos online je Reiter (für die Zahlen auf den Reitern)
+const KARTEN_SCHRITT = 40;         // so viele Karten auf einmal, weitere beim Runterscrollen
+let RESTGRUPPEN = [], KARTEN_BEOBACHTER = null;
 const PROFILE = __PROFILE__;
 let PROF = "c5";
 try { PROF = localStorage.getItem("c5-profil") || "c5"; } catch (e) {}
@@ -1157,7 +1180,7 @@ document.title = PROFILE[PROF] + " – alle Angebote";
 $_("titel").innerHTML = PROFILE[PROF].replace(/ \((.*)\)/, (m, jahre) => ` <small>${jahre} · alle Angebote</small>`);
 $_("profile").innerHTML = Object.entries(PROFILE).map(([id, name]) =>
   `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${name.replace(/ \(.*/, "")} ` +
-  `<small>${ALLE_AUTOS.filter(a => a.pr === id && a.on).length}</small></button>`).join("");
+  `<small>${ANZAHL[id] || 0}</small></button>`).join("");
 $_("profile").addEventListener("click", e => {
   const b = e.target.closest("[data-pr]"); if (!b || b.dataset.pr === PROF) return;
   try { localStorage.setItem("c5-profil", b.dataset.pr); } catch (e) {}
@@ -1478,8 +1501,35 @@ function zeigen() {
   const mehrfach = [...gruppen.values()].filter(g => g.length > 1).length;
   $("info").textContent = `${zahl(gruppen.size)} Autos (${zahl(liste.length)} Angebote)` +
     (mehrfach ? ` · ${mehrfach} davon auf mehreren Seiten – siehe Reiter oben in der Karte` : "");
-  $("liste").innerHTML = gruppen.size ? [...gruppen.values()].map(gruppenKarte).join("") :
+  const alle = [...gruppen.values()];
+  RESTGRUPPEN = alle.slice(KARTEN_SCHRITT);
+  $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
     `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`;
+  karteBeobachten();
+}
+
+// ---- Karten in Portionen: die nächsten kommen, sobald man in die Nähe des Listenendes scrollt ----
+function mehrMarke() {
+  return RESTGRUPPEN.length ? `<button type="button" class="mehr-karten" id="mehr-karten">⬇ Weitere ${zahl(RESTGRUPPEN.length)} Autos anzeigen</button>` : "";
+}
+function weitereKarten() {
+  const marke = document.getElementById("mehr-karten");
+  if (!marke || !RESTGRUPPEN.length) return;
+  const teil = RESTGRUPPEN.splice(0, KARTEN_SCHRITT);
+  marke.insertAdjacentHTML("beforebegin", teil.map(gruppenKarte).join(""));
+  if (RESTGRUPPEN.length) marke.textContent = `⬇ Weitere ${zahl(RESTGRUPPEN.length)} Autos anzeigen`;
+  else marke.remove();
+}
+function karteBeobachten() {
+  const marke = document.getElementById("mehr-karten");
+  if (!marke) return;
+  marke.onclick = weitereKarten;
+  if (typeof IntersectionObserver === "undefined") return;
+  if (!KARTEN_BEOBACHTER) KARTEN_BEOBACHTER = new IntersectionObserver(eintraege => {
+    if (eintraege.some(x => x.isIntersecting)) weitereKarten();
+  }, {rootMargin: "1200px 0px"});
+  KARTEN_BEOBACHTER.disconnect();
+  KARTEN_BEOBACHTER.observe(marke);
 }
 
 let SICHTBAR = new Map();
