@@ -462,6 +462,7 @@ VORLAGE = r"""<!DOCTYPE html>
               text-transform: uppercase; letter-spacing: .9px; color: var(--akzent); }
   .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px 12px; align-items: end; }
   .fgrid .breit { grid-column: 1 / -1; }
+  .fg-hinweis { text-transform: none; letter-spacing: 0; font-size: .95em; opacity: .8; }
   .fgrid label, .fgrid .land-feld { width: auto !important; }
   .fgrid input, .fgrid select { width: 100%; }
   .filter .fgrid input[type=search] { width: 100%; }
@@ -837,7 +838,6 @@ try {
     <div class="fgrid">
       <label>Baujahr von<select id="f-jvon"></select></label>
       <label>Baujahr bis<select id="f-jbis"></select></label>
-      <label>Variante<select id="f-var"></select></label>
       <label>Getriebe<select id="f-getriebe"></select></label>
       <label>Farbe<select id="f-farbe"></select></label>
       <label><span id="f-c5-titel">Richtiges Modell?</span>
@@ -851,6 +851,7 @@ try {
           <option value="alle">anzeigen</option>
           <option value="nur">nur diese</option>
         </select></label>
+      <label class="breit">Variante <small class="fg-hinweis">(nichts gewählt = alle)</small><span class="chips" id="f-var"></span></label>
       <label class="breit">Zustand<span class="chips" id="f-zustand"></span></label>
     </div>
   </section>
@@ -1100,7 +1101,9 @@ function landText() {
 }
 const jahre = [...new Set(AUTOS.map(a => a.j).filter(Boolean))].sort();
 optionen($("f-jvon"), jahre, "egal"); optionen($("f-jbis"), jahre, "egal");
-optionen($("f-var"), [...new Set(AUTOS.map(a => a.va).filter(Boolean))].sort(), "Alle");
+const VARIANTEN = zaehle("va");
+$("f-var").innerHTML = Object.keys(VARIANTEN).filter(v => v && v !== "null" && v !== "undefined").sort((x, y) => VARIANTEN[y] - VARIANTEN[x]).map(v =>
+  `<span class="chip aus" data-v="${esc(v)}">${esc(v)} <small>${VARIANTEN[v]}</small></span>`).join("");
 function mitAnzahl(id, feld, alleText, ohneText) {
   const z = zaehle(feld);
   const werte = Object.keys(z).filter(w => w !== "").sort();
@@ -1139,7 +1142,7 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
 const FELDER = ["f-suche", "f-sort", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
-                "f-pmax", "f-kmmax", "f-var", "f-status", "f-pmin", "f-farbe", "f-getriebe", "f-art",
+                "f-pmax", "f-kmmax", "f-status", "f-pmin", "f-farbe", "f-getriebe", "f-art",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
   try {
@@ -1151,6 +1154,8 @@ function laden() {
     document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.toggle("an", laenderAlt.includes(c.dataset.l)));
     const quellenAlt = g.quellen || (g["f-quelle"] ? [g["f-quelle"]] : []);
     document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.toggle("an", quellenAlt.includes(c.dataset.qn)));
+    const varAlt = g.varianten || (g["f-var"] ? [g["f-var"]] : []);
+    document.querySelectorAll(".chip[data-v]").forEach(c => c.classList.toggle("an", varAlt.includes(c.dataset.v)));
   } catch (e) {}
   landText();
   quelleText();
@@ -1161,6 +1166,7 @@ function merken() {
   g.ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
   g.laender = [...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l);
   g.quellen = [...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn);
+  g.varianten = [...document.querySelectorAll(".chip.an[data-v]")].map(c => c.dataset.v);
   try { localStorage.setItem(FILTER_SCHLUESSEL, JSON.stringify(g)); } catch (e) {}
 }
 
@@ -1174,7 +1180,7 @@ function zeigen() {
   const suche = $("f-suche").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const laenderAn = new Set([...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l)), jvon = +$("f-jvon").value || 0, jbis = +$("f-jbis").value || 9999;
   const pmax = +$("f-pmax").value || 0, kmmax = +$("f-kmmax").value || 0;
-  const va = $("f-var").value, status = $("f-status").value;
+  const varAn = new Set([...document.querySelectorAll(".chip.an[data-v]")].map(c => c.dataset.v)), status = $("f-status").value;
   const quellenAn = new Set([...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn)), dmax = +$("f-dmax").value || 0, nurSicher = $("f-c5").value === "sicher";
   const zust = new Set([...document.querySelectorAll(".chip.an[data-z]")].map(c => c.dataset.z));
   const ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
@@ -1205,7 +1211,7 @@ function zeigen() {
     (!a.j || (a.j >= jvon && a.j <= jbis)) &&
     (!pmax || (a[pfeld] != null && a[pfeld] <= pmax)) &&
     (!kmmax || (a.km != null && a.km <= kmmax)) &&
-    (!va || a.va === va) &&
+    (!varAn.size || varAn.has(a.va)) &&
     (status === "alle" || (status === "merk" ? !!MERK[a.k]
       : status === "neu-ungesehen" ? a.on && !GESEHEN[a.k]
       : status === "gesehen" ? !!GESEHEN[a.k]
@@ -1588,10 +1594,14 @@ $("f-reset").onclick = () => {
   document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.remove("an"));
+  document.querySelectorAll(".chip[data-v]").forEach(c => c.classList.remove("an"));
   landText();
   quelleText();
   zeigen();
 };
+$("f-var").addEventListener("click", e => {
+  const c = e.target.closest(".chip[data-v]"); if (c) { e.preventDefault(); c.classList.toggle("an"); zeigen(); }
+});
 $("quelle-box").addEventListener("click", e => {
   const c = e.target.closest(".chip[data-qn]");
   const s = e.target.closest("[data-qgruppe]");
