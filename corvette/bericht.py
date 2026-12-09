@@ -9,7 +9,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import ausstattung, ausstattung_c7, bewertung, datenbank, inserat_text, merkmale, profile, vin
+from . import ausstattung, ausstattung_c7, bewertung, datenbank, inserat_text, merkmale, profile, vin, waehrung
 from . import einstellungen as E
 from .einstellungen import BERICHT_DATEI, FOTO_ORDNER, HEIMAT_NAME, PROJEKT_ORDNER
 from .entfernung import luftlinie_km
@@ -337,6 +337,12 @@ def erzeugen(db) -> str:
                    .replace("__RUECKRUFE__", json.dumps(rueckrufe, ensure_ascii=False).replace("</", "<\\/"))
                    .replace("__SCHN__", str(E.SCHNAEPPCHEN_AB_PROZENT))
                    .replace("__PROFILE__", json.dumps(profil_namen, ensure_ascii=False))
+                   .replace("__IMPORT_CH__", json.dumps({
+                       "chf_in_eur": round(waehrung.kurse().get("CHF", E.EURO_KURS["CHF"]), 4),
+                       "transport_usa": E.CH_TRANSPORT_USA, "transport_europa": E.CH_TRANSPORT_EUROPA,
+                       "zoll": E.CH_ZOLL_EUR, "autosteuer": E.CH_AUTOMOBILSTEUER, "mwst": E.CH_MWST,
+                       "pruefung_usa": E.CH_PRUEFUNG_USA, "pruefung_europa": E.CH_PRUEFUNG_EUROPA,
+                       "auktion": E.AUKTION_GEBUEHR_USA}))
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
                    .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
     BERICHT_DATEI.write_text(html, encoding="utf-8")
@@ -450,6 +456,19 @@ VORLAGE = r"""<!DOCTYPE html>
                font-weight: 600; font-size: .88rem; }
   .k1 { background: var(--akzent); color: #fff; } .k2 { background: #f3f4f6; color: var(--text); }
   .leer-hinweis { grid-column: 1/-1; text-align: center; color: var(--leise); padding: 40px; }
+  .fgruppe { width: 100%; border-top: 1px solid var(--linie); padding-top: 10px; }
+  .fgruppe:first-of-type { border-top: 0; padding-top: 0; }
+  .fg-titel { margin: 0 0 8px; font-family: var(--kopf-schrift, inherit); font-size: .86rem; font-weight: 800;
+              text-transform: uppercase; letter-spacing: .9px; color: var(--akzent); }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px 12px; align-items: end; }
+  .fgrid .breit { grid-column: 1 / -1; }
+  .fgrid label, .fgrid .land-feld { width: auto !important; }
+  .fgrid input, .fgrid select { width: 100%; }
+  .filter .fgrid input[type=search] { width: 100%; }
+  .z06-box { width: 100%; }
+  .z06-box .fg-titel { color: #92400e; }
+  #f-reset { width: 100%; text-align: center; font-weight: 600; }
+  @media (max-width: 700px) { .fgrid { grid-template-columns: 1fr 1fr; } }
   .mehr-filter { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; width: 100%; padding-top: 8px; }
   .mehr-box { width: 100%; border-top: 1px dashed var(--linie); padding-top: 6px; }
   .mehr-box > summary { cursor: pointer; font-size: .85rem; font-weight: 600; color: #374151; padding: 4px 0; }
@@ -712,6 +731,14 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel .fakten > span { background: #1d2330; }
   html.dunkel .chip.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
   html.dunkel .stern { background: rgba(20,24,33,.8); color: #fcd34d; }
+  .stern { color: #111827; }
+  .stern.an { background: #f59e0b; color: #fff; }
+  .auto { cursor: pointer; }
+  header h1 small { display: block; font-size: .62em; letter-spacing: 1px; color: #c7cad1; font-weight: 700; margin-top: 2px; }
+  html.dunkel .import summary, html.dunkel .import b { color: #bfdbfe; }
+  html.dunkel .import td { border-bottom-color: #1e3a5f; }
+  html.dunkel .profile .profil.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  @media (max-width: 700px) { header::before, header::after { opacity: .45; } }
 
   @media (max-width: 700px) {
     header { padding: 16px 16px 30px; padding-top: max(16px, env(safe-area-inset-top)); }
@@ -746,6 +773,7 @@ try {
 <div class="filter zu" id="filter">
   <button class="filter-knopf" id="filter-knopf">Filter &amp; Sortierung ▾</button>
   <div class="z06-box" id="z06-box" hidden>
+    <h3 class="fg-titel">🏁 Z06-Ausstattung</h3>
     <label class="halb">Paket<select id="f-paket">
       <option value="">alle</option>
       <option value="ohne1">ohne kahle 1LZ</option>
@@ -755,80 +783,127 @@ try {
     <label class="halb">Ausstattungs-Punkte ab<input class="zahl" type="number" id="f-punkte" min="0" step="1" placeholder="egal"></label>
     <div class="z06-chips" id="z06-chips"></div>
   </div>
-  <label>Suche<input type="search" id="f-suche" placeholder="z. B. Z06, rot, Texas, VIN …"></label>
-  <label>Sortierung
-    <select id="f-sort">
-      <option value="preis-auf">Preis: niedrigster zuerst</option>
-      <option value="dp-auf">Preis fertig in DE (inkl. Import): niedrigster zuerst</option>
-      <option value="deal">Schnäppchen: größte Ersparnis zuerst</option>
-      <option value="preis-ab">Preis: höchster zuerst</option>
-      <option value="jahr-ab">Baujahr: neuestes zuerst</option>
-      <option value="jahr-auf">Baujahr: ältestes zuerst</option>
-      <option value="km-auf">Kilometer: wenigste zuerst</option>
-      <option value="nah">Entfernung: nächstes zuerst</option>
-      <option value="ausst">Ausstattung: beste zuerst (Z06)</option>
-      <option value="neu">Neueste Funde zuerst</option>
-      <option value="ende">Auktionen: endet zuerst</option>
-    </select></label>
-  <div class="land-feld"><span class="land-titel">Länder</span>
-    <details class="land-auswahl" id="land-box"><summary id="land-text">Alle Länder</summary>
-      <div class="land-schnell">
-        <button type="button" data-gruppe="alle">Alle</button>
-        <button type="button" data-gruppe="europa">🇪🇺 Europa</button>
-        <button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button>
-        <button type="button" data-gruppe="de">🇩🇪 nur Deutschland</button>
-      </div>
-      <div class="chips" id="f-laender"></div>
-    </details></div>
-  <label>Quelle<select id="f-quelle"></select></label>
-  <label class="halb">Entfernung bis (km)<input class="zahl" type="number" id="f-dmax" min="0" step="100" placeholder="egal"></label>
-  <label class="halb"><span id="f-c5-titel">Wirklich das richtige Modell?</span>
-    <select id="f-c5" title="✔ sicher: Fahrgestellnummer, Modelljahr oder Modellname im Inserat bestätigen es.&#10;❔ wahrscheinlich: nur aus Erstzulassung, Motor oder PS geschlossen – im Inserat nachprüfen.">
-      <option value="">alle zeigen (sicher + wahrscheinlich)</option>
-      <option value="sicher">nur ganz sichere</option>
-    </select></label>
-  <label class="halb">Umbauten / Rennwagen
-    <select id="f-umbau">
-      <option value="">ausblenden</option>
-      <option value="alle">anzeigen</option>
-      <option value="nur">nur diese</option>
-    </select></label>
-  <label class="halb">Baujahr von<select id="f-jvon"></select></label>
-  <label class="halb">Baujahr bis<select id="f-jbis"></select></label>
-  <label class="halb">Preis bis (€)<input class="zahl" type="number" id="f-pmax" min="0" step="1000" placeholder="egal"></label>
-  <label class="halb">km bis<input class="zahl" type="number" id="f-kmmax" min="0" step="10000" placeholder="egal"></label>
-  <label class="halb">Variante<select id="f-var"></select></label>
-  <label class="halb">Getriebe<select id="f-getriebe"></select></label>
-  <label>Status
-    <select id="f-status">
-      <option value="online">Nur online</option>
-      <option value="offline">Nur nicht mehr online</option>
-      <option value="alle">Alle</option>
-      <option value="merk">⭐ Nur Merkliste</option>
-      <option value="neu-ungesehen">👁 Nur noch nicht angeschaute</option>
-      <option value="gesehen">👁 Nur schon angeschaute</option>
-    </select></label>
-  <label>Zustand<span class="chips" id="f-zustand"></span></label>
-  <details class="mehr-box" id="mehr-box"><summary>Weitere Filter: Preis ab, Farbe, Ausstattung (Z51 …), Schnäppchen, Import <span id="mehr-aktiv"></span></summary>
-  <div class="mehr-filter">
-    <label class="halb">Preis ab (€)<input class="zahl" type="number" id="f-pmin" min="0" step="1000" placeholder="egal"></label>
-    <label class="halb">Farbe<select id="f-farbe"></select></label>
-    <label class="halb">Angebotsart<select id="f-art"></select></label>
-    <label class="halb">Preisfilter gilt für
-      <select id="f-pbasis">
-        <option value="e">Kaufpreis</option>
-        <option value="dp">Preis fertig in DE (inkl. Import)</option>
-      </select></label>
-    <label class="halb">Marktvergleich
-      <select id="f-deal">
-        <option value="">alle</option>
-        <option value="s">💰 nur Schnäppchen</option>
-        <option value="f">günstiger als der Markt</option>
-      </select></label>
-    <label>Ausstattung (alle gewählten müssen passen)<span class="chips" id="f-ausst"></span></label>
-  </div>
-  </details>
-  <button class="leer" id="f-reset">Filter zurücksetzen</button>
+
+  <section class="fgruppe">
+    <h3 class="fg-titel">🔎 Suchen &amp; Sortieren</h3>
+    <div class="fgrid">
+      <label class="breit">Suche<input type="search" id="f-suche" placeholder="z. B. Z06, rot, Texas, VIN …"></label>
+      <label class="breit">Sortierung
+        <select id="f-sort">
+          <option value="preis-auf">Preis: niedrigster zuerst</option>
+          <option value="dp-auf">Preis fertig in DE (inkl. Import): niedrigster zuerst</option>
+          <option value="deal">Schnäppchen: größte Ersparnis zuerst</option>
+          <option value="preis-ab">Preis: höchster zuerst</option>
+          <option value="jahr-ab">Baujahr: neuestes zuerst</option>
+          <option value="jahr-auf">Baujahr: ältestes zuerst</option>
+          <option value="km-auf">Kilometer: wenigste zuerst</option>
+          <option value="nah">Entfernung: nächstes zuerst</option>
+          <option value="ausst">Ausstattung: beste zuerst (Z06)</option>
+          <option value="neu">Neueste Funde zuerst</option>
+          <option value="ende">Auktionen: endet zuerst</option>
+        </select></label>
+      <label>Auktionen
+        <select id="f-auktion">
+          <option value="">anzeigen</option>
+          <option value="aus">ausblenden</option>
+          <option value="nur">nur Auktionen</option>
+        </select></label>
+    </div>
+  </section>
+
+  <section class="fgruppe">
+    <h3 class="fg-titel">💶 Preis &amp; Kilometer</h3>
+    <div class="fgrid">
+      <label>Preis ab (€)<input class="zahl" type="number" id="f-pmin" min="0" step="1000" placeholder="egal"></label>
+      <label>Preis bis (€)<input class="zahl" type="number" id="f-pmax" min="0" step="1000" placeholder="egal"></label>
+      <label>km bis<input class="zahl" type="number" id="f-kmmax" min="0" step="10000" placeholder="egal"></label>
+      <label>Preis gilt für
+        <select id="f-pbasis">
+          <option value="e">Kaufpreis</option>
+          <option value="dp">Preis fertig in DE (inkl. Import)</option>
+        </select></label>
+      <label>Marktvergleich
+        <select id="f-deal">
+          <option value="">alle</option>
+          <option value="s">💰 nur Schnäppchen</option>
+          <option value="f">günstiger als der Markt</option>
+        </select></label>
+      <label>Angebotsart<select id="f-art"></select></label>
+    </div>
+  </section>
+
+  <section class="fgruppe">
+    <h3 class="fg-titel">🚗 Das Auto</h3>
+    <div class="fgrid">
+      <label>Baujahr von<select id="f-jvon"></select></label>
+      <label>Baujahr bis<select id="f-jbis"></select></label>
+      <label>Variante<select id="f-var"></select></label>
+      <label>Getriebe<select id="f-getriebe"></select></label>
+      <label>Farbe<select id="f-farbe"></select></label>
+      <label><span id="f-c5-titel">Richtiges Modell?</span>
+        <select id="f-c5" title="✔ sicher: Fahrgestellnummer, Modelljahr oder Modellname im Inserat bestätigen es.&#10;❔ wahrscheinlich: nur aus Erstzulassung, Motor oder PS geschlossen – im Inserat nachprüfen.">
+          <option value="">sicher + wahrscheinlich</option>
+          <option value="sicher">nur ganz sichere</option>
+        </select></label>
+      <label>Umbauten / Rennwagen
+        <select id="f-umbau">
+          <option value="">ausblenden</option>
+          <option value="alle">anzeigen</option>
+          <option value="nur">nur diese</option>
+        </select></label>
+      <label class="breit">Zustand<span class="chips" id="f-zustand"></span></label>
+    </div>
+  </section>
+
+  <section class="fgruppe">
+    <h3 class="fg-titel">🌍 Wo &amp; woher</h3>
+    <div class="fgrid">
+      <div class="land-feld"><span class="land-titel">Länder</span>
+        <details class="land-auswahl" id="land-box"><summary id="land-text">Alle Länder</summary>
+          <div class="land-schnell">
+            <button type="button" data-gruppe="alle">Alle</button>
+            <button type="button" data-gruppe="europa">🇪🇺 Europa</button>
+            <button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button>
+            <button type="button" data-gruppe="de">🇩🇪 nur Deutschland</button>
+          </div>
+          <div class="chips" id="f-laender"></div>
+        </details></div>
+      <div class="land-feld"><span class="land-titel">Quellen (Webseiten)</span>
+        <details class="land-auswahl" id="quelle-box"><summary id="quelle-text">Alle Quellen</summary>
+          <div class="land-schnell">
+            <button type="button" data-qgruppe="alle">Alle</button>
+            <button type="button" data-qgruppe="ohne-auktion">ohne Unfall-Auktionen</button>
+            <button type="button" data-qgruppe="nur-auktion">nur Auktionen</button>
+          </div>
+          <div class="chips" id="f-quellen"></div>
+        </details></div>
+      <label>Entfernung bis (km)<input class="zahl" type="number" id="f-dmax" min="0" step="100" placeholder="egal"></label>
+    </div>
+  </section>
+
+  <section class="fgruppe">
+    <h3 class="fg-titel">⭐ Meine Liste</h3>
+    <div class="fgrid">
+      <label class="breit">Anzeigen
+        <select id="f-status">
+          <option value="online">Nur online</option>
+          <option value="offline">Nur nicht mehr online</option>
+          <option value="alle">Alle</option>
+          <option value="merk">⭐ Nur Merkliste</option>
+          <option value="neu-ungesehen">👁 Nur noch nicht angeschaute</option>
+          <option value="gesehen">👁 Nur schon angeschaute</option>
+        </select></label>
+    </div>
+  </section>
+
+  <section class="fgruppe" id="ausst-gruppe">
+    <h3 class="fg-titel">🧰 Ausstattung</h3>
+    <div class="fgrid">
+      <label class="breit">Alle gewählten müssen passen<span class="chips" id="f-ausst"></span></label>
+    </div>
+  </section>
+  <span id="mehr-aktiv" hidden></span>
+  <button class="leer" id="f-reset">↺ Alle Filter zurücksetzen</button>
 </div>
 
 <div class="suchlinks" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -887,6 +962,10 @@ function naechsteZeigen() {
 }
 naechsteZeigen();
 setInterval(naechsteZeigen, 60000);
+// "fertig in DE" -> "fertig in CH" für Nutzer aus der Schweiz
+try {
+  if (IN_CH) document.querySelectorAll('option[value="dp"], option[value="dp-auf"]').forEach(o => o.textContent = o.textContent.replace("in DE", "in CH"));
+} catch (e) {}
 // Der Kasten "Merkliste für Meldungen speichern" gilt nur für die PC-Version
 try { if (CLOUD) document.getElementById("merk-speichern").parentElement.style.display = "none"; } catch (e) {}
 let HEIM = null;
@@ -898,10 +977,45 @@ function luftlinie(h, ko) {
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(x)));
 }
 for (const a of ALLE_AUTOS) a.d = HEIM && a.ko ? luftlinie(HEIM, a.ko) : null;
+// Wohnort in der Schweiz -> Importkosten in die Schweiz (Schätzung) und Beträge zusätzlich in CHF
+try {
+  const gespeichert = JSON.parse(localStorage.getItem("c5-heimat") || "null");
+  if (gespeichert && gespeichert.land === undefined && gespeichert.lat != null) {
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${gespeichert.lat}&lon=${gespeichert.lon}`)
+      .then(r => r.json()).then(j => {
+        gespeichert.land = ((j.address || {}).country_code || "").toLowerCase();
+        localStorage.setItem("c5-heimat", JSON.stringify(gespeichert));
+        if (gespeichert.land === "ch") location.reload();
+      }).catch(() => {});
+  }
+} catch (e) {}
+const IMP_CH = __IMPORT_CH__;
+const IN_CH = !!(HEIM && HEIM.land === "ch");
+const ZIEL = IN_CH ? "in der Schweiz" : "in Deutschland";
+const ZIEL_KURZ = IN_CH ? "CH" : "DE";
+const chf = eur => Math.round(eur / IMP_CH.chf_in_eur / 10) * 10;
+function importSchweiz(a) {
+  if (!a.e || !a.la || a.la === "Schweiz" || a.la === "?") return null;
+  const usa = a.la === "USA" || a.la === "Kanada";
+  const gebuehr = /copart|iaai/i.test(a.q) ? IMP_CH.auktion
+    : /bring a trailer/i.test(a.q) ? Math.min(a.e * 0.05, 6500) : 0;
+  const transport = usa ? IMP_CH.transport_usa : IMP_CH.transport_europa;
+  const wert = a.e + gebuehr + transport;
+  const zoll = IMP_CH.zoll, autosteuer = wert * IMP_CH.autosteuer;
+  const mwst = (wert + zoll + autosteuer) * IMP_CH.mwst;
+  const pruefung = usa ? IMP_CH.pruefung_usa : IMP_CH.pruefung_europa;
+  return {gesamt: Math.round(wert + zoll + autosteuer + mwst + pruefung), ch: true, teile: [
+    ["Kaufpreis", a.e], ["Auktions-/Maklergebühr", gebuehr], ["Transport bis in die Schweiz", transport],
+    ["Zoll (nach Gewicht, ca.)", zoll], [`Automobilsteuer ${Math.round(IMP_CH.autosteuer * 100)} %`, autosteuer],
+    [`MWST ${String(IMP_CH.mwst * 100).replace(".", ",")} %`, mwst],
+    [usa ? "Abgas-/Lärmgutachten, Umbau, MFK, Zulassung" : "MFK-Prüfung, Zulassung", pruefung]
+  ].map(x => [x[0], Math.round(x[1])])};
+}
+if (IN_CH) for (const a of ALLE_AUTOS) { a.imp = importSchweiz(a); a.dp = a.imp ? a.imp.gesamt : a.e; }
 const AUTOS = ALLE_AUTOS.filter(a => a.pr === PROF);
 const FILTER_SCHLUESSEL = PROF === "c5" ? "c5-filter" : "filter-" + PROF;
 document.title = PROFILE[PROF] + " – alle Angebote";
-$_("titel").textContent = PROFILE[PROF] + " – alle Angebote";
+$_("titel").innerHTML = PROFILE[PROF].replace(/ \((.*)\)/, (m, jahre) => ` <small>${jahre} · alle Angebote</small>`);
 $_("profile").innerHTML = Object.entries(PROFILE).map(([id, name]) =>
   `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${name.replace(/ \(.*/, "")} ` +
   `<small>${ALLE_AUTOS.filter(a => a.pr === id && a.on).length}</small></button>`).join("");
@@ -935,12 +1049,13 @@ $_("heimat-knopf").onclick = async () => {
   const eingabe = prompt("Deine Postleitzahl und dein Ort (z. B. 10115 Berlin):", "");
   if (!eingabe || !eingabe.trim()) return;
   try {
-    const antwort = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&q="
+    const antwort = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=de&q="
       + encodeURIComponent(eingabe.trim()));
     const treffer = await antwort.json();
     if (!treffer.length) return alert("Diesen Ort finde ich nicht. Bitte z. B. „10115 Berlin“ eingeben.");
     if (!confirm("Gefunden: " + treffer[0].display_name + "\n\nStimmt das?")) return;
-    localStorage.setItem("c5-heimat", JSON.stringify({name: eingabe.trim(), lat: +treffer[0].lat, lon: +treffer[0].lon}));
+    localStorage.setItem("c5-heimat", JSON.stringify({name: eingabe.trim(), lat: +treffer[0].lat, lon: +treffer[0].lon,
+      land: ((treffer[0].address || {}).country_code || "").toLowerCase()}));
     location.reload();
   } catch (e) { alert("Der Kartendienst ist gerade nicht erreichbar. Bitte später nochmal."); }
 };
@@ -1010,13 +1125,20 @@ $("f-ausst").innerHTML = Object.keys(AUSST).sort((x, y) => PROF === "c7z06"
     ? ((Z06_REIHE.indexOf(x) + 99) % 99) - ((Z06_REIHE.indexOf(y) + 99) % 99) : x.localeCompare(y)).map(x =>
   `<span class="chip aus" data-a="${esc(x)}">${esc(x)} <small>${AUSST[x]}</small></span>`).join("");
 const quellen = zaehle("q");
-optionen($("f-quelle"), Object.keys(quellen).sort(), "Alle Quellen");
-[...$("f-quelle").options].slice(1).forEach(o => o.textContent = `${o.value} (${quellen[o.value]})`);
+const QUELLEN_LISTE = Object.keys(quellen).sort((x, y) => quellen[y] - quellen[x] || x.localeCompare(y));
+$("f-quellen").innerHTML = QUELLEN_LISTE.map(q =>
+  `<span class="chip aus" data-qn="${esc(q)}">${esc(q)} <small>${quellen[q]}</small></span>`).join("");
+const IST_AUKTION = q => /copart|iaai|bring a trailer/i.test(q);
+const IST_UNFALLAUKTION = q => /copart|iaai/i.test(q);
+function quelleText() {
+  const an = [...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn);
+  $("quelle-text").textContent = !an.length ? "Alle Quellen" : an.length <= 2 ? an.join(", ") : `${an.length} Quellen gewählt`;
+}
 $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
-const FELDER = ["f-suche", "f-sort", "f-quelle", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
+const FELDER = ["f-suche", "f-sort", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-var", "f-status", "f-pmin", "f-farbe", "f-getriebe", "f-art",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
@@ -1027,14 +1149,18 @@ function laden() {
     if (g.ausst) document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.toggle("an", g.ausst.includes(c.dataset.a)));
     const laenderAlt = g.laender || (g["f-land"] ? [g["f-land"]] : []);
     document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.toggle("an", laenderAlt.includes(c.dataset.l)));
+    const quellenAlt = g.quellen || (g["f-quelle"] ? [g["f-quelle"]] : []);
+    document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.toggle("an", quellenAlt.includes(c.dataset.qn)));
   } catch (e) {}
   landText();
+  quelleText();
 }
 function merken() {
   const g = {}; FELDER.forEach(f => g[f] = $(f).value);
   g.zustand = [...document.querySelectorAll(".chip.an[data-z]")].map(c => c.dataset.z);
   g.ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
   g.laender = [...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l);
+  g.quellen = [...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn);
   try { localStorage.setItem(FILTER_SCHLUESSEL, JSON.stringify(g)); } catch (e) {}
 }
 
@@ -1044,12 +1170,12 @@ function zeigen() {
   // Hinweis, wenn unter "Weitere Filter" (eingeklappt) etwas eingestellt ist
   const mehrAktiv = ["f-pmin", "f-farbe", "f-art", "f-deal"].some(f => $(f).value) ||
     $("f-pbasis").value === "dp" || (PROF !== "c7z06" && document.querySelectorAll(".chip.an[data-a]").length > 0);
-  $("mehr-aktiv").textContent = mehrAktiv ? " ● aktiv" : "";
+  void mehrAktiv;
   const suche = $("f-suche").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const laenderAn = new Set([...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l)), jvon = +$("f-jvon").value || 0, jbis = +$("f-jbis").value || 9999;
   const pmax = +$("f-pmax").value || 0, kmmax = +$("f-kmmax").value || 0;
   const va = $("f-var").value, status = $("f-status").value;
-  const quelle = $("f-quelle").value, dmax = +$("f-dmax").value || 0, nurSicher = $("f-c5").value === "sicher";
+  const quellenAn = new Set([...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn)), dmax = +$("f-dmax").value || 0, nurSicher = $("f-c5").value === "sicher";
   const zust = new Set([...document.querySelectorAll(".chip.an[data-z]")].map(c => c.dataset.z));
   const ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
   const pmin = +$("f-pmin").value || 0;
@@ -1071,7 +1197,8 @@ function zeigen() {
     ausst.every(x => a.au.includes(x)) &&
     paketPasst(a) && (!punkteMin || ((a.zx && a.zx.pt) || 0) >= punkteMin) &&
     (!laenderAn.size || laenderAn.has(a.la)) &&
-    (!quelle || a.q === quelle) &&
+    ($("f-auktion").value === "" || ($("f-auktion").value === "aus" ? a.ak !== "Auktion" : a.ak === "Auktion")) &&
+    (!quellenAn.size || quellenAn.has(a.q)) &&
     (!dmax || (a.d != null && a.d <= dmax)) &&
     (!nurSicher || a.c5 === "sicher") &&
     ($("f-umbau").value === "alle" || ($("f-umbau").value === "nur" ? !!a.um : !a.um)) &&
@@ -1161,13 +1288,15 @@ function karte(a, inGruppe) {
   if (a.ab != null && a.ab <= -SCHN && a.on) marken.push(`<span class="marke m-deal" title="Marktwert ≈ ${zahl(a.mw)} €">💰 ${-a.ab} % unter Marktpreis</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
-  const imp = a.imp ? `<details class="import"><summary>🚢 ≈ <b>${zahl(a.imp.gesamt)} €</b> fertig in Deutschland (inkl. Import)</summary>
-      <table>${a.imp.teile.filter(t => t[1]).map(t => `<tr><td>${esc(t[0])}</td><td>${zahl(t[1])} €</td></tr>`).join("")}
-      <tr><td><b>Gesamt (Schätzung)</b></td><td><b>${zahl(a.imp.gesamt)} €</b></td></tr></table>
+  const inChf = eur => IN_CH ? ` <small>(≈ ${zahl(chf(eur))} CHF)</small>` : "";
+  const imp = a.imp ? `<details class="import"><summary>🚢 ≈ <b>${zahl(a.imp.gesamt)} €</b>${inChf(a.imp.gesamt)} fertig ${ZIEL} (inkl. Import)</summary>
+      <table>${a.imp.teile.filter(t => t[1]).map(t => `<tr><td>${esc(t[0])}</td><td>${zahl(t[1])} €${IN_CH ? ` <small>≈ ${zahl(chf(t[1]))} CHF</small>` : ""}</td></tr>`).join("")}
+      <tr><td><b>Gesamt (Schätzung)</b></td><td><b>${zahl(a.imp.gesamt)} €</b>${inChf(a.imp.gesamt)}</td></tr></table>
       ${a.imp.oldtimer ? "Über 30 Jahre: als Sammlerfahrzeug 0 % Zoll, 7 % Steuer (nur im Originalzustand)." : ""}
+      ${a.imp.ch ? "Schätzung für die Schweiz. Beim Kauf in der EU kann man sich die dortige Mehrwertsteuer bei der Ausfuhr oft zurückholen." : ""}
       ${/Totalschaden|Unfall|Defekt/.test(a.z) ? "<br>⚠ Reparaturkosten sind nicht eingerechnet!" : ""}</details>` : "";
   // Marktvergleich
-  const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland">` +
+  const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland (Marktvergleich immer auf DE-Basis)">` +
     (a.ab <= -3 ? `💰 ${-a.ab} % unter dem Marktpreis (≈ ${zahl(a.mw)} €)` : a.ab >= 3 ? `${a.ab} % über dem Marktpreis (≈ ${zahl(a.mw)} €)` : `fairer Preis (Markt ≈ ${zahl(a.mw)} €)`) + `</div>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
@@ -1180,7 +1309,7 @@ function karte(a, inGruppe) {
   const merkText = m ? `<div class="gemerkt">⭐ Gemerkt am ${datum(m.t)}${m.p != null && a.e != null && m.p !== a.e ?
       ` · damals ${zahl(m.p)} €, jetzt <b>${a.e < m.p ? "−" : "+"}${zahl(Math.abs(a.e - m.p))} €</b>` : ""}
       <textarea class="notiz" data-k="${esc(a.k)}" placeholder="Deine Notiz, z. B. Verkäufer angerufen …">${esc(m.n || "")}</textarea></div>` : "";
-  const preis = a.p ? `${zahl(a.p)} ${esc(a.w)}${a.w !== "EUR" && a.e ? `<small>≈ ${zahl(a.e)} €</small>` : ""}`
+  const preis = a.p ? `${zahl(a.p)} ${esc(a.w)}${a.w !== "EUR" && a.e ? `<small>≈ ${zahl(a.e)} €</small>` : ""}${IN_CH && a.e && a.w !== "CHF" ? `<small>≈ ${zahl(chf(a.e))} CHF</small>` : ""}`
                     : (/auktion/i.test(a.art) ? `noch kein Gebot / Preis offen` : `Preis auf Anfrage`);
   const artText = (a.art && a.art !== "Festpreis" ? `<div class="art">${esc(a.art)}</div>` : "") + auktionsZeile(a);
   const zKlasse = Z_KLASSE[a.z] || "z-Gebraucht";
@@ -1362,9 +1491,10 @@ $("liste").addEventListener("click", e => {
     if (ersetzt) ersetzt.scrollLeft = leisteLinks;
     return;
   }
-  const b = e.target.closest(".bild, .titel"); if (!b) return;
-  const art = b.closest("article");
-  const k = b.dataset.k || (art && art.querySelector(".bild") && art.querySelector(".bild").dataset.k);
+  if (e.target.closest("a, button, summary, details, input, textarea, select, label")) return;
+  const art = e.target.closest("article"); if (!art) return;
+  const b = e.target.closest(".bild") || art.querySelector(".bild");
+  const k = b && b.dataset.k;
   const a = AUTOS.find(x => x.k === k);
   if (a) detailOeffnen(a);
 });
@@ -1457,9 +1587,23 @@ $("f-reset").onclick = () => {
   document.querySelectorAll(".chip[data-z]").forEach(c => c.classList.add("an"));
   document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.remove("an"));
+  document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.remove("an"));
   landText();
+  quelleText();
   zeigen();
 };
+$("quelle-box").addEventListener("click", e => {
+  const c = e.target.closest(".chip[data-qn]");
+  const s = e.target.closest("[data-qgruppe]");
+  if (c) c.classList.toggle("an");
+  else if (s) {
+    const gr = s.dataset.qgruppe;
+    document.querySelectorAll(".chip[data-qn]").forEach(x => x.classList.toggle("an",
+      gr === "ohne-auktion" ? !IST_UNFALLAUKTION(x.dataset.qn) : gr === "nur-auktion" ? IST_AUKTION(x.dataset.qn) : false));
+  } else return;
+  quelleText();
+  zeigen();
+});
 const NORDAMERIKA = ["USA", "Kanada"];
 $("land-box").addEventListener("click", e => {
   const c = e.target.closest(".chip[data-l]");

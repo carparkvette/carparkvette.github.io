@@ -83,6 +83,12 @@ jobs:
         with:
           path: _site
       - id: seite
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      # GitHub hat beim Veröffentlichen manchmal kurze Aussetzer – dann nach einer Minute nochmal
+      - if: steps.seite.outcome == 'failure'
+        run: sleep 60
+      - if: steps.seite.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # GitHub pausiert Zeitpläne nach 60 Tagen ohne Änderung im Projekt – zweimal im Monat ein Lebenszeichen

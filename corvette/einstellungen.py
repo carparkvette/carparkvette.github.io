@@ -56,6 +56,14 @@ IMPORT_EUST = 0.19                # 19 % Einfuhrumsatzsteuer
 IMPORT_UMBAU_USA = 2500           # € Umrüstung (Blinker, Licht) + Vollgutachten + TÜV + Zulassung
 IMPORT_UMBAU_EUROPA = 600         # € TÜV-Einzelabnahme + Zulassung
 AUKTION_GEBUEHR_USA = 900         # € Käufer- und Maklergebühren bei Copart/IAAI (ca.)
+# ---- Import in die SCHWEIZ (wird gezeigt, wenn jemand auf der Webseite einen Schweizer Wohnort einträgt) ----
+CH_TRANSPORT_USA = 2300           # € Container nach Antwerpen/Bremerhaven + Lkw in die Schweiz
+CH_TRANSPORT_EUROPA = 700         # € Überführung aus Deutschland/EU in die Schweiz
+CH_ZOLL_EUR = 190                 # Zoll nach Gewicht: ca. CHF 12 je 100 kg → Corvette (~1.500 kg) ≈ 190 €
+CH_AUTOMOBILSTEUER = 0.04         # 4 % Automobilsteuer
+CH_MWST = 0.081                   # 8,1 % Mehrwertsteuer
+CH_PRUEFUNG_USA = 3500            # € Abgas-/Lärmgutachten, Umbau (Licht), MFK, Zulassung für US-Autos
+CH_PRUEFUNG_EUROPA = 900          # € MFK-Prüfung + Zulassung für EU-Autos
 # Ab 30 Jahren (Originalzustand, Sammlerstück): 0 % Zoll und nur 7 % Einfuhrumsatzsteuer
 OLDTIMER_AB_JAHREN = 30
 
