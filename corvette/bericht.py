@@ -828,6 +828,7 @@ VORLAGE = r"""<!DOCTYPE html>
   .m-frisch { background: linear-gradient(135deg, #f59e0b, #d1091c); color: #fff; }
   .besuch-box { margin: 4px 20px 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #fff7ed, #fee2e2);
                 border: 1px solid #fed7aa; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
+  .besuch-box[hidden] { display: none; }
   .besuch-box button { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; cursor: pointer; background: #fff; color: #111827;
                        box-shadow: 0 1px 4px rgba(0,0,0,.12); font-family: inherit; }
   .top-box { margin: 0 20px 14px; }
@@ -1936,7 +1937,7 @@ function besuchHinweis() {
 function topSchnaeppchen() {
   if (!$("liste").insertAdjacentHTML) return;
   const top = AUTOS.filter(a => a.on && a.ab != null && a.ab <= -SCHN && a.e && a.img)
-    .sort((x, y) => x.ab - y.ab).slice(0, 8);
+    .sort((x, y) => x.ab - y.ab).filter((a, i, l) => l.findIndex(b => b.gr === a.gr) === i).slice(0, 8);
   if (top.length < 2) return;
   $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am weitesten unter dem Marktpreis</small></summary>
     <div class="top-leiste">${top.map(a => `<button type="button" class="top-karte" data-top="${esc(a.k)}">
