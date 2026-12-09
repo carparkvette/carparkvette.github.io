@@ -626,6 +626,100 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel a { color: #93c5fd; }
   html.dunkel .k1, html.dunkel .suchlinks a { color: inherit; }
   html.dunkel .k1 { color: #fff; }
+
+  /* ================= Corvette-Look: Torch Red, Rennstreifen, Carbon ================= */
+  :root { --akzent: #d1091c; --akzent-dunkel: #8f0613; --akzent-hell: #fde8ea; --bg: #eceef2;
+          --kopf-schrift: "Avenir Next Condensed", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+          --schatten: 0 1px 2px rgba(15,18,25,.06), 0 8px 24px rgba(15,18,25,.08); }
+  body { background: radial-gradient(1200px 500px at 80% -10%, rgba(209,9,28,.07), transparent 60%), var(--bg);
+         background-attachment: fixed; }
+
+  /* Kopf: Carbon-Muster, Verlauf ins Rote, zwei Rennstreifen */
+  header { position: relative; overflow: hidden; color: #fff; padding: 20px 20px 34px;
+           padding-top: max(20px, env(safe-area-inset-top));
+           background:
+             repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px),
+             repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px),
+             linear-gradient(120deg, #07080b 0%, #121319 55%, #3a050b 100%); }
+  header::before, header::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 18px;
+           background: var(--akzent); transform: skewX(-18deg); opacity: .9; pointer-events: none; }
+  header::before { right: 92px; } header::after { right: 122px; width: 8px; opacity: .55; }
+  header > * { position: relative; z-index: 1; }
+  header h1 { font-family: var(--kopf-schrift); font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;
+              font-size: 1.75rem; line-height: 1.05; margin: 0 0 6px; padding-right: 70px; }
+  header h1::after { content: ""; display: block; width: 54px; height: 4px; margin-top: 8px; border-radius: 2px;
+                     background: linear-gradient(90deg, var(--akzent), #ff5a5a); }
+  header p { color: #b4b8c2; }
+
+  /* Reiter C5 / C7 Z06 */
+  .profile { margin: 12px 0 6px; }
+  .profile .profil { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #e5e7eb;
+                     font-family: var(--kopf-schrift); font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+                     padding: 7px 16px; backdrop-filter: blur(6px); }
+  .profile .profil.an { background: var(--akzent); border-color: var(--akzent); color: #fff;
+                        box-shadow: 0 6px 18px rgba(209,9,28,.45); }
+  .profile .profil small { background: rgba(0,0,0,.25); border-radius: 999px; padding: 1px 7px; margin-left: 4px; opacity: 1; }
+  .neu-laden, .heimat-zeile button { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.06); }
+  .dunkel-knopf { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+
+  /* Filter als schwebende Karte, die in den Kopf hineinragt */
+  .filter { margin: -20px 14px 0; border-radius: 18px; border: 1px solid var(--linie); box-shadow: var(--schatten);
+            position: relative; z-index: 2; padding: 14px 18px; }
+  .filter select, .filter input { border-radius: 10px; border-color: #d6d9e0; }
+  .filter select:focus, .filter input:focus { outline: 2px solid rgba(209,9,28,.35); border-color: var(--akzent); }
+  .chip { border-color: #d6d9e0; transition: background .15s, color .15s; }
+  .chip.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .filter-knopf { font-family: var(--kopf-schrift); text-transform: uppercase; letter-spacing: .8px; }
+  .z06-box { border-radius: 14px; }
+
+  /* Karten */
+  main { gap: 20px; }
+  .auto { border-radius: 20px; box-shadow: var(--schatten); border: 1px solid rgba(15,18,25,.04);
+          transition: transform .18s ease, box-shadow .18s ease; }
+  @media (hover: hover) { .auto:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15,18,25,.06), 0 16px 36px rgba(15,18,25,.14); } }
+  .bild { aspect-ratio: 16/10.5; }
+  .bild::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; pointer-events: none;
+                 background: linear-gradient(to top, rgba(0,0,0,.45), transparent); }
+  .bild img { transition: transform .4s ease; }
+  @media (hover: hover) { .auto:hover .bild img { transform: scale(1.03); } }
+  .bild .anzahl { z-index: 1; backdrop-filter: blur(6px); background: rgba(0,0,0,.5); }
+  .marken { z-index: 1; }
+  .marke { border-radius: 999px; padding: 3px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); letter-spacing: .2px; }
+  .m-neu { background: linear-gradient(135deg, var(--akzent), #ff3b3b); }
+  .stern { background: rgba(255,255,255,.85); backdrop-filter: blur(6px); box-shadow: 0 2px 10px rgba(0,0,0,.2); z-index: 1; }
+  .inhalt { padding: 14px 16px 16px; gap: 7px; }
+  .preis { font-family: var(--kopf-schrift); font-weight: 800; font-size: 1.7rem; letter-spacing: .3px; line-height: 1.1; }
+  .titel { font-weight: 700; font-size: 1rem; line-height: 1.3; }
+  .fakten { gap: 5px; }
+  .fakten > span { background: var(--bg); border-radius: 999px; padding: 2px 9px; font-size: .82rem; }
+  .zustand { border-radius: 999px; padding: 3px 11px; }
+  .k1 { background: linear-gradient(135deg, var(--akzent), var(--akzent-dunkel)); border-radius: 10px;
+        box-shadow: 0 4px 14px rgba(209,9,28,.3); font-weight: 600; }
+  .k2 { border-radius: 10px; }
+  .reiter-leiste { padding-top: 10px; }
+  .reiter.an { box-shadow: 0 -3px 0 var(--akzent) inset; }
+  .gruppen-kopf { font-weight: 600; }
+  .suchlinks { border-radius: 16px; box-shadow: var(--schatten); border: 1px solid var(--linie); }
+  .info { font-weight: 500; }
+  .d-fenster { border-radius: 20px; }
+
+  /* Dunkelmodus passend zum Look */
+  html.dunkel { --bg: #0a0c11; --karte: #141821; --linie: #222836; --akzent-hell: #3a0b10;
+                --schatten: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45); }
+  html.dunkel body { background: radial-gradient(1200px 500px at 80% -10%, rgba(209,9,28,.12), transparent 60%), var(--bg); }
+  html.dunkel .filter, html.dunkel .suchlinks, html.dunkel .d-fenster { background: #141821; border-color: #222836; }
+  html.dunkel .auto { border-color: rgba(255,255,255,.04); }
+  html.dunkel .fakten > span { background: #1d2330; }
+  html.dunkel .chip.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  html.dunkel .stern { background: rgba(20,24,33,.8); color: #fcd34d; }
+
+  @media (max-width: 700px) {
+    header { padding: 16px 16px 30px; padding-top: max(16px, env(safe-area-inset-top)); }
+    header h1 { font-size: 1.45rem; }
+    header::before { right: 70px; } header::after { right: 96px; }
+    .filter { margin: -18px 10px 0; padding: 12px 14px; }
+    main { padding: 14px 10px 40px; gap: 16px; }
+  }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -793,6 +887,8 @@ function naechsteZeigen() {
 }
 naechsteZeigen();
 setInterval(naechsteZeigen, 60000);
+// Der Kasten "Merkliste für Meldungen speichern" gilt nur für die PC-Version
+try { if (CLOUD) document.getElementById("merk-speichern").parentElement.style.display = "none"; } catch (e) {}
 let HEIM = null;
 try { HEIM = JSON.parse(localStorage.getItem("c5-heimat") || "null"); } catch (e) {}
 if (!HEIM) HEIM = HEIMAT_STD;
