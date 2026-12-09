@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, autobazar, autoscout24, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
+from . import (mobilede, autobazar, autoscout24, autotraderca, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
                copart, copart_ca, dba, ebay, finn, gaspedaal, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_ro, otomoto, polovni, sauto, sscom, uscartrader, willhaben, zweitehands)
 
@@ -17,6 +17,7 @@ SEITEN = [
     iaai,            # Unfall-Auktionen
     copart,          # Unfall-Auktionen
     copart_ca,       # Unfall-Auktionen Kanada
+    autotraderca,    # Kanada, größte Autobörse
     bringatrailer,   # Online-Auktionen
     classiccars,     # Liebhaber-Börse (langsam, ca. 12 Minuten)
     # Deutschland, Österreich, Benelux, EU
@@ -50,6 +51,6 @@ SEITEN = [
 
 # Schnelle Seiten für den automatischen Lauf alle 30 Minuten (python main.py --schnell).
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
-SCHNELL = {"bringatrailer", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
+SCHNELL = {"bringatrailer", "autotraderca", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
            "autovit", "mobilebg", "autobazar", "polovni", "sscom"}

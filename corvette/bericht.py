@@ -377,7 +377,7 @@ def erzeugen(db) -> str:
                    .replace("__PROFILE__", json.dumps(profil_namen, ensure_ascii=False))
                    .replace("__IMPORT_CH__", json.dumps({
                        "chf_in_eur": round(waehrung.kurse().get("CHF", E.EURO_KURS["CHF"]), 4),
-                       "transport_usa": E.CH_TRANSPORT_USA, "transport_europa": E.CH_TRANSPORT_EUROPA,
+                       "transport_usa": E.CH_TRANSPORT_USA, "transport_japan": E.CH_TRANSPORT_JAPAN, "transport_europa": E.CH_TRANSPORT_EUROPA,
                        "zoll": E.CH_ZOLL_EUR, "autosteuer": E.CH_AUTOMOBILSTEUER, "mwst": E.CH_MWST,
                        "pruefung_usa": E.CH_PRUEFUNG_USA, "pruefung_europa": E.CH_PRUEFUNG_EUROPA,
                        "auktion": E.AUKTION_GEBUEHR_USA}))
@@ -773,6 +773,31 @@ VORLAGE = r"""<!DOCTYPE html>
   .stern { color: #111827; }
   .stern.an { background: #f59e0b; color: #fff; }
   .auto { cursor: pointer; }
+  #heimat-popup { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
+                  display: flex; align-items: flex-start; justify-content: center; padding: 60px 14px 14px; }
+  #heimat-popup[hidden] { display: none; }
+  .hp-fenster { position: relative; width: 100%; max-width: 440px; background: #fff; color: #111827; border-radius: 20px;
+                padding: 20px 18px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); max-height: calc(100vh - 80px); overflow: auto; }
+  .hp-fenster h3 { margin: 0 0 6px; font-size: 1.2rem; }
+  .hp-info { margin: 0 0 12px; font-size: .86rem; color: #4b5563; }
+  .hp-zu { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0;
+           background: #f3f4f6; font-size: 1.05rem; cursor: pointer; color: inherit; }
+  .hp-form { display: flex; gap: 8px; }
+  .hp-form input { flex: 1; min-width: 0; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid #d1d5db; }
+  .hp-form button, .hp-weg { border: 0; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 1rem;
+                             background: var(--akzent, #d1091c); color: #fff; cursor: pointer; }
+  .hp-status { margin: 10px 0 6px; font-size: .88rem; color: #4b5563; min-height: 1em; }
+  .hp-liste { display: flex; flex-direction: column; gap: 6px; }
+  .hp-liste button { text-align: left; padding: 11px 12px; border-radius: 12px; border: 1px solid #e5e7eb; background: #f9fafb;
+                     font-size: .9rem; cursor: pointer; color: inherit; }
+  .hp-liste button:hover { border-color: var(--akzent, #d1091c); }
+  .hp-weg { margin-top: 14px; width: 100%; background: transparent; color: #6b7280; border: 1px solid #d1d5db; font-weight: 600; font-size: .9rem; }
+  html.dunkel .hp-fenster { background: #171b24; color: #f3f4f6; }
+  html.dunkel .hp-info, html.dunkel .hp-status { color: #9ca3af; }
+  html.dunkel .hp-zu { background: #262b36; }
+  html.dunkel .hp-form input { background: #0f131a; color: #f3f4f6; border-color: #374151; }
+  html.dunkel .hp-liste button { background: #1f2430; border-color: #374151; }
+  html.dunkel .hp-weg { color: #9ca3af; border-color: #374151; }
   header h1 small { display: block; font-size: .62em; letter-spacing: 1px; color: #c7cad1; font-weight: 700; margin-top: 2px; }
   html.dunkel .import summary, html.dunkel .import b { color: #bfdbfe; }
   html.dunkel .import td { border-bottom-color: #1e3a5f; }
@@ -1035,10 +1060,10 @@ const ZIEL_KURZ = IN_CH ? "CH" : "DE";
 const chf = eur => Math.round(eur / IMP_CH.chf_in_eur / 10) * 10;
 function importSchweiz(a) {
   if (!a.e || !a.la || a.la === "Schweiz" || a.la === "?") return null;
-  const usa = a.la === "USA" || a.la === "Kanada";
+  const usa = ["USA", "Kanada", "Japan", "Australien", "Neuseeland"].includes(a.la);
   const gebuehr = /copart|iaai/i.test(a.q) ? IMP_CH.auktion
     : /bring a trailer/i.test(a.q) ? Math.min(a.e * 0.05, 6500) : 0;
-  const transport = usa ? IMP_CH.transport_usa : IMP_CH.transport_europa;
+  const transport = ["Japan", "Australien", "Neuseeland"].includes(a.la) ? IMP_CH.transport_japan : usa ? IMP_CH.transport_usa : IMP_CH.transport_europa;
   const wert = a.e + gebuehr + transport;
   const zoll = IMP_CH.zoll, autosteuer = wert * IMP_CH.autosteuer;
   const mwst = (wert + zoll + autosteuer) * IMP_CH.mwst;
@@ -1074,7 +1099,7 @@ const $ = id => document.getElementById(id);
 const zahl = n => n == null ? "" : Number(n).toLocaleString("de-DE", {maximumFractionDigits: 0});
 const datum = s => s ? new Date(s).toLocaleDateString("de-DE") : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Deutschland": "🇩🇪", "Österreich": "🇦🇹", "Schweiz": "🇨🇭",
+const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Japan": "🇯🇵", "Australien": "🇦🇺", "Neuseeland": "🇳🇿", "Deutschland": "🇩🇪", "Österreich": "🇦🇹", "Schweiz": "🇨🇭",
                 "Niederlande": "🇳🇱", "Belgien": "🇧🇪", "Luxemburg": "🇱🇺", "Frankreich": "🇫🇷", "Italien": "🇮🇹",
                 "Spanien": "🇪🇸", "Portugal": "🇵🇹", "Polen": "🇵🇱", "Tschechien": "🇨🇿", "Slowakei": "🇸🇰",
                 "Ungarn": "🇭🇺", "Rumänien": "🇷🇴", "Bulgarien": "🇧🇬", "Schweden": "🇸🇪", "Norwegen": "🇳🇴",
@@ -1084,19 +1109,57 @@ const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Deutschland": "🇩�
 const HEIMAT = HEIM ? HEIM.name : "";
 $_("heimat-text").textContent = HEIM ? `📍 Entfernungen ab ${HEIM.name}` : "📍 Trag deinen Wohnort ein, dann siehst du die Entfernung zu jedem Auto.";
 $_("heimat-knopf").textContent = HEIM ? "ändern" : "Wohnort eingeben";
-$_("heimat-knopf").onclick = async () => {
-  const eingabe = prompt("Deine Postleitzahl und dein Ort (z. B. 10115 Berlin):", "");
-  if (!eingabe || !eingabe.trim()) return;
+// Wohnort-Popup (eigenes Fenster statt prompt(), das auf dem iPhone oft blockiert wird)
+const heimPop = document.createElement("div");
+heimPop.id = "heimat-popup";
+heimPop.hidden = true;
+heimPop.innerHTML = `<div class="hp-fenster" role="dialog" aria-modal="true" aria-labelledby="hp-titel">
+  <button type="button" class="hp-zu" aria-label="Schließen">✕</button>
+  <h3 id="hp-titel">📍 Dein Wohnort</h3>
+  <p class="hp-info">Damit siehst du bei jedem Auto die Entfernung. Wohnst du in der Schweiz, werden die Importkosten für die Schweiz (mit CHF) gerechnet. Der Ort bleibt nur auf deinem Gerät gespeichert.</p>
+  <form class="hp-form">
+    <input type="text" id="hp-eingabe" placeholder="z. B. 10115 Berlin oder 8001 Zürich" autocomplete="postal-code" enterkeyhint="search">
+    <button type="submit">Suchen</button>
+  </form>
+  <div class="hp-status" id="hp-status"></div>
+  <div class="hp-liste" id="hp-liste"></div>
+  ${HEIM ? `<button type="button" class="hp-weg">Wohnort löschen</button>` : ""}
+</div>`;
+document.body.appendChild(heimPop);
+const hpZu = () => { heimPop.hidden = true; document.body.style.overflow = ""; };
+heimPop.addEventListener("click", e => { if (e.target === heimPop || e.target.closest(".hp-zu")) hpZu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !heimPop.hidden) hpZu(); });
+$_("heimat-knopf").onclick = () => {
+  heimPop.hidden = false;
+  document.body.style.overflow = "hidden";
+  $_("hp-eingabe").value = HEIM ? HEIM.name : "";
+  $_("hp-liste").innerHTML = ""; $_("hp-status").textContent = "";
+  setTimeout(() => $_("hp-eingabe").focus(), 50);
+};
+const weg = heimPop.querySelector(".hp-weg");
+if (weg) weg.onclick = () => { localStorage.removeItem("c5-heimat"); location.reload(); };
+heimPop.querySelector(".hp-form").onsubmit = async e => {
+  e.preventDefault();
+  const eingabe = $_("hp-eingabe").value.trim();
+  if (!eingabe) return;
+  $_("hp-status").textContent = "Suche …"; $_("hp-liste").innerHTML = "";
   try {
-    const antwort = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=de&q="
-      + encodeURIComponent(eingabe.trim()));
+    const antwort = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=de&q="
+      + encodeURIComponent(eingabe));
     const treffer = await antwort.json();
-    if (!treffer.length) return alert("Diesen Ort finde ich nicht. Bitte z. B. „10115 Berlin“ eingeben.");
-    if (!confirm("Gefunden: " + treffer[0].display_name + "\n\nStimmt das?")) return;
-    localStorage.setItem("c5-heimat", JSON.stringify({name: eingabe.trim(), lat: +treffer[0].lat, lon: +treffer[0].lon,
-      land: ((treffer[0].address || {}).country_code || "").toLowerCase()}));
-    location.reload();
-  } catch (e) { alert("Der Kartendienst ist gerade nicht erreichbar. Bitte später nochmal."); }
+    if (!treffer.length) { $_("hp-status").textContent = "Diesen Ort finde ich nicht. Bitte z. B. „10115 Berlin“ eingeben."; return; }
+    $_("hp-status").textContent = treffer.length > 1 ? "Bitte antippen, welcher Ort gemeint ist:" : "Gefunden – bitte antippen zum Übernehmen:";
+    $_("hp-liste").innerHTML = treffer.map((t, i) => `<button type="button" data-i="${i}">${esc(t.display_name)}</button>`).join("");
+    $_("hp-liste").onclick = ev => {
+      const b = ev.target.closest("button[data-i]"); if (!b) return;
+      const t = treffer[+b.dataset.i], ad = t.address || {};
+      const ort = ad.city || ad.town || ad.village || ad.municipality || ad.county || "";
+      const name = /\d/.test(eingabe) || !ort ? eingabe : [ad.postcode, ort].filter(Boolean).join(" ");
+      localStorage.setItem("c5-heimat", JSON.stringify({name, lat: +t.lat, lon: +t.lon,
+        land: (ad.country_code || "").toLowerCase()}));
+      location.reload();
+    };
+  } catch (err) { $_("hp-status").textContent = "Der Kartendienst ist gerade nicht erreichbar. Bitte gleich nochmal versuchen."; }
 };
 const MARKT = (__MARKT__)[PROF] || {jahre: [], wochen: []};
 const RUECKRUFE = __RUECKRUFE__;

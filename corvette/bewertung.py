@@ -24,7 +24,8 @@ def import_kosten(land: str, preis_eur, quelle: str, baujahr) -> dict | None:
         gebuehr = E.AUKTION_GEBUEHR_USA
     elif quelle == "bringatrailer":
         gebuehr = min(preis_eur * 0.05, 6500)        # 5 % Käuferprovision, gedeckelt
-    transport = E.IMPORT_TRANSPORT_USA if usa else E.IMPORT_TRANSPORT_EUROPA
+    transport = (E.IMPORT_TRANSPORT_JAPAN if land in ("Japan", "Australien", "Neuseeland")
+                 else E.IMPORT_TRANSPORT_USA if usa else E.IMPORT_TRANSPORT_EUROPA)
     oldtimer = baujahr and datetime.now().year - baujahr >= E.OLDTIMER_AB_JAHREN
     zollsatz, eustsatz = (0.0, 0.07) if oldtimer else (E.IMPORT_ZOLL, E.IMPORT_EUST)
     zollwert = preis_eur + gebuehr + transport       # Zoll wird auf Preis + Transport berechnet

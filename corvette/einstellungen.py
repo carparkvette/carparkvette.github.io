@@ -50,6 +50,7 @@ HEIMAT_NAME, HEIMAT_LAT, HEIMAT_LON = _heimat()
 # ---- Import-Rechner: Was kostet ein Auto von außerhalb der EU fertig in Deutschland? ----
 # Alle Werte sind Schätzungen – vor dem Kauf ein konkretes Angebot einholen!
 IMPORT_TRANSPORT_USA = 2000       # € Transport zum Hafen + Container nach Bremerhaven + Abholung
+IMPORT_TRANSPORT_JAPAN = 3000      # € Container Japan -> Bremerhaven inkl. Hafen/Spedition (auch Australien/Neuseeland)
 IMPORT_TRANSPORT_EUROPA = 800     # € Überführung aus der Schweiz, Norwegen, GB, Serbien …
 IMPORT_ZOLL = 0.10                # 10 % Zoll auf Pkw (prüfen, ob noch aktuell – EU/USA verhandeln)
 IMPORT_EUST = 0.19                # 19 % Einfuhrumsatzsteuer
@@ -57,7 +58,8 @@ IMPORT_UMBAU_USA = 2500           # € Umrüstung (Blinker, Licht) + Vollgutach
 IMPORT_UMBAU_EUROPA = 600         # € TÜV-Einzelabnahme + Zulassung
 AUKTION_GEBUEHR_USA = 900         # € Käufer- und Maklergebühren bei Copart/IAAI (ca.)
 # ---- Import in die SCHWEIZ (wird gezeigt, wenn jemand auf der Webseite einen Schweizer Wohnort einträgt) ----
-CH_TRANSPORT_USA = 2300           # € Container nach Antwerpen/Bremerhaven + Lkw in die Schweiz
+CH_TRANSPORT_USA = 2300
+CH_TRANSPORT_JAPAN = 3300         # € Japan -> Europa -> Schweiz           # € Container nach Antwerpen/Bremerhaven + Lkw in die Schweiz
 CH_TRANSPORT_EUROPA = 700         # € Überführung aus Deutschland/EU in die Schweiz
 CH_ZOLL_EUR = 190                 # Zoll nach Gewicht: ca. CHF 12 je 100 kg → Corvette (~1.500 kg) ≈ 190 €
 CH_AUTOMOBILSTEUER = 0.04         # 4 % Automobilsteuer
@@ -88,4 +90,4 @@ MAIL_ZUGANG_DATEI = PROJEKT_ORDNER / "mail_zugang.txt"
 # Europäischen Zentralbank gerade nicht abrufbar sind.
 EURO_KURS = {"EUR": 1.0, "USD": 0.86, "CAD": 0.62, "CHF": 1.07, "GBP": 1.15,
              "PLN": 0.235, "CZK": 0.041, "HUF": 0.0026, "RON": 0.197, "BGN": 0.511,
-             "SEK": 0.091, "NOK": 0.085, "DKK": 0.134}
+             "SEK": 0.091, "NOK": 0.085, "DKK": 0.134, "JPY": 0.0057, "AUD": 0.56, "NZD": 0.51}
