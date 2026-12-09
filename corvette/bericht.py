@@ -822,7 +822,9 @@ VORLAGE = r"""<!DOCTYPE html>
   /* Karten außerhalb des Bildschirms erst zeichnen, wenn sie gebraucht werden */
   .auto { content-visibility: auto; contain-intrinsic-size: auto 720px; }
   /* Dropdown mit Häkchen */
-  .mw-feld { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 600; color: #374151; position: relative; }
+  .mw-feld { display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .mw-titel { font-size: .72rem; color: var(--leise); text-transform: uppercase; letter-spacing: .4px; font-weight: 400; }
+  .mw-titel small { text-transform: none; letter-spacing: 0; }
   .mw { position: relative; }
   .mw > summary { list-style: none; cursor: pointer; padding: 8px 30px 8px 10px; border: 1px solid #d1d5db; border-radius: 8px;
                   background: #fff; font-size: .92rem; font-weight: 400; color: #111827; white-space: nowrap; overflow: hidden;
@@ -846,7 +848,7 @@ VORLAGE = r"""<!DOCTYPE html>
   .mw-fertig { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 9px; font-weight: 700;
                background: var(--akzent, #d1091c); color: #fff; cursor: pointer; font-size: .9rem; }
   @media (min-width: 701px) { .mw-fertig { display: none; } }
-  html.dunkel .mw-feld { color: #cbd5e1; }
+  html.dunkel .mw-titel { color: #9ca3af; }
   html.dunkel .mw > summary { background: #0f131a; color: #f3f4f6; border-color: #374151; }
   html.dunkel .mw-panel { background: #171b24; border-color: #2d3340; }
   html.dunkel .mw-liste .chip { color: #f3f4f6; }
