@@ -39,9 +39,9 @@ jobs:
       GMAIL_APP_PASSWORT: ${{ secrets.GMAIL_APP_PASSWORT }}
       MAIL_AN: ${{ secrets.MAIL_AN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -78,12 +78,12 @@ jobs:
           cp corvette_angebote.html _site/index.html
           cp icon.png _site/icon.png
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: seite
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # GitHub pausiert Zeitpläne nach 60 Tagen ohne Änderung im Projekt – zweimal im Monat ein Lebenszeichen
       - name: Zeitplan aktiv halten
