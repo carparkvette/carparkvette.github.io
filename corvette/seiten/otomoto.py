@@ -55,7 +55,7 @@ def _umwandeln(n: dict, kuerzel=KUERZEL, land="PL"):
     return fahrzeug_bauen(
         quelle=kuerzel, quell_id=n["id"],
         titel=" ".join(x for x in (n.get("title"), n.get("shortDescription")) if x),
-        link=n.get("url") or "", land_code=land, preis=geld.get("units"),
+        link=n.get("url") or "", online_seit=n.get("createdAt"), land_code=land, preis=geld.get("units"),
         waehrung=geld.get("currencyCode") or "PLN", km=p.get("mileage"),
         ort=", ".join(x for x in (stadt, region) if x), erstzulassung=p.get("year") or "",
         modell=f"{p.get('make', '')} {p.get('model', '')}",

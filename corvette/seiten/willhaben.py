@@ -53,6 +53,6 @@ def _umwandeln(a: dict):
         verkaeufer="Privat" if at.get("ISPRIVATE") == "1" else (at.get("ORGNAME") or "Händler"),
         ps=round(int(kw) * 1.36) if kw and kw.isdigit() else None,
         hubraum=round(int(ccm) / 1000, 1) if ccm and ccm.isdigit() else None,
-        getriebe=at.get("TRANSMISSION_RESOLVED") or "",
+        getriebe=at.get("TRANSMISSION_RESOLVED") or "", online_seit=at.get("PUBLISHED_String"),
         schaden=zustand_text if zustand_text.lower() not in ("gebraucht", "neu", "tageszulassung", "vorführwagen", "") else "",
     )

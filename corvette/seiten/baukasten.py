@@ -25,6 +25,22 @@ ERSATZTEIL = re.compile(
     re.I)
 
 
+def zeitpunkt(wert) -> str:
+    """Macht aus verschiedenen Datumsangaben eine ISO-Zeit ("" wenn unbekannt).
+    Zahlen = Sekunden/Millisekunden seit 1970 (UTC)."""
+    if wert in (None, "", 0):
+        return ""
+    from datetime import datetime, timezone
+    try:
+        if isinstance(wert, (int, float)) or str(wert).isdigit():
+            z = float(wert)
+            return datetime.fromtimestamp(z / 1000 if z > 1e11 else z, timezone.utc).isoformat(timespec="seconds")
+        t = str(wert).strip().replace(" ", "T", 1).replace("Z", "+00:00")
+        return datetime.fromisoformat(t).isoformat(timespec="seconds")
+    except (ValueError, OverflowError, OSError):
+        return ""
+
+
 def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: str,
                    preis=None, waehrung: str = "EUR", km=None, meilen=None, ort: str = "",
                    plz: str = "", erstzulassung: str = "", modelljahr: int | None = None,
@@ -32,7 +48,8 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
                    vin: str = "", lat=None, lon=None, ps=None, hubraum=None, getriebe: str = "",
                    farbe: str = "", art: str = "Festpreis", schaden: str = "",
                    clean_title: bool | None = None, haendler_link: str = "",
-                   nur_c5_modell: bool = False, auktion_ende: str = "") -> Fahrzeug | None:
+                   nur_c5_modell: bool = False, auktion_ende: str = "",
+                   online_seit=None) -> Fahrzeug | None:
     """Gibt ein Fahrzeug zurück – oder None, wenn es keine C5 ist.
 
     nur_c5_modell: True, wenn die Seite selbst schon nach dem Modell "C5" gefiltert hat.
@@ -94,7 +111,7 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
         beschreibung=beschreibung[:3000], fotos=list(dict.fromkeys(f for f in (fotos or []) if f)),
         haendler_link=haendler_link, erstzulassung=erstzulassung or "",
         c5_sicherheit=sicherheit, c5_grund=grund, lat=lat, lon=lon, ps=ps, art=art,
-        auktion_ende=auktion_ende or "", profil=profil.id,
+        auktion_ende=auktion_ende or "", profil=profil.id, online_seit=zeitpunkt(online_seit),
     )
 
 

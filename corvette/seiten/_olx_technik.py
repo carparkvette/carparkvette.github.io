@@ -63,5 +63,6 @@ def _umwandeln(a: dict, kuerzel: str, land: str):
         ps=int(p["engine_power"]) if str(p.get("engine_power") or "").isdigit() else None,
         hubraum=round(int(p["enginesize"]) / 1000, 1) if str(p.get("enginesize") or "").isdigit() else None,
         art="Verhandlungsbasis" if preis.get("negotiable") else "Festpreis",
+        online_seit=a.get("createdTime"),
         schaden="beschädigt (laut Anzeige)" if zustand in ("damaged", "avariat", "accidentat", "ударен") else "",
     )

@@ -49,7 +49,8 @@ class Fahrzeug:
     ps: int | None = None
     art: str = "Festpreis"      # "Festpreis", "Auktion", "Verhandlungsbasis"
     auktion_ende: str = ""
-    profil: str = "c5"          # welches gesuchte Auto (siehe profile.py)      # Ende/Termin der Auktion als ISO-Zeit in UTC, z. B. "2026-12-14T16:30:00+00:00"
+    profil: str = "c5"          # welches gesuchte Auto (siehe profile.py)
+    online_seit: str = ""       # seit wann das Inserat laut Webseite online ist (ISO-Zeit, wenn bekannt)      # Ende/Termin der Auktion als ISO-Zeit in UTC, z. B. "2026-12-14T16:30:00+00:00"
 
     @property
     def schluessel(self) -> str:

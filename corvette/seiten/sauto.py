@@ -53,7 +53,7 @@ def _umwandeln(r: dict):
     return fahrzeug_bauen(
         quelle=KUERZEL, quell_id=r["id"], titel=r.get("name") or "",
         link=f"{BASIS}/osobni/detail/chevrolet/corvette/{r['id']}", land_code="CZ",
-        preis=r.get("price"), waehrung="CZK", km=r.get("tachometer"),
+        preis=r.get("price"), online_seit=r.get("create_date"), waehrung="CZK", km=r.get("tachometer"),
         ort=", ".join(x for x in (ort.get("municipality"), ort.get("district")) if x),
         plz=ort.get("zip") or "",
         erstzulassung=_datum(r.get("in_operation_date") or r.get("manufacturing_date")),

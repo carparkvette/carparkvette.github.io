@@ -16,11 +16,11 @@ from .fahrzeug import Fahrzeug
 FELDER = ["quelle", "quell_id", "titel", "link", "baujahr", "preis", "waehrung", "preis_eur",
           "km", "land", "standort", "verkaeufer", "zustand", "zustand_details", "vin",
           "variante", "farbe", "getriebe", "beschreibung", "fotos", "haendler_link",
-          "erstzulassung", "c5_sicherheit", "c5_grund", "plz", "lat", "lon", "ps", "art", "auktion_ende", "profil"]
+          "erstzulassung", "c5_sicherheit", "c5_grund", "plz", "lat", "lon", "ps", "art", "auktion_ende", "profil", "online_seit"]
 
 # Spalten, die in späteren Programmversionen dazugekommen sind
 NEUE_SPALTEN = {"erstzulassung": "TEXT", "c5_sicherheit": "TEXT", "c5_grund": "TEXT",
-                "plz": "TEXT", "lat": "REAL", "lon": "REAL", "ps": "INTEGER", "art": "TEXT", "auktion_ende": "TEXT", "profil": "TEXT"}
+                "plz": "TEXT", "lat": "REAL", "lon": "REAL", "ps": "INTEGER", "art": "TEXT", "auktion_ende": "TEXT", "profil": "TEXT", "online_seit": "TEXT"}
 
 
 def jetzt() -> str:

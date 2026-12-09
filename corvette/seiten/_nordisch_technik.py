@@ -63,4 +63,5 @@ def _umwandeln(d: dict, kuerzel: str, land: str):
         fotos=d.get("image_urls") or ([d["image"]["url"]] if d.get("image") else []),
         verkaeufer=d.get("organisation_name") or ("Privat" if d.get("dealer_segment") == "Privat" else ""),
         lat=koord.get("lat"), lon=koord.get("lon"), getriebe=d.get("transmission") or "",
+        online_seit=d.get("timestamp"),
     )

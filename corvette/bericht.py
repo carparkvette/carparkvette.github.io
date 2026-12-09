@@ -306,6 +306,11 @@ def _app_symbol(datei: Path):
     datei.write_bytes(png)
 
 
+def utc(zeit):
+    """Zeiten aus der Cloud (GitHub-Rechner laufen in UTC) als UTC kennzeichnen."""
+    return zeit + "Z" if E.CLOUD and zeit and len(zeit) == 19 else zeit
+
+
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     vins, rueckrufe = vin.alle(db)
@@ -343,10 +348,10 @@ def erzeugen(db) -> str:
             "img": lokal or ("" if z["foto_lokal"] == "-" else (fotos[0] if fotos else "")), "fo": fotos[:40],
             "fx": z["foto_lokal"] == "-" and bool(fotos),
             "q": QUELLEN_NAMEN.get(z["quelle"], z["quelle"]), "qk": z["quelle"],
-            "gef": z["gefunden_am"], "zg": z["zuletzt_gesehen"], "on": bool(z["online"]),
+            "gef": utc(z["gefunden_am"]), "zg": utc(z["zuletzt_gesehen"]), "on": bool(z["online"]),
             "off": z["offline_seit"], "pv": verlauf.get(z["schluessel"], []),
             "ez": z["erstzulassung"] or "", "c5": z["c5_sicherheit"] or "sicher",
-            "c5g": z["c5_grund"] or "", "art": z["art"] or "", "ae": z["auktion_ende"] or "", "ps": z["ps"],
+            "c5g": z["c5_grund"] or "", "art": z["art"] or "", "ae": z["auktion_ende"] or "", "os": z["online_seit"] or "", "ps": z["ps"],
             "d": luftlinie_km(z["lat"], z["lon"]),
             "ko": [round(z["lat"], 3), round(z["lon"], 3)] if z["lat"] is not None and z["lon"] is not None else None,
             "fa": ausstattung.farbe(z["farbe"], z["titel"], text),
@@ -817,6 +822,9 @@ VORLAGE = r"""<!DOCTYPE html>
   .stern { color: #111827; }
   .stern.an { background: #f59e0b; color: #fff; }
   .auto { cursor: pointer; }
+  .zeiten { display: flex; flex-direction: column; gap: 1px; font-size: .8rem; color: var(--leise); }
+  .zeiten b { color: var(--text); font-weight: 600; }
+  .zeiten .klein { font-size: .74rem; }
   .knoepfe2 { display: flex; gap: 8px; margin-top: 6px; }
   .k3 { flex: 1; border: 1px solid #d1d5db; background: transparent; color: inherit; border-radius: 10px; padding: 7px 8px;
         font-size: .84rem; cursor: pointer; font-family: inherit; }
@@ -1015,6 +1023,7 @@ try {
           <option value="nah">Entfernung: nächstes zuerst</option>
           <option value="ausst">Ausstattung: beste zuerst (Z06)</option>
           <option value="neu">Neueste Funde zuerst</option>
+          <option value="online-neu">Zuletzt online gegangen zuerst</option>
           <option value="ende">Auktionen: endet zuerst</option>
         </select></label>
       <label>Auktionen
@@ -1264,6 +1273,22 @@ const Z_KLASSE = {"Totalschaden / Salvage": "z-Totalschaden", "Unfall / Schaden"
 const $ = id => document.getElementById(id);
 const zahl = n => n == null ? "" : Number(n).toLocaleString("de-DE", {maximumFractionDigits: 0});
 const datum = s => s ? new Date(s).toLocaleDateString("de-DE") : "";
+// Datum + Uhrzeit, z. B. "09.12.2026, 21:48 Uhr" – und wie lange das her ist
+const zeitText = s => {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}) + ", " +
+    d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) + " Uhr";
+};
+const vorText = s => {
+  const ms = Date.now() - new Date(s).getTime();
+  if (!s || isNaN(ms) || ms < 0) return "";
+  const min = ms / 60e3, std = min / 60, tage = std / 24;
+  return min < 60 ? `vor ${Math.max(1, Math.round(min))} Min.` : std < 24 ? `vor ${Math.round(std)} Std.`
+    : tage < 2 ? "gestern" : tage < 60 ? `vor ${Math.round(tage)} Tagen`
+    : tage < 730 ? `vor ${Math.round(tage / 30.4)} Monaten` : `vor ${Math.round(tage / 365)} Jahren`;
+};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Japan": "🇯🇵", "Australien": "🇦🇺", "Neuseeland": "🇳🇿", "Deutschland": "🇩🇪", "Österreich": "🇦🇹", "Schweiz": "🇨🇭",
                 "Niederlande": "🇳🇱", "Belgien": "🇧🇪", "Luxemburg": "🇱🇺", "Frankreich": "🇫🇷", "Italien": "🇮🇹",
@@ -1580,6 +1605,7 @@ function zeigen() {
     "km-auf": (a, b) => ohne(a.km, 1e12) - ohne(b.km, 1e12),
     "nah": (a, b) => ohne(a.d, 1e9) - ohne(b.d, 1e9) || ohne(a.e, 1e12) - ohne(b.e, 1e12),
     "neu": (a, b) => (b.gef || "").localeCompare(a.gef || ""),
+    "online-neu": (a, b) => new Date(b.os || b.gef) - new Date(a.os || a.gef),
     "ende": (a, b) => endeWert(a) - endeWert(b) || ohne(a.e, 1e12) - ohne(b.e, 1e12),
     "ausst": (a, b) => ((b.zx && b.zx.pt) || 0) - ((a.zx && a.zx.pt) || 0) || ohne(a.e, 1e12) - ohne(b.e, 1e12),
   }[$("f-sort").value] || ((a, b) => ohne(a.e, 1e12) - ohne(b.e, 1e12));
@@ -1733,7 +1759,11 @@ function karte(a, inGruppe) {
         ${rueckText}
         ${a.b ? `<p>${esc(a.b)}</p>` : ""}
       </details>
-      <div class="klein">Gefunden am ${datum(a.gef)} · zuletzt gesehen ${datum(a.zg)}</div>
+      <div class="zeiten">
+        ${a.os ? `<span title="Datum laut ${esc(a.q)} – bei erneut eingestellten Anzeigen kann es das Datum der Erneuerung sein">📅 Online seit <b>${zeitText(a.os)}</b> <small>(${vorText(a.os)})</small></span>` : ""}
+        <span title="Wann die Suche dieses Inserat zum ersten Mal gefunden hat">🕒 Auf deiner Seite seit <b>${zeitText(a.gef)}</b> <small>(${vorText(a.gef)})</small></span>
+        <span class="klein">zuletzt gesehen ${zeitText(a.zg)}</span>
+      </div>
       <div class="knoepfe">
         <a class="k1" data-gs="${esc(a.k)}" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
         ${a.hl ? `<a class="k2" href="${esc(a.hl)}" target="_blank" rel="noopener noreferrer">Beim Händler</a>` : ""}
