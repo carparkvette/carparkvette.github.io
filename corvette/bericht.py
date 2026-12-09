@@ -336,7 +336,9 @@ def erzeugen(db) -> str:
                    .replace("__MARKT__", json.dumps(markt))
                    .replace("__RUECKRUFE__", json.dumps(rueckrufe, ensure_ascii=False).replace("</", "<\\/"))
                    .replace("__SCHN__", str(E.SCHNAEPPCHEN_AB_PROZENT))
-                   .replace("__PROFILE__", json.dumps(profil_namen, ensure_ascii=False)))
+                   .replace("__PROFILE__", json.dumps(profil_namen, ensure_ascii=False))
+                   .replace("__CLOUD__", "true" if E.CLOUD else "false")
+                   .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
     BERICHT_DATEI.write_text(html, encoding="utf-8")
     _app_symbol(BERICHT_DATEI.parent / "icon.png")
     _aufs_handy(html)
@@ -418,6 +420,8 @@ VORLAGE = r"""<!DOCTYPE html>
                   font-size: .78rem; padding: 2px 8px; border-radius: 999px; }
   .marken { position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
   .marke { font-size: .72rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; color: #fff; }
+  .neu-laden { font: inherit; font-size: .8rem; background: transparent; color: inherit; cursor: pointer;
+               border: 1px solid rgba(255,255,255,.5); border-radius: 12px; padding: 1px 10px; margin-left: 4px; }
   .heimat-zeile { margin: 2px 0 0; font-size: .85rem; opacity: .9; }
   .heimat-zeile button { font: inherit; font-size: .8rem; background: transparent; color: inherit;
                          border: 1px solid rgba(255,255,255,.5); border-radius: 12px; padding: 1px 10px; cursor: pointer; }
@@ -456,6 +460,16 @@ VORLAGE = r"""<!DOCTYPE html>
   .chip.aus { background: #fff; color: var(--text); border-color: #d1d5db; }
   .chip.aus.an { background: #0f766e; color: #fff; border-color: #0f766e; }
   .chip small { opacity: .7; }
+  .land-feld { display: flex; flex-direction: column; gap: 4px; }
+  .land-titel { font-size: .8rem; color: var(--leise); }
+  .land-auswahl { border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+  .land-auswahl summary { padding: 8px 10px; cursor: pointer; list-style: none; }
+  .land-auswahl summary::after { content: " ▾"; color: var(--leise); }
+  .land-auswahl[open] summary::after { content: " ▴"; }
+  .land-auswahl .chips { padding: 0 10px 10px; }
+  .land-schnell { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; }
+  .land-schnell button { font: inherit; font-size: .8rem; border: 1px solid #d1d5db; background: #f9fafb;
+                         border-radius: 6px; padding: 4px 9px; cursor: pointer; }
   .ausst { display: flex; flex-wrap: wrap; gap: 4px; }
   .ausst span { font-size: .72rem; background: #ecfeff; color: #155e75; border-radius: 5px; padding: 2px 6px; }
   .m-vermutlich { background: #7c3aed; } .m-gruppe { background: #0f766e; }
@@ -585,7 +599,8 @@ VORLAGE = r"""<!DOCTYPE html>
 <header>
   <h1 id="titel">Corvette – alle Angebote</h1>
   <nav class="profile" id="profile"></nav>
-  <p>Stand: __STAND__ · <span id="gesamt"></span></p>
+  <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span>
+     <button type="button" class="neu-laden" onclick="location.reload()">🔄 neu laden</button></p>
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 
@@ -616,13 +631,22 @@ VORLAGE = r"""<!DOCTYPE html>
       <option value="neu">Neueste Funde zuerst</option>
       <option value="ende">Auktionen: endet zuerst</option>
     </select></label>
-  <label>Land<select id="f-land"></select></label>
+  <div class="land-feld"><span class="land-titel">Länder</span>
+    <details class="land-auswahl" id="land-box"><summary id="land-text">Alle Länder</summary>
+      <div class="land-schnell">
+        <button type="button" data-gruppe="alle">Alle</button>
+        <button type="button" data-gruppe="europa">🇪🇺 Europa</button>
+        <button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button>
+        <button type="button" data-gruppe="de">🇩🇪 nur Deutschland</button>
+      </div>
+      <div class="chips" id="f-laender"></div>
+    </details></div>
   <label>Quelle<select id="f-quelle"></select></label>
   <label class="halb">Entfernung bis (km)<input class="zahl" type="number" id="f-dmax" min="0" step="100" placeholder="egal"></label>
-  <label class="halb">Erkennung
-    <select id="f-c5">
-      <option value="">sicher + vermutlich</option>
-      <option value="sicher">nur sichere C5</option>
+  <label class="halb"><span id="f-c5-titel">Wirklich das richtige Modell?</span>
+    <select id="f-c5" title="✔ sicher: Fahrgestellnummer, Modelljahr oder Modellname im Inserat bestätigen es.&#10;❔ wahrscheinlich: nur aus Erstzulassung, Motor oder PS geschlossen – im Inserat nachprüfen.">
+      <option value="">alle zeigen (sicher + wahrscheinlich)</option>
+      <option value="sicher">nur ganz sichere</option>
     </select></label>
   <label class="halb">Umbauten / Rennwagen
     <select id="f-umbau">
@@ -708,6 +732,22 @@ let PROF = "c5";
 try { PROF = localStorage.getItem("c5-profil") || "c5"; } catch (e) {}
 if (!PROFILE[PROF]) PROF = Object.keys(PROFILE)[0];
 const HEIMAT_STD = __HEIMAT__;
+const KURZ = (__PROFIL_KURZ__)[PROF] || "Corvette";
+// In der Cloud sucht GitHub um :07 und :37 – nach ca. 10 Minuten ist die Seite neu (:17 / :47)
+const CLOUD = __CLOUD__;
+function naechsteZeigen() {
+  if (!CLOUD) return;
+  const jetzt = new Date();
+  let z = null;
+  for (let h = 0; h <= 1 && !z; h++) for (const m of [17, 47]) {
+    const k = new Date(jetzt); k.setHours(jetzt.getHours() + h, m, 0, 0);
+    if (k > jetzt) { z = k; break; }
+  }
+  const zeit = z.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+  document.getElementById("naechste").textContent = ` · nächste Aktualisierung ca. ${zeit} Uhr`;
+}
+naechsteZeigen();
+setInterval(naechsteZeigen, 60000);
 let HEIM = null;
 try { HEIM = JSON.parse(localStorage.getItem("c5-heimat") || "null"); } catch (e) {}
 if (!HEIM) HEIM = HEIMAT_STD;
@@ -794,8 +834,14 @@ function optionen(el, werte, alleText) {
 }
 const zaehle = feld => AUTOS.reduce((m, a) => (m[a[feld]] = (m[a[feld]] || 0) + 1, m), {});
 const laender = zaehle("la");
-optionen($("f-land"), Object.keys(laender).sort((x, y) => laender[y] - laender[x] || x.localeCompare(y)), "Alle Länder");
-[...$("f-land").options].slice(1).forEach(o => o.textContent = `${FLAGGE[o.value] || ""} ${o.value} (${laender[o.value]})`);
+const LAENDER_LISTE = Object.keys(laender).sort((x, y) => laender[y] - laender[x] || x.localeCompare(y));
+$("f-laender").innerHTML = LAENDER_LISTE.map(l =>
+  `<span class="chip aus" data-l="${esc(l)}">${FLAGGE[l] || ""} ${esc(l)} <small>${laender[l]}</small></span>`).join("");
+function landText() {
+  const an = [...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l);
+  $("land-text").textContent = !an.length ? "Alle Länder"
+    : an.length <= 3 ? an.map(l => `${FLAGGE[l] || ""} ${l}`).join(", ") : `${an.length} Länder gewählt`;
+}
 const jahre = [...new Set(AUTOS.map(a => a.j).filter(Boolean))].sort();
 optionen($("f-jvon"), jahre, "egal"); optionen($("f-jbis"), jahre, "egal");
 optionen($("f-var"), [...new Set(AUTOS.map(a => a.va).filter(Boolean))].sort(), "Alle");
@@ -829,7 +875,7 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
-const FELDER = ["f-suche", "f-sort", "f-land", "f-quelle", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
+const FELDER = ["f-suche", "f-sort", "f-quelle", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-var", "f-status", "f-pmin", "f-farbe", "f-getriebe", "f-art",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
@@ -838,12 +884,16 @@ function laden() {
     FELDER.forEach(f => { if (g[f] != null && [...($(f).options || [{value: g[f]}])].some(o => o.value == g[f])) $(f).value = g[f]; });
     if (g.zustand) document.querySelectorAll(".chip[data-z]").forEach(c => c.classList.toggle("an", g.zustand.includes(c.dataset.z)));
     if (g.ausst) document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.toggle("an", g.ausst.includes(c.dataset.a)));
+    const laenderAlt = g.laender || (g["f-land"] ? [g["f-land"]] : []);
+    document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.toggle("an", laenderAlt.includes(c.dataset.l)));
   } catch (e) {}
+  landText();
 }
 function merken() {
   const g = {}; FELDER.forEach(f => g[f] = $(f).value);
   g.zustand = [...document.querySelectorAll(".chip.an[data-z]")].map(c => c.dataset.z);
   g.ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
+  g.laender = [...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l);
   try { localStorage.setItem(FILTER_SCHLUESSEL, JSON.stringify(g)); } catch (e) {}
 }
 
@@ -855,7 +905,7 @@ function zeigen() {
     $("f-pbasis").value === "dp" || (PROF !== "c7z06" && document.querySelectorAll(".chip.an[data-a]").length > 0);
   $("mehr-aktiv").textContent = mehrAktiv ? " ● aktiv" : "";
   const suche = $("f-suche").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const land = $("f-land").value, jvon = +$("f-jvon").value || 0, jbis = +$("f-jbis").value || 9999;
+  const laenderAn = new Set([...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l)), jvon = +$("f-jvon").value || 0, jbis = +$("f-jbis").value || 9999;
   const pmax = +$("f-pmax").value || 0, kmmax = +$("f-kmmax").value || 0;
   const va = $("f-var").value, status = $("f-status").value;
   const quelle = $("f-quelle").value, dmax = +$("f-dmax").value || 0, nurSicher = $("f-c5").value === "sicher";
@@ -879,7 +929,7 @@ function zeigen() {
     passt("f-farbe", a.fa) && passt("f-getriebe", a.ge) && passt("f-art", a.ak) &&
     ausst.every(x => a.au.includes(x)) &&
     paketPasst(a) && (!punkteMin || ((a.zx && a.zx.pt) || 0) >= punkteMin) &&
-    (!land || a.la === land) &&
+    (!laenderAn.size || laenderAn.has(a.la)) &&
     (!quelle || a.q === quelle) &&
     (!dmax || (a.d != null && a.d <= dmax)) &&
     (!nurSicher || a.c5 === "sicher") &&
@@ -966,7 +1016,7 @@ function karte(a, inGruppe) {
   }
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
-  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="${esc(a.c5g)}">vermutlich C5</span>`);
+  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es eine ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
   if (a.ab != null && a.ab <= -SCHN && a.on) marken.push(`<span class="marke m-deal" title="Marktwert ≈ ${zahl(a.mw)} €">💰 ${-a.ab} % unter Marktpreis</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
@@ -1022,7 +1072,7 @@ function karte(a, inGruppe) {
       <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}
       <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}${a.v ? " · " + esc(a.v) : ""}</div>
       <details><summary>Details</summary>
-        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Erkennung:</b> ${esc(a.c5)} – ${esc(a.c5g)}<br>` +
+        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${rueckText}
         ${a.b ? `<p>${esc(a.b)}</p>` : ""}
@@ -1265,8 +1315,25 @@ $("f-reset").onclick = () => {
   FELDER.forEach(f => $(f).value = f === "f-sort" ? "preis-auf" : f === "f-status" ? "online" : f === "f-pbasis" ? "e" : "");
   document.querySelectorAll(".chip[data-z]").forEach(c => c.classList.add("an"));
   document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.remove("an"));
+  document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.remove("an"));
+  landText();
   zeigen();
 };
+const NORDAMERIKA = ["USA", "Kanada"];
+$("land-box").addEventListener("click", e => {
+  const c = e.target.closest(".chip[data-l]");
+  const s = e.target.closest("[data-gruppe]");
+  if (c) c.classList.toggle("an");
+  else if (s) {
+    const gr = s.dataset.gruppe;
+    document.querySelectorAll(".chip[data-l]").forEach(x => x.classList.toggle("an",
+      gr === "europa" ? !NORDAMERIKA.includes(x.dataset.l) && x.dataset.l !== "?"
+      : gr === "nordamerika" ? NORDAMERIKA.includes(x.dataset.l)
+      : gr === "de" ? x.dataset.l === "Deutschland" : false));
+  } else return;
+  landText();
+  zeigen();
+});
 $("f-ausst").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (c) { c.classList.toggle("an"); zeigen(); }
 });
@@ -1304,7 +1371,7 @@ merkSichern();
     <tr><th>Stand</th><th>Angebote</th><th>Europa</th><th>USA/Kanada</th></tr>` +
     MARKT.wochen.map(w => `<tr><td>${datum(w.datum)}</td><td>${w.n}</td><td>${z(w.eu)} €</td><td>${z(w.us)} €</td></tr>`).join("") +
     `</table>` : `<p class="klein">Die Preisentwicklung erscheint hier, sobald das Programm ein paar Wochen Daten gesammelt hat.</p>`;
-  $("markt").innerHTML = `<summary>📊 Marktpreise: Was kostet eine C5 gerade? (Median, ohne Unfallwagen und Auktionen)</summary>
+  $("markt").innerHTML = `<summary>📊 Marktpreise: Was kostet eine ${KURZ} gerade? (Median, ohne Unfallwagen und Auktionen)</summary>
     <table><tr><th>Baujahr</th><th>Europa (Anzahl)</th><th>USA Kaufpreis</th><th>USA fertig in DE (Anzahl)</th><th>typische km</th></tr>${zeilen}</table>
     <p class="klein">„Fertig in DE“ = Kaufpreis + Transport + Zoll + Einfuhrumsatzsteuer + Umbau/TÜV (Schätzung, Werte in einstellungen.py).
     Median = der mittlere Preis: Die Hälfte der Autos ist billiger, die Hälfte teurer.</p>${wochen}`;
