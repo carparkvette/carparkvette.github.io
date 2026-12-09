@@ -1,0 +1,119 @@
+"""Gemeinsamer Baukasten: macht aus den Rohdaten einer Seite ein Fahrzeug.
+
+Jedes Seiten-Modul liest nur aus, was auf der Seite steht. Die C5-Prüfung,
+Zustandserkennung, Euro-Umrechnung usw. passieren hier – für alle gleich.
+"""
+import re
+
+from .. import profile
+from ..c5 import einstufen, vin_im_text
+from ..fahrzeug import LAENDER, Fahrzeug
+from ..waehrung import in_euro
+from ..zustand import bestimme_zustand
+from .werkzeug import hubraum_aus_text, jahr_aus_text, ps_aus_text
+
+
+# Wörter für Ersatzteile/Zubehör in vielen Sprachen (nur im Titel geprüft)
+ERSATZTEIL = re.compile(
+    r"ersatzteil|\bteile\b|felge|räder|reifen|scheinwerfer|stoßstange|auspuff|sitze?\b|"
+    r"\bparts?\b(?!\s+car)|\bwheels?\b|\brims?\b|\bheadlights?\b|bumper|exhaust|\bseats?\b|"
+    r"díly|diely|náhradn|světl|svetl|šroub|skrut|disky|kola\b|pneu|dveře|dvere|sklo\b|chladič|"
+    r"střecha|blatník|podvozek|ramena|směrovk|mlhovk|termostat|nádob|"
+    r"części|felgi|opony|lampy|zderzak|onderdelen|velgen|bumper|pièces|jantes|ricambi|cerchi|"
+    r"reservdel|fälgar|\bdelar\b|\bdeler\b|felger|alkatrész|felni|piese|jante|части|джанти|"
+    r"modell?auto|1:18|1:24|1:43|\blego\b|poster|prospekt|katalog|brochure|schlüsselanh",
+    re.I)
+
+
+def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: str,
+                   preis=None, waehrung: str = "EUR", km=None, meilen=None, ort: str = "",
+                   plz: str = "", erstzulassung: str = "", modelljahr: int | None = None,
+                   modell: str = "", beschreibung: str = "", fotos=None, verkaeufer: str = "",
+                   vin: str = "", lat=None, lon=None, ps=None, hubraum=None, getriebe: str = "",
+                   farbe: str = "", art: str = "Festpreis", schaden: str = "",
+                   clean_title: bool | None = None, haendler_link: str = "",
+                   nur_c5_modell: bool = False, auktion_ende: str = "") -> Fahrzeug | None:
+    """Gibt ein Fahrzeug zurück – oder None, wenn es keine C5 ist.
+
+    nur_c5_modell: True, wenn die Seite selbst schon nach dem Modell "C5" gefiltert hat.
+    """
+    titel = re.sub(r"\s+", " ", str(titel or "")).strip()
+    beschreibung = str(beschreibung or "").strip()
+    # Stichwortsuchen finden auch andere Autos, die "Corvette" nur in der Beschreibung erwähnen
+    if not re.search(r"corvette|\bc[5-7]\b|\bz06\b", f"{modell} {titel}", re.I):
+        return None
+    # Ersatzteil- und Zubehör-Anzeigen aussortieren (nur wenn weder km noch Erstzulassung da sind,
+    # damit ein ganzes Bastlerauto "zum Ausschlachten" nicht verloren geht)
+    ohne_fahrzeugdaten = not km and not meilen and not erstzulassung and not modelljahr
+    if ohne_fahrzeugdaten and ERSATZTEIL.search(titel):
+        return None
+    # Unter 3.000 € ohne km und Baujahr gibt es keine ganze C5 – das ist ein Teil/Zubehör
+    preis_in_eur = in_euro(float(preis), waehrung) if preis else None
+    if ohne_fahrzeugdaten and preis_in_eur is not None and preis_in_eur < 3000:
+        return None
+    alles = f"{modell} {titel} {beschreibung}"
+    ez_jahr = jahr_aus_text(erstzulassung)
+    vin = (vin or vin_im_text(alles)).upper()
+    ps = ps or ps_aus_text(alles)
+    hubraum = hubraum or hubraum_aus_text(f"{modell} {titel}") or hubraum_aus_text(beschreibung)
+
+    if nur_c5_modell:
+        if "c5" not in {p.id for p in profile.aktive()}:
+            return None
+        profil = profile.PROFILE["c5"]
+        sicherheit, grund = "sicher", "von der Seite als C5 eingetragen"
+        pruef = einstufen(titel=titel, modell=modell, vin=vin, modelljahr=modelljahr)
+        if pruef[0] is None and ("VIN" in pruef[1] or "Modelljahr" in pruef[1]):
+            return None  # VIN/Modelljahr widersprechen eindeutig
+    else:
+        profil, sicherheit, grund = profile.erkennen(
+            titel=titel, text=beschreibung, modell=modell, vin=vin, modelljahr=modelljahr,
+            erstzulassung=ez_jahr, hubraum_l=hubraum, ps=ps)
+        if profil is None:
+            return None
+
+    if km is None and meilen:
+        km = round(meilen * 1.609344)
+    preis = float(preis) if preis else None
+    zustand, zustand_grund = bestimme_zustand(f"{titel}\n{beschreibung}", clean_title, schaden)
+    if zustand in profil.ohne_zustaende:
+        return None  # z. B. Totalschäden bei der C7 Z06 nicht aufnehmen
+    if profil.id == "c7z06":
+        karosserie = variante(re.sub(r"z[\s-]?0?6", "", alles, flags=re.I))
+    else:
+        karosserie = variante(alles)
+
+    return Fahrzeug(
+        quelle=quelle, quell_id=str(quell_id), titel=titel, link=link,
+        baujahr=modelljahr or (profil.jahr_aus_vin(vin) if vin else None) or _jahr_im_titel(titel, profil)
+        or (ez_jahr if ez_jahr in profil.modelljahre else None), preis=preis, waehrung=waehrung,
+        preis_eur=in_euro(preis, waehrung), km=int(km) if km else None,
+        land=LAENDER.get(land_code.upper(), land_code), standort=ort or "", plz=plz or "",
+        verkaeufer=verkaeufer or "", zustand=zustand, zustand_details=zustand_grund, vin=vin,
+        variante=karosserie, farbe=farbe or "", getriebe=getriebe or "",
+        beschreibung=beschreibung[:3000], fotos=list(dict.fromkeys(f for f in (fotos or []) if f)),
+        haendler_link=haendler_link, erstzulassung=erstzulassung or "",
+        c5_sicherheit=sicherheit, c5_grund=grund, lat=lat, lon=lon, ps=ps, art=art,
+        auktion_ende=auktion_ende or "", profil=profil.id,
+    )
+
+
+def _jahr_im_titel(titel: str, profil) -> int | None:
+    jahr = jahr_aus_text(titel)
+    return jahr if jahr and jahr in profil.modelljahre else None
+
+
+def _c5_jahr_im_titel(titel: str) -> int | None:
+    jahr = jahr_aus_text(titel)
+    return jahr if jahr and 1997 <= jahr <= 2004 else None
+
+
+def variante(text: str) -> str:
+    t = text.lower()
+    if "z06" in t:
+        return "Z06"
+    if re.search(r"convertible|cabrio|roadster|spider|décapotable|cabriolet|kabriolet|\bcab\b|\bconv\b", t):
+        return "Cabrio"
+    if re.search(r"hardtop|fixed roof|\bfrc\b", t):
+        return "Hardtop"
+    return "Coupé (Targa)"

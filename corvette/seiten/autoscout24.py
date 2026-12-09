@@ -1,0 +1,98 @@
+"""Seiten-Modul für AutoScout24 (DE, AT, BE, ES, FR, IT, LU, NL – alles über autoscout24.de).
+
+AutoScout24 führt die Corvette zweimal: als eigene Marke "Corvette" (Modelle C1..C8)
+und als "Chevrolet -> Corvette". Wir durchsuchen beides und prüfen selbst, ob es
+eine C5 ist. Pro Suche zeigt die Seite höchstens 20 Ergebnisseiten, deshalb wird
+in kleine Teilsuchen aufgeteilt.
+"""
+import urllib.parse
+
+from .. import profile
+
+from .baukasten import fahrzeug_bauen
+from .werkzeug import SeitenFehler, abrufen, json_aus_skript, ps_aus_text, zahl_aus_text
+
+NAME = "AutoScout24"
+KUERZEL = "autoscout24"
+BASIS = "https://www.autoscout24.de"
+LAENDER = "D,A,B,E,F,I,L,NL"
+MAX_SEITEN = 20
+
+# (Marke|Modell, Erstzulassung von, bis, max. kW, min. kW) je Profil
+TEILSUCHEN = {
+    "c5": [
+        ("16380|19713||", None, None, None, None),   # Corvette C5 (jede Erstzulassung)
+        ("16380|||", 1997, 2004, None, None),        # Corvette, EZ 1997–2004
+        ("16380|||", 2005, None, 310, None),         # Corvette, später zugelassen, max. 310 kW
+        ("19|1689||", 1997, 2004, None, None),       # Chevrolet Corvette, EZ 1997–2004
+        ("19|1689||", 2005, None, 310, None),        # Chevrolet Corvette, später zugelassen
+    ],
+    "c7z06": [  # Z06: 478 kW – ab 440 kW bleiben nur Z06/ZR1/C8 übrig, die Erkennung sortiert
+        ("16380|||", 2014, None, None, 440),
+        ("19|1689||", 2014, None, None, 440),
+    ],
+}
+
+
+def suchen(melde=print):
+    gefunden = {}
+    teilsuchen = [t for p in profile.aktive() for t in TEILSUCHEN.get(p.id, [])]
+    for mmmv, von, bis, kw, kw_min in teilsuchen:
+        gelesen, erwartet = 0, None
+        for seite in range(1, MAX_SEITEN + 1):
+            daten = json_aus_skript(abrufen(_adresse(mmmv, von, bis, kw, seite, kw_min)))["props"]["pageProps"]
+            if erwartet is None:
+                erwartet = daten.get("numberOfResults") or 0
+                if erwartet > MAX_SEITEN * 20:
+                    melde(f"  Achtung: Teilsuche {mmmv} {von}-{bis} hat {erwartet} Treffer (mehr als anzeigbar)")
+            inserate = daten.get("listings") or []
+            gelesen += len(inserate)
+            for roh in inserate:
+                fz = _umwandeln(roh)
+                if fz:
+                    gefunden[fz.schluessel] = fz
+            if seite >= (daten.get("numberOfPages") or 1) or not inserate:
+                break
+        melde(f"  Teilsuche {mmmv.split('|')[0]} EZ {von or '…'}–{bis or 'heute'}: {gelesen} von {erwartet} gelesen")
+        if erwartet and gelesen < min(erwartet, MAX_SEITEN * 20) * 0.9:
+            raise SeitenFehler(f"AutoScout24: nur {gelesen} von {erwartet} Inseraten gelesen")
+    return list(gefunden.values())
+
+
+def _adresse(mmmv, von, bis, kw, seite, kw_min=None):
+    p = {"atype": "C", "cy": LAENDER, "damaged_listing": "include", "mmmv": mmmv,
+         "sort": "age", "desc": "1", "page": seite, "ustate": "N,U"}
+    if von:
+        p["fregfrom"] = von
+    if bis:
+        p["fregto"] = bis
+    if kw:
+        p.update({"powerto": kw, "powertype": "kw"})
+    if kw_min:
+        p.update({"powerfrom": kw_min, "powertype": "kw"})
+    return f"{BASIS}/lst?" + urllib.parse.urlencode(p)
+
+
+def _umwandeln(l: dict):
+    v = l.get("vehicle") or {}
+    t = l.get("tracking") or {}
+    ort = l.get("location") or {}
+    verk = l.get("seller") or {}
+    details = {d.get("ariaLabel"): d.get("data") for d in l.get("vehicleDetails") or []
+               if not d.get("isPlaceholder")}
+    titel = " ".join(x for x in (v.get("make"), v.get("model"), v.get("modelVersionInput")) if x)
+    ez = (t.get("firstRegistration") or details.get("Erstzulassung") or "").replace("-", "/")
+    haendler = (verk.get("dealer") or {}).get("companyName") or ""
+    if verk.get("type") == "PrivateSeller":
+        haendler = "Privat"
+    fotos = [b.rsplit("/", 1)[0] + "/720x540.webp" if b.endswith(".webp") else b
+             for b in l.get("images") or []]
+    return fahrzeug_bauen(
+        quelle=KUERZEL, quell_id=l["id"], titel=titel, link=BASIS + (l.get("url") or ""),
+        land_code=ort.get("countryCode") or "DE", preis=(l.get("price") or {}).get("priceRaw"),
+        waehrung="EUR", km=zahl_aus_text(t.get("mileage")), ort=ort.get("city") or "",
+        plz=ort.get("zip") or "", erstzulassung=ez, modell=f"{v.get('make', '')} {v.get('model', '')}",
+        fotos=fotos, verkaeufer=haendler, ps=ps_aus_text(details.get("Leistung")),
+        getriebe=details.get("Getriebe") or "",
+        nur_c5_modell=(v.get("model") == "C5"),
+    )

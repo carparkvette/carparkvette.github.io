@@ -1,0 +1,161 @@
+"""Corvette-C5-Sucher – Hauptprogramm.
+
+Aufruf:
+    python main.py                 alles: suchen, speichern, Fotos, HTML-Seite
+    python main.py --nur-bericht   nur die HTML-Seite neu erzeugen (ohne Internet)
+    python main.py --nicht-oeffnen HTML-Seite am Ende nicht automatisch öffnen
+    python main.py --nur kleinanzeigen,willhaben   nur diese Seiten durchsuchen
+                                   (Kürzel siehe corvette/seiten/__init__.py)
+    python main.py --schnell       nur die schnellen Seiten (für den Lauf alle 30 Minuten)
+"""
+import hashlib
+import json
+import queue
+import sys
+import threading
+import time
+import webbrowser
+
+from corvette import bericht, datenbank, entfernung, melden, vin, inserat_text
+from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
+from corvette.seiten import SCHNELL, SEITEN
+from corvette.seiten.werkzeug import SeitenFehler, Teilergebnis, Uebersprungen, abrufen
+
+BILD_ANFAENGE = (b"\xff\xd8", b"\x89PNG", b"RIFF", b"GIF8")
+
+
+def alle_seiten_durchsuchen(db, nur=None):
+    """Durchsucht die Seiten. Gibt (neue Autos, billigere Autos) für die Benachrichtigung zurück."""
+    neue, billiger, weg = [], [], []
+    for seite in SEITEN:
+        if nur and seite.KUERZEL not in nur:
+            continue
+        print(f"\n=== {seite.NAME} ===")
+        start = datenbank.jetzt()
+        try:
+            funde = seite.suchen(print)
+            vollstaendig, fehler = True, ""
+        except Uebersprungen as grund:
+            print(f"  übersprungen: {grund}")
+            continue
+        except Teilergebnis as teil:
+            print(f"  ACHTUNG: nur teilweise gelesen ({teil}) – nichts wird als 'nicht mehr online' markiert")
+            funde, vollstaendig, fehler = teil.funde, False, str(teil)
+        except Exception as f:  # noqa: BLE001 – eine kaputte Seite soll die anderen nicht stoppen
+            # Bei einem Fehler nichts als "nicht mehr online" markieren.
+            text = f if isinstance(f, SeitenFehler) else f"Programmfehler im Modul: {type(f).__name__}: {f}"
+            print(f"  ACHTUNG: {text}")
+            print("  Diese Seite wird diesmal übersprungen; bisherige Daten bleiben unverändert.")
+            datenbank.suchlauf_merken(db, seite.KUERZEL, start, 0, False, str(text))
+            continue
+        # Beim allerersten Durchsuchen einer Seite ist alles "neu" – das wird nicht gemeldet.
+        schon_mal = db.execute("SELECT 1 FROM suchlaeufe WHERE quelle=? AND gefunden>0 LIMIT 1",
+                               (seite.KUERZEL,)).fetchone()
+        stat = datenbank.speichern(db, seite.KUERZEL, funde, vollstaendig)
+        if schon_mal:
+            neue += stat["neue_liste"]
+            billiger += stat["billiger_liste"]
+            weg += stat["weg_liste"]
+        datenbank.suchlauf_merken(db, seite.KUERZEL, start, len(funde), vollstaendig, fehler)
+        print(f"  {len(funde)} Autos gefunden: {stat['neu']} neu, {stat['preis_geaendert']} mit "
+              f"Preisänderung, {stat['verschwunden']} nicht mehr online, {stat['wieder_da']} wieder da")
+    return neue, billiger, weg
+
+
+def _ein_foto_laden(zeile):
+    """Lädt das Hauptfoto eines Autos. Gibt (schluessel, dateiname oder '-') zurück."""
+    url = json.loads(zeile["fotos"])[0]
+    name = hashlib.sha1(zeile["schluessel"].encode()).hexdigest()[:16] + ".jpg"
+    try:
+        daten = abrufen(url, als_text=False, pause=0, versuche=1, zeitlimit=30)
+        if not daten.startswith(BILD_ANFAENGE):
+            raise SeitenFehler("kein Bild")
+        (FOTO_ORDNER / name).write_bytes(daten)
+    except Exception:
+        name = "-"  # nicht erneut versuchen; die Übersicht zeigt dann das Online-Foto
+    return zeile["schluessel"], name
+
+
+def fotos_herunterladen(db, nochmal: bool = False):
+    offen = datenbank.ohne_lokales_foto(db, nochmal)
+    if not offen:
+        return
+    FOTO_ORDNER.mkdir(parents=True, exist_ok=True)
+    print(f"\nLade {len(offen)} Hauptfotos herunter (8 gleichzeitig; dauert nur beim ersten Mal länger) ...")
+    # 8 Helfer laden gleichzeitig. Sie laufen "im Hintergrund" (daemon): Hängt einer an einem
+    # kaputten Bildserver fest, hält er das Programm nicht auf.
+    auftraege, ergebnisse = queue.Queue(), queue.Queue()
+    for zeile in offen:
+        auftraege.put(zeile)
+
+    def helfer():
+        while True:
+            try:
+                zeile = auftraege.get_nowait()
+            except queue.Empty:
+                return
+            ergebnisse.put(_ein_foto_laden(zeile))
+
+    for _ in range(8):
+        threading.Thread(target=helfer, daemon=True).start()
+    for nr in range(1, len(offen) + 1):
+        try:
+            schluessel, name = ergebnisse.get(timeout=120)
+        except queue.Empty:
+            print(f"  {len(offen) - nr + 1} Fotos hängen fest – übersprungen (nächster Lauf versucht es erneut)")
+            break
+        datenbank.foto_merken(db, schluessel, name)
+        if nr % 25 == 0 or nr == len(offen):
+            db.commit()
+            print(f"  {nr} / {len(offen)}")
+    db.commit()
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    argumente = sys.argv[1:]
+    beginn = time.time()
+    # Nur ein Suchlauf gleichzeitig (z. B. wenn der 30-Minuten-Lauf in den täglichen Lauf fällt)
+    DATEN_ORDNER.mkdir(parents=True, exist_ok=True)
+    sperre = open(DATEN_ORDNER / "laeuft.sperre", "a+")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            msvcrt.locking(sperre.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(sperre.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("Ein anderer Suchlauf läuft gerade – dieser wird übersprungen.")
+        return
+    db = datenbank.oeffnen()
+
+    nur = None
+    if "--nur" in argumente:
+        nur = set(argumente[argumente.index("--nur") + 1].split(","))
+    if "--schnell" in argumente:
+        nur = SCHNELL
+
+    if "--nur-bericht" not in argumente:
+        neue, billiger, weg = alle_seiten_durchsuchen(db, nur)
+        if FOTOS_HERUNTERLADEN:
+            # beim großen (nächtlichen) Lauf auch früher fehlgeschlagene Fotos nochmal versuchen
+            fotos_herunterladen(db, nochmal="--schnell" not in argumente)
+        entfernung.koordinaten_ergaenzen(db)
+        vin.ergaenzen(db)
+        # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
+        inserat_text.ergaenzen(db, 240 if "--schnell" in argumente else 2700)
+        melden.melden(db, neue, billiger, weg)
+
+    datei = bericht.erzeugen(db)
+    print(f"\nFertig nach {round(time.time() - beginn)} Sekunden.")
+    print(f"Übersicht: {datei}")
+    if "--nicht-oeffnen" not in argumente:
+        webbrowser.open(datei)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,55 @@
+"""Liste aller Webseiten, die durchsucht werden.
+
+NEUE SEITE HINZUFÜGEN:
+1. Eine neue Datei in diesem Ordner anlegen, z. B. "meineseite.py".
+   Sie braucht: NAME, KUERZEL und eine Funktion suchen(melde) -> list[Fahrzeug].
+   Vorlage: willhaben.py (nutzt baukasten.fahrzeug_bauen für C5-Prüfung usw.)
+2. Unten importieren und in die Liste SEITEN eintragen.
+Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
+"""
+from . import (mobilede, autobazar, autoscout24, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
+               copart, copart_ca, dba, ebay, finn, gaspedaal, hasznaltauto, iaai, kleinanzeigen, marktplaats,
+               mobilebg, olx_bg, olx_ro, otomoto, polovni, sauto, sscom, uscartrader, willhaben, zweitehands)
+
+SEITEN = [
+    # USA / Kanada
+    uscartrader,
+    iaai,            # Unfall-Auktionen
+    copart,          # Unfall-Auktionen
+    copart_ca,       # Unfall-Auktionen Kanada
+    bringatrailer,   # Online-Auktionen
+    classiccars,     # Liebhaber-Börse (langsam, ca. 12 Minuten)
+    # Deutschland, Österreich, Benelux, EU
+    autoscout24,
+    mobilede,        # über die E-Mails des mobile.de-Suchauftrags (braucht Gmail-App-Passwort)
+    kleinanzeigen,
+    ebay,            # eBay.de + eBay Motors – nur mit eigenem Schlüssel (ebay_zugang.txt)
+    willhaben,
+    marktplaats,
+    zweitehands,
+    gaspedaal,       # sammelt über 40 niederländische Seiten
+    # Skandinavien
+    blocket,
+    finn,
+    dba,
+    bytbil,          # Schweden, Händler
+    # Osteuropa
+    otomoto,
+    sauto,
+    bazos_cz,
+    bazos_sk,
+    hasznaltauto,    # sperrt manchmal (403) – dann wird sie übersprungen
+    olx_ro,
+    olx_bg,
+    autovit,         # Rumänien (wie Otomoto)
+    mobilebg,        # Bulgarien
+    autobazar,       # Slowakei
+    polovni,         # Serbien
+    sscom,           # Lettland
+]
+
+# Schnelle Seiten für den automatischen Lauf alle 30 Minuten (python main.py --schnell).
+# Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
+SCHNELL = {"bringatrailer", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
+           "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
+           "autovit", "mobilebg", "autobazar", "polovni", "sscom"}

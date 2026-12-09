@@ -1,0 +1,93 @@
+"""Erkennt Farbe, Getriebe und Ausstattung aus den Inseratsdaten (für die Filter).
+
+Die Seiten liefern das sehr unterschiedlich (oder gar nicht). Darum wird zuerst das
+eigene Feld der Seite genommen, sonst Titel und Beschreibung durchsucht – in vielen
+Sprachen. Ergebnis ist immer ein einheitlicher deutscher Begriff.
+"""
+import re
+
+# Reihenfolge wichtig: spezielle GM-Farbnamen zuerst
+FARBEN = [
+    ("Rot", r"torch red|magnetic red|dark red|red|rouge|rosso|rojo|vermelho|rot|czerwon\w*|červen\w*|červen|piros|ro[sș]u|röd|rød|rood|punainen|червен\w*"),
+    ("Schwarz", r"black|noir|nero|negro|preto|schwarz|czarn\w*|čern\w*|fekete|negru|svart|zwart|musta|черен"),
+    ("Weiß", r"speedway white|arctic white|white|blanc|bianco|blanco|branco|wei(?:ß|ss)|biał\w*|bíl\w*|biel\w*|fehér|vit|hvit|hvid|wit|valkoinen|бял"),
+    ("Silber", r"sebring silver|quicksilver|silver|argent\w*|plata|prata|silber|srebrn\w*|stříbr\w*|strieborn\w*|ezüst|argintiu|sølv|zilver|hopea|сребрист\w*"),
+    ("Grau", r"light pewter|pewter|spiral gr[ae]y|gr[ae]y|gris|grigio|cinza|grau|szar\w*|šed\w*|szürke|grå|grijs|harmaa|сив"),
+    ("Blau", r"nassau blue|electron blue|le mans blue|navy|blue|bleu|blu|azul|blau|niebiesk\w*|modr\w*|kék|albastru|blå|blauw|sininen|син"),
+    ("Gelb", r"millennium yellow|yellow|jaune|giallo|amarillo|amarelo|gelb|żółt\w*|žlut\w*|sárga|galben|gul|geel|keltainen|жълт"),
+    ("Grün", r"bowling green|green|vert|verde|grün|gruen|zielon\w*|zelen\w*|zöld|grön|grøn|groen|vihreä|зелен"),
+    ("Orange", r"orange|arancio\w*|naranja|laranja|pomarańcz\w*|oranžov\w*|narancs\w*|portocaliu"),
+    ("Lila", r"radar purple|purple|violett?|viola|morado|fiolet\w*|fialov\w*|lila"),
+    ("Gold/Beige", r"champagne|gold|beige|bronze|złot\w*|zlat\w*|arany"),
+]
+_FARB_MUSTER = [(name, re.compile(rf"\b(?:{m})\b", re.I)) for name, m in FARBEN]
+
+# Hinweise, dass eine Farbe die AUSSENfarbe ist (nicht Leder/Innenraum)
+_INNEN = re.compile(r"(leather|leder|interior|innen|cuir|pelle|skóra|kůže|bőr|piele|skinn|stoffa|cloth|top\b|verdeck|dach)", re.I)
+
+SCHALTER = re.compile(r"\b(manual|manuell\w*|6[- ]?speed(?!\s*auto)|six[- ]speed|m6\b|stick|schalt\w*|handschalt\w*|"
+                      r"manuál\w*|manualn\w*|manuál|kézi|manual[ăa]|manuel\w*|manuale|handgeschakeld|"
+                      r"manuaali|ръчна)\b", re.I)
+AUTOMATIK = re.compile(r"\b(automatic|automatik|automat\w*|a4\b|4[- ]?speed auto\w*|tiptronic|"
+                       r"automatyczn\w*|automata|automată|automatique|automatico|automaat|automaatti|автомат\w*)\b", re.I)
+
+AUSSTATTUNG = [
+    ("Z51-Paket", r"\bz-?51\b"),
+    ("Head-up-Display", r"\bhud\b|head[- ]?up"),
+    ("Kompressor/Turbo", r"supercharg\w*|(?<!klima)kompressor|turbo\w*|procharg\w*|vortech|twin[- ]turbo"),
+    ("Commemorative Edition", r"commemorative"),
+    ("50th Anniversary", r"50th anniversary|50 ?(?:jahre|years)|50th"),
+    ("Pace Car", r"pace car"),
+    ("Magnetic Ride (F55)", r"magnetic (?:selective )?ride|\bf55\b"),
+    ("Fahrwerk F45 (Selective Ride)", r"selective (?:real time )?damping|\bf45\b"),
+    ("Glasdach", r"glass roof|glasdach|transparent (?:roof|top)|dual roof"),
+    ("Navigation", r"\bnavi\w*|\bgps\b"),
+    ("Umbau/Tuning", r"\bcam(?:med)?\b|nockenwelle|headers|fächerkrümmer|stroker|ls[237]\s?(?:swap|motor|engine)|"
+                     r"wide ?body|tuned|tuning|modified|umbau"),
+    ("Originalzustand/Sammler", r"all original|unrestored|original paint|originallack|survivor|one owner|1\. hand|erstbesitz"),
+]
+_AUSST_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG]
+
+
+def farbe(feld: str, titel: str, beschreibung: str) -> str:
+    """Einheitliche Außenfarbe oder ''."""
+    for text in (feld or "", titel or ""):
+        for name, muster in _FARB_MUSTER:
+            if muster.search(text):
+                return name
+    # In der Beschreibung nur Farben, die nicht beim Leder/Innenraum stehen
+    for satz in re.split(r"[.\n;|•!]", (beschreibung or "")[:3000]):
+        for name, muster in _FARB_MUSTER:
+            treffer = muster.search(satz)
+            if treffer:
+                umfeld = satz[max(0, treffer.start() - 25): treffer.end() + 25]
+                if not _INNEN.search(umfeld):
+                    return name
+    return ""
+
+
+def getriebe(feld: str, titel: str, beschreibung: str, variante: str) -> str:
+    """'Schaltgetriebe', 'Automatik' oder ''."""
+    for text in (feld or "", titel or "", (beschreibung or "")[:4000]):
+        s, a = SCHALTER.search(text), AUTOMATIK.search(text)
+        if s and not a:
+            return "Schaltgetriebe"
+        if a and not s:
+            return "Automatik"
+    if (variante or "") == "Z06":  # Die C5 Z06 gab es nur mit Schaltgetriebe
+        return "Schaltgetriebe"
+    return ""
+
+
+def ausstattung(titel: str, beschreibung: str) -> list[str]:
+    text = f"{titel or ''}\n{(beschreibung or '')[:6000]}"
+    return [name for name, muster in _AUSST_MUSTER if muster.search(text)]
+
+
+def angebotsart(art: str) -> str:
+    a = (art or "").lower()
+    if "auktion" in a or "auction" in a:
+        return "Auktion"
+    if "verhandlung" in a or a.startswith("vb") or "preisvorschlag" in a:
+        return "Verhandlungsbasis"
+    return "Festpreis"

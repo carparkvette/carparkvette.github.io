@@ -1,0 +1,98 @@
+# Automatische Autosuche in der Cloud (GitHub) – läuft auch, wenn kein PC an ist.
+#   alle 30 Minuten: schnelle Seiten (Kleinanzeigen, AutoScout24 …)
+#   jede Nacht:      alle Seiten (USA, Auktionen …) + Inseratstexte
+# Das Ergebnis wird als Webseite veröffentlicht (GitHub Pages).
+name: Autosuche
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      art:
+        description: "schnell oder voll"
+        default: "voll"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: suche
+  cancel-in-progress: false
+
+jobs:
+  suche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    env:
+      CORVETTE_CLOUD: "1"
+      TZ: Europe/Berlin
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+      GMAIL_ADRESSE: ${{ secrets.GMAIL_ADRESSE }}
+      GMAIL_APP_PASSWORT: ${{ secrets.GMAIL_APP_PASSWORT }}
+      MAIL_AN: ${{ secrets.MAIL_AN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Datenbank holen
+        run: |
+          mkdir -p daten
+          if gh release view daten >/dev/null 2>&1; then
+            gh release download daten --pattern corvette.db.gz --dir daten --clobber
+            gunzip -f daten/corvette.db.gz
+          else
+            echo "Noch keine Datenbank – es wird eine neue angelegt."
+          fi
+
+      - name: Suchen
+        run: |
+          if [ "${{ github.event.schedule }}" = "17 1 * * *" ] || [ "${{ inputs.art }}" = "voll" ]; then
+            python main.py --nicht-oeffnen
+          else
+            python main.py --schnell --nicht-oeffnen
+          fi
+
+      - name: Datenbank sichern
+        if: always()
+        run: |
+          if [ -s daten/corvette.db ]; then
+            gzip -kf daten/corvette.db
+            gh release view daten >/dev/null 2>&1 || gh release create daten --title "Datenbank" --notes "Wird automatisch aktualisiert."
+            gh release upload daten daten/corvette.db.gz --clobber
+          fi
+
+      - name: Webseite vorbereiten
+        run: |
+          mkdir -p _site
+          cp corvette_angebote.html _site/index.html
+          cp icon.png _site/icon.png
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: seite
+        uses: actions/deploy-pages@v4
+
+      # GitHub pausiert Zeitpläne nach 60 Tagen ohne Änderung im Projekt – zweimal im Monat ein Lebenszeichen
+      - name: Zeitplan aktiv halten
+        if: github.event.schedule == '17 1 * * *'
+        run: |
+          tag=$(date +%d)
+          if [ "$tag" = "01" ] || [ "$tag" = "15" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Zeitplan aktiv halten"
+            git push
+          fi

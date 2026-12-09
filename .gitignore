@@ -1,0 +1,14 @@
+# Private Dinge – kommen NIE ins Internet
+mail_zugang.txt
+ebay_zugang.txt
+automatisch.vbs
+daten/
+.claude/
+
+# Wird bei jedem Lauf neu erzeugt
+corvette_angebote.html
+icon.png
+_site/
+__pycache__/
+*.pyc
+*.zip
