@@ -1830,7 +1830,7 @@ $("land-box").addEventListener("click", e => {
   if (s) {
     const gr = s.dataset.gruppe;
     document.querySelectorAll(".chip[data-l]").forEach(x => x.classList.toggle("an",
-      gr === "europa" ? !NORDAMERIKA.includes(x.dataset.l) && x.dataset.l !== "?"
+      gr === "europa" ? !NORDAMERIKA.includes(x.dataset.l) && !["Japan", "Australien", "Neuseeland", "?"].includes(x.dataset.l)
       : gr === "nordamerika" ? NORDAMERIKA.includes(x.dataset.l)
       : gr === "de" ? x.dataset.l === "Deutschland" : false));
   } else return;
