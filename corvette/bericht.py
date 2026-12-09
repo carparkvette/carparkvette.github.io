@@ -773,6 +773,42 @@ VORLAGE = r"""<!DOCTYPE html>
   .stern { color: #111827; }
   .stern.an { background: #f59e0b; color: #fff; }
   .auto { cursor: pointer; }
+  /* Dropdown mit Häkchen */
+  .mw-feld { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 600; color: #374151; position: relative; }
+  .mw { position: relative; }
+  .mw > summary { list-style: none; cursor: pointer; padding: 8px 30px 8px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+                  background: #fff; font-size: .92rem; font-weight: 400; color: #111827; white-space: nowrap; overflow: hidden;
+                  text-overflow: ellipsis; position: relative; min-height: 1.2em; }
+  .mw > summary::-webkit-details-marker { display: none; }
+  .mw > summary::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #6b7280; }
+  .mw[open] > summary { border-color: var(--akzent, #d1091c); }
+  .mw.aktiv > summary { border-color: var(--akzent, #d1091c); font-weight: 600; }
+  .mw-panel { position: absolute; z-index: 30; left: 0; top: calc(100% + 4px); min-width: 100%; width: max-content; max-width: min(340px, 92vw);
+              background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 6px; }
+  .mw-liste { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; }
+  .mw-liste .chip { all: unset; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; cursor: pointer;
+                    font-size: .92rem; font-weight: 400; color: #111827; }
+  .mw-liste .chip:hover { background: #f3f4f6; }
+  .mw-liste .chip::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid #9ca3af; border-radius: 5px; box-sizing: border-box; }
+  .mw-liste .chip.an::before { content: "✓"; background: var(--akzent, #d1091c); border-color: var(--akzent, #d1091c); color: #fff;
+                               font-size: 13px; font-weight: 800; line-height: 14px; text-align: center; }
+  .mw-liste .chip small { margin-left: auto; color: #9ca3af; opacity: 1; }
+  .mw-schnell { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 4px 8px; border-bottom: 1px solid #f0f1f4; margin-bottom: 4px; }
+  .mw-schnell button { border: 1px solid #d1d5db; background: #f9fafb; border-radius: 999px; padding: 5px 10px; font-size: .8rem; cursor: pointer; color: inherit; }
+  .mw-fertig { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 9px; font-weight: 700;
+               background: var(--akzent, #d1091c); color: #fff; cursor: pointer; font-size: .9rem; }
+  @media (min-width: 701px) { .mw-fertig { display: none; } }
+  html.dunkel .mw-feld { color: #cbd5e1; }
+  html.dunkel .mw > summary { background: #0f131a; color: #f3f4f6; border-color: #374151; }
+  html.dunkel .mw-panel { background: #171b24; border-color: #2d3340; }
+  html.dunkel .mw-liste .chip { color: #f3f4f6; }
+  html.dunkel .mw-liste .chip:hover { background: #222836; }
+  html.dunkel .mw-schnell { border-color: #2d3340; }
+  .filter .mw-liste .chip, .filter .mw-liste .chip.an, html.dunkel .filter .mw-liste .chip, html.dunkel .filter .mw-liste .chip.an,
+  .filter .mw-liste .chip.aus.an, html.dunkel .filter .mw-liste .chip.aus.an { background: transparent; border: 0; color: inherit; }
+  .filter .mw-liste .chip:hover { background: #f3f4f6; }
+  html.dunkel .filter .mw-liste .chip:hover { background: #222836; }
+  html.dunkel .mw-schnell button { background: #1f2430; border-color: #374151; }
   #heimat-popup { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
                   display: flex; align-items: flex-start; justify-content: center; padding: 60px 14px 14px; }
   #heimat-popup[hidden] { display: none; }
@@ -895,7 +931,10 @@ try {
           <option value="s">💰 nur Schnäppchen</option>
           <option value="f">günstiger als der Markt</option>
         </select></label>
-      <label>Angebotsart<select id="f-art"></select></label>
+      <div class="mw-feld" id="art-box-feld"><span class="mw-titel">Angebotsart</span>
+        <details class="mw" id="art-box"><summary><span id="art-text">Alle</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-art"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
     </div>
   </section>
 
@@ -904,8 +943,14 @@ try {
     <div class="fgrid">
       <label>Baujahr von<select id="f-jvon"></select></label>
       <label>Baujahr bis<select id="f-jbis"></select></label>
-      <label>Getriebe<select id="f-getriebe"></select></label>
-      <label>Farbe<select id="f-farbe"></select></label>
+      <div class="mw-feld" id="getriebe-box-feld"><span class="mw-titel">Getriebe</span>
+        <details class="mw" id="getriebe-box"><summary><span id="getriebe-text">Alle</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-getriebe"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
+      <div class="mw-feld" id="farbe-box-feld"><span class="mw-titel">Farbe</span>
+        <details class="mw" id="farbe-box"><summary><span id="farbe-text">Alle Farben</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-farbe"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
       <label><span id="f-c5-titel">Richtiges Modell?</span>
         <select id="f-c5" title="✔ sicher: Fahrgestellnummer, Modelljahr oder Modellname im Inserat bestätigen es.&#10;❔ wahrscheinlich: nur aus Erstzulassung, Motor oder PS geschlossen – im Inserat nachprüfen.">
           <option value="">sicher + wahrscheinlich</option>
@@ -917,32 +962,27 @@ try {
           <option value="alle">anzeigen</option>
           <option value="nur">nur diese</option>
         </select></label>
-      <label class="breit">Variante <small class="fg-hinweis">(nichts gewählt = alle)</small><span class="chips" id="f-var"></span></label>
-      <label class="breit">Zustand<span class="chips" id="f-zustand"></span></label>
+      <div class="mw-feld" id="var-box-feld"><span class="mw-titel">Variante</span>
+        <details class="mw" id="var-box"><summary><span id="var-text">Alle Varianten</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-var"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
+      <div class="mw-feld" id="zustand-box-feld"><span class="mw-titel">Zustand</span>
+        <details class="mw" id="zustand-box"><summary><span id="zustand-text">Alle Zustände</span></summary>
+          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-zgruppe="alle">Alle</button><button type="button" data-zgruppe="fahrbereit">nur ohne Schaden</button></div><div class="mw-liste" id="f-zustand"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
     </div>
   </section>
 
   <section class="fgruppe">
     <h3 class="fg-titel">🌍 Wo &amp; woher</h3>
     <div class="fgrid">
-      <div class="land-feld"><span class="land-titel">Länder</span>
-        <details class="land-auswahl" id="land-box"><summary id="land-text">Alle Länder</summary>
-          <div class="land-schnell">
-            <button type="button" data-gruppe="alle">Alle</button>
-            <button type="button" data-gruppe="europa">🇪🇺 Europa</button>
-            <button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button>
-            <button type="button" data-gruppe="de">🇩🇪 nur Deutschland</button>
-          </div>
-          <div class="chips" id="f-laender"></div>
+      <div class="mw-feld" id="land-box-feld"><span class="mw-titel">Länder</span>
+        <details class="mw" id="land-box"><summary><span id="land-text">Alle Länder</span></summary>
+          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-gruppe="alle">Alle</button><button type="button" data-gruppe="europa">🇪🇺 Europa</button><button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button><button type="button" data-gruppe="de">🇩🇪 nur DE</button></div><div class="mw-liste" id="f-laender"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
-      <div class="land-feld"><span class="land-titel">Quellen (Webseiten)</span>
-        <details class="land-auswahl" id="quelle-box"><summary id="quelle-text">Alle Quellen</summary>
-          <div class="land-schnell">
-            <button type="button" data-qgruppe="alle">Alle</button>
-            <button type="button" data-qgruppe="ohne-auktion">ohne Unfall-Auktionen</button>
-            <button type="button" data-qgruppe="nur-auktion">nur Auktionen</button>
-          </div>
-          <div class="chips" id="f-quellen"></div>
+      <div class="mw-feld" id="quelle-box-feld"><span class="mw-titel">Quellen (Webseiten)</span>
+        <details class="mw" id="quelle-box"><summary><span id="quelle-text">Alle Quellen</span></summary>
+          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-qgruppe="alle">Alle</button><button type="button" data-qgruppe="ohne-auktion">ohne Unfall-Auktionen</button><button type="button" data-qgruppe="nur-auktion">nur Auktionen</button></div><div class="mw-liste" id="f-quellen"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
       <label>Entfernung bis (km)<input class="zahl" type="number" id="f-dmax" min="0" step="100" placeholder="egal"></label>
     </div>
@@ -966,7 +1006,10 @@ try {
   <section class="fgruppe" id="ausst-gruppe">
     <h3 class="fg-titel">🧰 Ausstattung</h3>
     <div class="fgrid">
-      <label class="breit">Alle gewählten müssen passen<span class="chips" id="f-ausst"></span></label>
+      <div class="mw-feld" id="ausst-box-feld"><span class="mw-titel">Muss haben <small class="fg-hinweis">(alle angehakten)</small></span>
+        <details class="mw" id="ausst-box"><summary><span id="ausst-text">egal</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-ausst"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
     </div>
   </section>
   <span id="mehr-aktiv" hidden></span>
@@ -1236,16 +1279,36 @@ optionen($("f-jvon"), jahre, "egal"); optionen($("f-jbis"), jahre, "egal");
 const VARIANTEN = zaehle("va");
 $("f-var").innerHTML = Object.keys(VARIANTEN).filter(v => v && v !== "null" && v !== "undefined").sort((x, y) => VARIANTEN[y] - VARIANTEN[x]).map(v =>
   `<span class="chip aus" data-v="${esc(v)}">${esc(v)} <small>${VARIANTEN[v]}</small></span>`).join("");
-function mitAnzahl(id, feld, alleText, ohneText) {
-  const z = zaehle(feld);
-  const werte = Object.keys(z).filter(w => w !== "").sort();
-  $(id).innerHTML = `<option value="">${alleText}</option>` +
-    werte.map(w => `<option value="${esc(w)}">${esc(w)} (${z[w]})</option>`).join("") +
-    (z[""] ? `<option value="-">${ohneText} (${z[""]})</option>` : "");
+// Mehrfachauswahl Farbe / Getriebe / Angebotsart ("-" = keine Angabe)
+function mitAnzahl(id, feld, ohneText) {
+  const z = {};
+  AUTOS.forEach(a => { const w = a[feld] || "-"; z[w] = (z[w] || 0) + 1; });
+  const werte = Object.keys(z).filter(w => w !== "-").sort((x, y) => z[y] - z[x] || x.localeCompare(y));
+  $(id).innerHTML = werte.concat(z["-"] ? ["-"] : []).map(w =>
+    `<span class="chip aus" data-${feld}="${esc(w)}">${w === "-" ? ohneText : esc(w)} <small>${z[w]}</small></span>`).join("");
 }
-mitAnzahl("f-farbe", "fa", "Alle Farben", "Farbe unbekannt");
-mitAnzahl("f-getriebe", "ge", "Alle", "unbekannt");
-mitAnzahl("f-art", "ak", "Alle", "–");
+mitAnzahl("f-farbe", "fa", "Farbe unbekannt");
+mitAnzahl("f-getriebe", "ge", "unbekannt");
+mitAnzahl("f-art", "ak", "keine Angabe");
+// Gewählte Werte eines Dropdowns (data-Attribut)
+const gewaehlt = attr => [...document.querySelectorAll(`.chip.an[data-${attr}]`)].map(c => c.dataset[attr]);
+const MW = [  // [Attribut, Dropdown, Textfeld, Text bei nichts gewählt, Mehrzahl]
+  ["fa", "farbe-box", "farbe-text", "Alle Farben", "Farben"], ["ge", "getriebe-box", "getriebe-text", "Alle", "gewählt"],
+  ["ak", "art-box", "art-text", "Alle", "gewählt"], ["v", "var-box", "var-text", "Alle Varianten", "Varianten"],
+  ["a", "ausst-box", "ausst-text", "egal", "Ausstattungen"]];
+function mwText() {
+  for (const [attr, box, text, alle, mehrzahl] of MW) {
+    const an = [...document.querySelectorAll(`.chip.an[data-${attr}]`)].map(c => c.firstChild.textContent.trim());
+    $(text).textContent = !an.length ? alle : an.length <= 2 ? an.join(", ") : `${an.length} ${mehrzahl}`;
+    $(box).classList.toggle("aktiv", an.length > 0);
+  }
+  const zAlle = document.querySelectorAll(".chip[data-z]").length, zAn = gewaehlt("z");
+  $("zustand-text").textContent = zAn.length === zAlle ? "Alle Zustände" : !zAn.length ? "keiner gewählt"
+    : zAn.length <= 2 ? zAn.join(", ") : `${zAn.length} von ${zAlle} Zuständen`;
+  $("zustand-box").classList.toggle("aktiv", zAn.length !== zAlle);
+  $("land-box").classList.toggle("aktiv", gewaehlt("l").length > 0);
+  $("quelle-box").classList.toggle("aktiv", gewaehlt("qn").length > 0);
+}
 const AUSST = {};
 AUTOS.forEach(a => a.au.forEach(x => AUSST[x] = (AUSST[x] || 0) + 1));
 const Z06_REIHE = ["Z07-Paket", "Carbon-Keramik-Bremsen", "Competition-Sitze", "Carbon-Aero-Paket", "Carbon-Dach",
@@ -1253,7 +1316,7 @@ const Z06_REIHE = ["Z07-Paket", "Carbon-Keramik-Bremsen", "Competition-Sitze", "
   "Wildleder/Mikrofaser", "Sondermodell"];
 if (PROF === "c7z06") {
   $("z06-box").hidden = false;
-  $("z06-chips").appendChild($("f-ausst").parentElement);   // Ausstattungs-Filter nach oben holen
+  $("z06-chips").appendChild($("ausst-box-feld"));   // Ausstattungs-Filter nach oben holen
   $("f-sort").value = "ausst";
 }
 $("f-ausst").innerHTML = Object.keys(AUSST).sort((x, y) => PROF === "c7z06"
@@ -1274,7 +1337,7 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
 const FELDER = ["f-suche", "f-sort", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
-                "f-pmax", "f-kmmax", "f-status", "f-pmin", "f-farbe", "f-getriebe", "f-art",
+                "f-pmax", "f-kmmax", "f-status", "f-pmin",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
   try {
@@ -1288,9 +1351,14 @@ function laden() {
     document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.toggle("an", quellenAlt.includes(c.dataset.qn)));
     const varAlt = g.varianten || (g["f-var"] ? [g["f-var"]] : []);
     document.querySelectorAll(".chip[data-v]").forEach(c => c.classList.toggle("an", varAlt.includes(c.dataset.v)));
+    for (const [attr, alt] of [["fa", "f-farbe"], ["ge", "f-getriebe"], ["ak", "f-art"]]) {
+      const w = g["mw_" + attr] || (g[alt] ? [g[alt]] : []);
+      document.querySelectorAll(`.chip[data-${attr}]`).forEach(c => c.classList.toggle("an", w.includes(c.dataset[attr])));
+    }
   } catch (e) {}
   landText();
   quelleText();
+  mwText();
 }
 function merken() {
   const g = {}; FELDER.forEach(f => g[f] = $(f).value);
@@ -1299,14 +1367,16 @@ function merken() {
   g.laender = [...document.querySelectorAll(".chip.an[data-l]")].map(c => c.dataset.l);
   g.quellen = [...document.querySelectorAll(".chip.an[data-qn]")].map(c => c.dataset.qn);
   g.varianten = [...document.querySelectorAll(".chip.an[data-v]")].map(c => c.dataset.v);
+  for (const attr of ["fa", "ge", "ak"]) g["mw_" + attr] = gewaehlt(attr);
   try { localStorage.setItem(FILTER_SCHLUESSEL, JSON.stringify(g)); } catch (e) {}
 }
 
 // ---- Filtern, sortieren, anzeigen ----
 function zeigen() {
   merken();
+  mwText();
   // Hinweis, wenn unter "Weitere Filter" (eingeklappt) etwas eingestellt ist
-  const mehrAktiv = ["f-pmin", "f-farbe", "f-art", "f-deal"].some(f => $(f).value) ||
+  const mehrAktiv = ["f-pmin", "f-deal"].some(f => $(f).value) ||
     $("f-pbasis").value === "dp" || (PROF !== "c7z06" && document.querySelectorAll(".chip.an[data-a]").length > 0);
   void mehrAktiv;
   const suche = $("f-suche").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1318,7 +1388,8 @@ function zeigen() {
   const ausst = [...document.querySelectorAll(".chip.an[data-a]")].map(c => c.dataset.a);
   const pmin = +$("f-pmin").value || 0;
   const pfeld = $("f-pbasis").value === "dp" ? "dp" : "e", deal = $("f-deal").value;
-  const passt = (id, wert) => { const v = $(id).value; return !v || (v === "-" ? !wert : wert === v); };
+  const faAn = new Set(gewaehlt("fa")), geAn = new Set(gewaehlt("ge")), akAn = new Set(gewaehlt("ak"));
+  const passt = (menge, wert) => !menge.size || menge.has(wert || "-");
   const paket = $("f-paket").value, punkteMin = +$("f-punkte").value || 0;
   const paketPasst = a => {
     if (PROF !== "c7z06" || !paket) return true;
@@ -1331,7 +1402,7 @@ function zeigen() {
   let liste = AUTOS.filter(a =>
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
-    passt("f-farbe", a.fa) && passt("f-getriebe", a.ge) && passt("f-art", a.ak) &&
+    passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
     ausst.every(x => a.au.includes(x)) &&
     paketPasst(a) && (!punkteMin || ((a.zx && a.zx.pt) || 0) >= punkteMin) &&
     (!laenderAn.size || laenderAn.has(a.la)) &&
@@ -1717,28 +1788,35 @@ $("galerie").addEventListener("touchend", e => {
 
 // ---- Bedienung ----
 FELDER.forEach(f => $(f).addEventListener(["f-suche", "f-pmax", "f-kmmax", "f-dmax"].includes(f) ? "input" : "change", zeigen));
-$("f-zustand").addEventListener("click", e => {
-  const c = e.target.closest(".chip"); if (c) { c.classList.toggle("an"); zeigen(); }
+// Dropdowns mit Häkchen: anhaken, Schnellknöpfe, "Fertig", nur eins gleichzeitig offen, Klick daneben schließt
+document.addEventListener("click", e => {
+  const offen = e.target.closest("details.mw");
+  document.querySelectorAll("details.mw[open]").forEach(d => { if (d !== offen) d.open = false; });
+  if (!offen) return;
+  if (e.target.closest(".mw-fertig")) { offen.open = false; return; }
+  const c = e.target.closest(".mw-liste .chip");
+  const z = e.target.closest("[data-zgruppe]");
+  if (c) c.classList.toggle("an");
+  else if (z) document.querySelectorAll(".chip[data-z]").forEach(x => x.classList.toggle("an",
+    z.dataset.zgruppe === "alle" || !/schaden|salvage|defekt|bastler|unfall|hagel|flut|brand/i.test(x.dataset.z)));
+  else return;
+  landText(); quelleText(); zeigen();
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.mw[open]").forEach(d => d.open = false); });
 $("f-reset").onclick = () => {
   FELDER.forEach(f => $(f).value = f === "f-sort" ? "preis-auf" : f === "f-status" ? "online" : f === "f-pbasis" ? "e" : "");
   document.querySelectorAll(".chip[data-z]").forEach(c => c.classList.add("an"));
   document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-qn]").forEach(c => c.classList.remove("an"));
-  document.querySelectorAll(".chip[data-v]").forEach(c => c.classList.remove("an"));
+  document.querySelectorAll(".chip[data-v], .chip[data-fa], .chip[data-ge], .chip[data-ak]").forEach(c => c.classList.remove("an"));
   landText();
   quelleText();
   zeigen();
 };
-$("f-var").addEventListener("click", e => {
-  const c = e.target.closest(".chip[data-v]"); if (c) { e.preventDefault(); c.classList.toggle("an"); zeigen(); }
-});
 $("quelle-box").addEventListener("click", e => {
-  const c = e.target.closest(".chip[data-qn]");
   const s = e.target.closest("[data-qgruppe]");
-  if (c) c.classList.toggle("an");
-  else if (s) {
+  if (s) {
     const gr = s.dataset.qgruppe;
     document.querySelectorAll(".chip[data-qn]").forEach(x => x.classList.toggle("an",
       gr === "ohne-auktion" ? !IST_UNFALLAUKTION(x.dataset.qn) : gr === "nur-auktion" ? IST_AUKTION(x.dataset.qn) : false));
@@ -1748,10 +1826,8 @@ $("quelle-box").addEventListener("click", e => {
 });
 const NORDAMERIKA = ["USA", "Kanada"];
 $("land-box").addEventListener("click", e => {
-  const c = e.target.closest(".chip[data-l]");
   const s = e.target.closest("[data-gruppe]");
-  if (c) c.classList.toggle("an");
-  else if (s) {
+  if (s) {
     const gr = s.dataset.gruppe;
     document.querySelectorAll(".chip[data-l]").forEach(x => x.classList.toggle("an",
       gr === "europa" ? !NORDAMERIKA.includes(x.dataset.l) && x.dataset.l !== "?"
@@ -1761,9 +1837,7 @@ $("land-box").addEventListener("click", e => {
   landText();
   zeigen();
 });
-$("f-ausst").addEventListener("click", e => {
-  const c = e.target.closest(".chip"); if (c) { c.classList.toggle("an"); zeigen(); }
-});
+
 $("filter-knopf").onclick = () => $("filter").classList.toggle("zu");
 // Knopf "⬆ Filter" erscheint, sobald die Filter aus dem Bild gescrollt sind
 if (typeof window !== "undefined" && window.addEventListener) {
