@@ -1,0 +1,46 @@
+# Bildschirmfotos der Übersicht (iPhone-Größe, hell + dunkel) – nur zum Prüfen des Aussehens.
+name: Vorschau
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CORVETTE_CLOUD: "1"
+      TZ: Europe/Berlin
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Seite erzeugen
+        run: |
+          mkdir -p daten
+          gh release download daten --pattern corvette.db.gz --dir daten --clobber
+          gunzip -f daten/corvette.db.gz
+          python main.py --nur-bericht --nicht-oeffnen
+      - name: Bildschirmfotos
+        run: |
+          mkdir -p bilder
+          for modus in hell dunkel; do
+            extra=""
+            [ "$modus" = "dunkel" ] && extra="--force-dark-mode --blink-settings=preferredColorScheme=0"
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars $extra \
+              --window-size=390,2200 --force-device-scale-factor=2 --virtual-time-budget=10000 \
+              --screenshot="bilder/iphone_$modus.png" "file://$PWD/corvette_angebote.html"
+          done
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+            --window-size=1400,1300 --virtual-time-budget=10000 \
+            --screenshot="bilder/pc_hell.png" "file://$PWD/corvette_angebote.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bilder
+          path: bilder
