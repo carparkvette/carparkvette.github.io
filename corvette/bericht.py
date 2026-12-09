@@ -817,6 +817,67 @@ VORLAGE = r"""<!DOCTYPE html>
   .stern { color: #111827; }
   .stern.an { background: #f59e0b; color: #fff; }
   .auto { cursor: pointer; }
+  .knoepfe2 { display: flex; gap: 8px; margin-top: 6px; }
+  .k3 { flex: 1; border: 1px solid #d1d5db; background: transparent; color: inherit; border-radius: 10px; padding: 7px 8px;
+        font-size: .84rem; cursor: pointer; font-family: inherit; }
+  .k3.an { background: #0f766e; border-color: #0f766e; color: #fff; }
+  .preis-hinweis { display: inline-block; align-self: flex-start; font-size: .82rem; font-weight: 600; border-radius: 8px; padding: 3px 8px; }
+  .preis-hinweis.runter { background: #dcfce7; color: #166534; }
+  .preis-hinweis.hoch { background: #fee2e2; color: #991b1b; }
+  .preis-hinweis.frisch { box-shadow: 0 0 0 2px currentColor inset; }
+  .m-frisch { background: linear-gradient(135deg, #f59e0b, #d1091c); color: #fff; }
+  .besuch-box { margin: 4px 20px 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #fff7ed, #fee2e2);
+                border: 1px solid #fed7aa; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
+  .besuch-box button { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; cursor: pointer; background: #fff; color: #111827;
+                       box-shadow: 0 1px 4px rgba(0,0,0,.12); font-family: inherit; }
+  .top-box { margin: 0 20px 14px; }
+  .top-box > summary { cursor: pointer; font-weight: 800; padding: 6px 0; list-style: none; }
+  .top-box > summary small { font-weight: 400; color: var(--leise); }
+  .top-leiste { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x mandatory; }
+  .top-karte { position: relative; flex: 0 0 170px; scroll-snap-align: start; border: 0; border-radius: 14px; overflow: hidden; padding: 0 0 8px;
+               background: var(--karte, #fff); color: inherit; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; text-align: left;
+               display: flex; flex-direction: column; gap: 2px; font-family: inherit; }
+  .top-karte img { width: 100%; height: 100px; object-fit: cover; background: #e5e7eb; }
+  .top-karte b, .top-karte small { padding: 0 9px; }
+  .top-karte small { color: var(--leise); font-size: .75rem; }
+  .top-prozent { position: absolute; top: 6px; left: 6px; background: #16a34a; color: #fff; font-weight: 800; font-size: .8rem;
+                 border-radius: 999px; padding: 2px 8px; }
+  .vgl-leiste { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40;
+                background: #111827; color: #fff; border-radius: 999px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center;
+                box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: .92rem; white-space: nowrap; }
+  .vgl-leiste[hidden] { display: none; }
+  .vgl-leiste button { border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .vgl-zeigen { background: var(--akzent, #d1091c); color: #fff; }
+  .vgl-leeren { background: #374151; color: #fff; padding: 7px 10px !important; }
+  .vgl-popup { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center;
+               padding: 20px 8px; overflow: auto; }
+  .vgl-popup[hidden] { display: none; }
+  .vgl-fenster { position: relative; background: #fff; color: #111827; border-radius: 18px; padding: 16px 12px; max-width: 1100px; width: 100%; }
+  .vgl-fenster h3 { margin: 0 0 10px 4px; }
+  .vgl-tabelle { overflow-x: auto; }
+  .vgl-tabelle table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+  .vgl-tabelle th { text-align: left; color: #6b7280; font-weight: 600; padding: 7px 8px; white-space: nowrap; position: sticky; left: 0; background: inherit; }
+  .vgl-tabelle td { padding: 7px 8px; border-top: 1px solid #f0f1f4; min-width: 150px; vertical-align: top; }
+  .vgl-tabelle tr:nth-child(even) { background: #fafafa; }
+  .vgl-tabelle img { width: 100%; max-width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+  .vgl-titel { font-weight: 700; margin-top: 4px; }
+  .vgl-best { background: #dcfce7; color: #166534; font-weight: 700; }
+  .vgl-info { font-size: .8rem; color: #6b7280; margin: 8px 4px 0; }
+  .vgl-tabelle .k1 { display: inline-block; padding: 7px 12px; border-radius: 9px; text-decoration: none; margin-bottom: 6px; }
+  .meldung { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -150%); z-index: 70; background: #111827; color: #fff;
+             padding: 10px 16px; border-radius: 12px; font-size: .9rem; transition: transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  .meldung.sichtbar { transform: translate(-50%, 0); }
+  html.dunkel .k3 { border-color: #374151; }
+  html.dunkel .preis-hinweis.runter { background: #052e16; color: #86efac; }
+  html.dunkel .preis-hinweis.hoch { background: #450a0a; color: #fca5a5; }
+  html.dunkel .besuch-box { background: linear-gradient(135deg, #2a1a0a, #2a0a0a); border-color: #7c2d12; }
+  html.dunkel .besuch-box button { background: #1f2430; color: #f3f4f6; }
+  html.dunkel .top-karte img { background: #1f2430; }
+  html.dunkel .vgl-fenster { background: #171b24; color: #f3f4f6; }
+  html.dunkel .vgl-tabelle tr:nth-child(even) { background: #1b2029; }
+  html.dunkel .vgl-tabelle td { border-color: #262b36; }
+  html.dunkel .vgl-best { background: #052e16; color: #86efac; }
+  @media (max-width: 700px) { .besuch-box, .top-box { margin-left: 10px; margin-right: 10px; } .top-karte { flex-basis: 150px; } }
   .mehr-karten { grid-column: 1 / -1; display: block; width: 100%; margin: 6px 0 20px; padding: 14px; border-radius: 14px;
                  border: 1px dashed var(--linie, #d1d5db); background: transparent; color: inherit; font-size: .95rem; cursor: pointer; }
   /* Karten außerhalb des Bildschirms erst zeichnen, wenn sie gebraucht werden */
@@ -1048,6 +1109,10 @@ try {
           <option value="alle">Alle</option>
           <option value="merk">⭐ Nur Merkliste</option>
           <option value="neu-ungesehen">👁 Nur noch nicht angeschaute</option>
+          <option value="seit-besuch">✨ Nur neu seit meinem letzten Besuch</option>
+          <option value="billiger">📉 Nur günstiger gewordene</option>
+          <option value="teurer">📈 Nur teurer gewordene</option>
+          <option value="vergleich">⚖ Nur meine Vergleichsliste</option>
           <option value="gesehen">👁 Nur schon angeschaute</option>
         </select></label>
     </div>
@@ -1312,6 +1377,29 @@ function merkSichern() {
   $("merk-anzahl").textContent = Object.keys(MERK).length;
 }
 const VOR_3_TAGEN = Date.now() - 3 * 864e5;
+// Letzter Besuch (je Reiter): Wer länger als 30 Minuten weg war, bekommt "neu seit deinem letzten Besuch" angezeigt
+const BESUCH = (() => {
+  const sch = "besuch-" + PROF;
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(sch) || "{}"); } catch (e) {}
+  const jetzt = Date.now();
+  if (!d.letzter || jetzt - d.letzter > 30 * 60e3) d.ref = d.letzter || null;
+  d.letzter = jetzt;
+  try { localStorage.setItem(sch, JSON.stringify(d)); } catch (e) {}
+  return d.ref || null;
+})();
+const istNeuSeitBesuch = a => !!(BESUCH && a.on && a.gef && new Date(a.gef).getTime() > BESUCH);
+// Preisänderung: erster bekannter Preis -> jetziger Preis (Auktionsgebote zählen nicht als "teurer")
+function preisAenderung(a) {
+  const pv = (a.pv || []).filter(x => x.preis != null);
+  if (pv.length < 2 || /auktion/i.test(a.art || "")) return null;
+  const erst = pv[0].preis, jetzt = pv[pv.length - 1].preis;
+  if (erst === jetzt || Math.abs(jetzt - erst) / erst < 0.005) return null;   // Kleinkram (Gebühren-Rundung) ignorieren
+  let seit = pv[pv.length - 1].datum;                      // wann der Preis zuletzt geändert wurde
+  for (let i = pv.length - 1; i > 0; i--) if (pv[i].preis !== pv[i - 1].preis) { seit = pv[i].datum; break; }
+  const neu = !!(BESUCH && seit && new Date(seit).getTime() > BESUCH);
+  return {diff: jetzt - erst, prozent: Math.round((jetzt - erst) / erst * 100), seit, neu};
+}
 
 // ---- Auswahllisten füllen ----
 function optionen(el, werte, alleText) {
@@ -1471,6 +1559,10 @@ function zeigen() {
     (!varAn.size || varAn.has(a.va)) &&
     (status === "alle" || (status === "merk" ? !!MERK[a.k]
       : status === "neu-ungesehen" ? a.on && !GESEHEN[a.k]
+      : status === "seit-besuch" ? istNeuSeitBesuch(a)
+      : status === "billiger" ? a.on && !!preisAenderung(a) && preisAenderung(a).diff < 0
+      : status === "teurer" ? a.on && !!preisAenderung(a) && preisAenderung(a).diff > 0
+      : status === "vergleich" ? VGL.includes(a.k)
       : status === "gesehen" ? !!GESEHEN[a.k]
       : (status === "online") === a.on)) &&
     zust.has(a.z) &&
@@ -1508,6 +1600,7 @@ function zeigen() {
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
     `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`;
   karteBeobachten();
+  besuchHinweis();
 }
 
 // ---- Karten in Portionen: die nächsten kommen, sobald man in die Nähe des Listenendes scrollt ----
@@ -1563,14 +1656,16 @@ function reiter(g, aktiv) {
 function karte(a, inGruppe) {
   const marken = [];
   if (!a.on) marken.push(`<span class="marke m-weg">nicht mehr online seit ${datum(a.off)}</span>`);
+  else if (istNeuSeitBesuch(a)) marken.push(`<span class="marke m-frisch" title="Seit deinem letzten Besuch dazugekommen">✨ NEU für dich</span>`);
   else if (a.gef && new Date(a.gef) > VOR_3_TAGEN) marken.push(`<span class="marke m-neu">NEU</span>`);
   const pv = a.pv.filter(x => x.preis != null);
   if (pv.length > 1) {
     const erst = pv[0].preis, jetzt = pv[pv.length - 1].preis;
-    if (jetzt < erst) marken.push(`<span class="marke m-billiger">Preis gesenkt −${zahl(erst - jetzt)} ${a.w}</span>`);
-    if (jetzt > erst) marken.push(/auktion/i.test(a.art)
+    const pa = preisAenderung(a);
+    if (pa && pa.diff < 0) marken.push(`<span class="marke m-billiger">📉 −${zahl(-pa.diff)} ${a.w}</span>`);
+    if (jetzt > erst && (pa || /auktion/i.test(a.art))) marken.push(/auktion/i.test(a.art)
       ? `<span class="marke m-gebot">Gebot gestiegen +${zahl(jetzt - erst)} ${a.w}</span>`
-      : `<span class="marke m-teurer">Preis erhöht</span>`);
+      : `<span class="marke m-teurer">📈 +${zahl(jetzt - erst)} ${a.w}</span>`);
   }
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
@@ -1626,7 +1721,7 @@ function karte(a, inGruppe) {
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
-      <div class="preis">${preis}</div>${artText}${imp}${dealText}${merkText}
+      <div class="preis">${preis}</div>${preisHinweis(a)}${artText}${imp}${dealText}${merkText}
       <div class="titel">${esc(a.t)}</div>
       <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
       <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}
@@ -1641,6 +1736,10 @@ function karte(a, inGruppe) {
       <div class="knoepfe">
         <a class="k1" data-gs="${esc(a.k)}" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
         ${a.hl ? `<a class="k2" href="${esc(a.hl)}" target="_blank" rel="noopener noreferrer">Beim Händler</a>` : ""}
+      </div>
+      <div class="knoepfe2">
+        <button type="button" class="k3${VGL.includes(a.k) ? " an" : ""}" data-vgl="${esc(a.k)}">${VGL.includes(a.k) ? "✓ Im Vergleich" : "⚖ Vergleichen"}</button>
+        <button type="button" class="k3" data-teilen="${esc(a.k)}">📤 Teilen</button>
       </div>
     </div>`;
 }
@@ -1798,6 +1897,169 @@ $("liste").addEventListener("click", e => {
   const a = AUTOS.find(x => x.k === k);
   if (a) detailOeffnen(a);
 });
+
+// ---- Preis-Hinweis direkt unter dem Preis ----
+function preisHinweis(a) {
+  const pa = preisAenderung(a);
+  if (!pa) return "";
+  const runter = pa.diff < 0;
+  return `<div class="preis-hinweis ${runter ? "runter" : "hoch"}${pa.neu ? " frisch" : ""}" title="Erster Preis → jetzt">` +
+    `${runter ? "📉 günstiger" : "📈 teurer"}: ${runter ? "−" : "+"}${zahl(Math.abs(pa.diff))} ${esc(a.w)} (${pa.prozent > 0 ? "+" : ""}${pa.prozent} %)` +
+    ` · seit ${datum(pa.seit)}${pa.neu ? " · <b>neu für dich</b>" : ""}</div>`;
+}
+
+// ---- Hinweis oben: Was ist seit dem letzten Besuch passiert? ----
+function besuchHinweis() {
+  let box = document.getElementById("besuch-box");
+  if (!box) {
+    if (!$("info").insertAdjacentHTML) return;
+    $("info").insertAdjacentHTML("afterend", `<div class="besuch-box" id="besuch-box" hidden></div>`);
+    box = document.getElementById("besuch-box");
+    box.addEventListener("click", e => {
+      const b = e.target.closest("[data-status]"); if (!b) return;
+      $("f-status").value = b.dataset.status; zeigen();
+      $("liste").scrollIntoView({behavior: "smooth"});
+    });
+  }
+  if (!BESUCH) { box.hidden = true; return; }
+  const neu = AUTOS.filter(istNeuSeitBesuch).length;
+  const pa = AUTOS.filter(a => a.on).map(preisAenderung).filter(x => x && x.neu);
+  const runter = pa.filter(x => x.diff < 0).length, hoch = pa.filter(x => x.diff > 0).length;
+  const teile = [neu && `<button type="button" data-status="seit-besuch">✨ ${zahl(neu)} neue Autos</button>`,
+    runter && `<button type="button" data-status="billiger">📉 ${runter} günstiger</button>`,
+    hoch && `<button type="button" data-status="teurer">📈 ${hoch} teurer</button>`].filter(Boolean);
+  box.hidden = !teile.length;
+  box.innerHTML = `<span>Seit deinem letzten Besuch (${new Date(BESUCH).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} Uhr):</span> ${teile.join(" ")}`;
+}
+
+// ---- Top-Schnäppchen: die besten Angebote im Vergleich zum Markt ----
+function topSchnaeppchen() {
+  if (!$("liste").insertAdjacentHTML) return;
+  const top = AUTOS.filter(a => a.on && a.ab != null && a.ab <= -SCHN && a.e && a.img)
+    .sort((x, y) => x.ab - y.ab).slice(0, 8);
+  if (top.length < 2) return;
+  $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am weitesten unter dem Marktpreis</small></summary>
+    <div class="top-leiste">${top.map(a => `<button type="button" class="top-karte" data-top="${esc(a.k)}">
+      <img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+      <span class="top-prozent">−${-a.ab} %</span>
+      <b>${zahl(a.e)} €</b><small>${a.j || ""} · ${a.km != null ? zahl(a.km) + " km" : "km ?"} · ${FLAGGE[a.la] || ""} ${esc(a.la)}</small>
+      <small>${esc(a.z)}</small></button>`).join("")}</div></details>`);
+  document.querySelector(".top-leiste").addEventListener("click", e => {
+    const b = e.target.closest("[data-top]"); if (!b) return;
+    const a = AUTOS.find(x => x.k === b.dataset.top); if (a) detailOeffnen(a);
+  });
+}
+
+// ---- Vergleichen (bis zu 4 Autos nebeneinander) ----
+const VGL_SCHLUESSEL = "vergleich-" + PROF;
+let VGL = [];
+try { VGL = JSON.parse(localStorage.getItem(VGL_SCHLUESSEL) || "[]").filter(k => AUTOS.some(a => a.k === k)); } catch (e) {}
+function vglSichern() {
+  try { localStorage.setItem(VGL_SCHLUESSEL, JSON.stringify(VGL)); } catch (e) {}
+  document.querySelectorAll("[data-vgl]").forEach(b => {
+    const an = VGL.includes(b.dataset.vgl);
+    b.classList.toggle("an", an); b.textContent = an ? "✓ Im Vergleich" : "⚖ Vergleichen";
+  });
+  vglLeiste();
+}
+function vglLeiste() {
+  let l = document.getElementById("vgl-leiste");
+  if (!l) {
+    if (!document.body.insertAdjacentHTML) return;
+    document.body.insertAdjacentHTML("beforeend", `<div class="vgl-leiste" id="vgl-leiste" hidden></div>`);
+    l = document.getElementById("vgl-leiste");
+    l.addEventListener("click", e => {
+      if (e.target.closest(".vgl-zeigen")) vglZeigen();
+      if (e.target.closest(".vgl-leeren")) { VGL = []; vglSichern(); }
+    });
+  }
+  l.hidden = !VGL.length;
+  l.innerHTML = `⚖ <b>${VGL.length}</b> von 4 im Vergleich <button type="button" class="vgl-zeigen">Vergleichen</button><button type="button" class="vgl-leeren">✕</button>`;
+}
+function vglZeigen() {
+  const autos = VGL.map(k => AUTOS.find(a => a.k === k)).filter(Boolean);
+  if (!autos.length) return;
+  const best = (feld, klein = true) => {
+    const w = autos.map(a => a[feld]).filter(x => x != null);
+    return w.length > 1 ? (klein ? Math.min(...w) : Math.max(...w)) : null;
+  };
+  const bp = best("e"), bdp = best("dp"), bkm = best("km"), bj = best("j", false), bd = best("d"), bab = best("ab");
+  const zelle = (a, wert, feld, bestWert) => `<td class="${bestWert != null && a[feld] === bestWert ? "vgl-best" : ""}">${wert}</td>`;
+  const zeilen = [
+    ["", a => `<td><img src="${esc(a.img || "")}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'"><div class="vgl-titel">${esc(a.t)}</div></td>`],
+    ["Preis", a => zelle(a, a.e ? `${zahl(a.e)} €` : "?", "e", bp)],
+    [`Fertig ${ZIEL_KURZ}`, a => zelle(a, a.dp ? `${zahl(a.dp)} €${IN_CH ? `<br><small>≈ ${zahl(chf(a.dp))} CHF</small>` : ""}` : "?", "dp", bdp)],
+    ["Marktvergleich", a => zelle(a, a.ab == null ? "–" : a.ab <= -3 ? `💰 ${-a.ab} % darunter` : a.ab >= 3 ? `${a.ab} % darüber` : "fair", "ab", bab)],
+    ["Preisänderung", a => { const pa = preisAenderung(a); return `<td>${pa ? `${pa.diff < 0 ? "📉 −" : "📈 +"}${zahl(Math.abs(pa.diff))} ${esc(a.w)}` : "–"}</td>`; }],
+    ["Baujahr", a => zelle(a, a.j || "?", "j", bj)],
+    ["Kilometer", a => zelle(a, a.km != null ? zahl(a.km) : "?", "km", bkm)],
+    ["Zustand", a => `<td>${esc(a.z)}</td>`],
+    ["Variante", a => `<td>${esc(a.va || "")}</td>`],
+    ["Getriebe", a => `<td>${esc(a.ge || a.g || "?")}</td>`],
+    ["Farbe", a => `<td>${esc(a.f || a.fa || "?")}</td>`],
+    ["Leistung", a => `<td>${a.ps ? a.ps + " PS" : "?"}</td>`],
+    ["Standort", a => `<td>${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? "<br><small>" + esc(a.o) + "</small>" : ""}</td>`],
+    ["Entfernung", a => zelle(a, a.d != null ? `${zahl(a.d)} km` : "–", "d", bd)],
+    ["Sicher richtiges Modell?", a => `<td>${a.c5 === "sicher" ? "✔ sicher" : "❔ wahrscheinlich"}</td>`],
+    ["Ausstattung", a => `<td><small>${a.au.map(esc).join(", ") || "–"}</small></td>`],
+    ["Quelle", a => `<td>${esc(a.q)}</td>`],
+    ["", a => `<td><a class="k1" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
+      <button type="button" class="k3 vgl-raus" data-raus="${esc(a.k)}">entfernen</button></td>`],
+  ];
+  let p = document.getElementById("vgl-popup");
+  if (!p) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="vgl-popup" id="vgl-popup"><div class="vgl-fenster">
+      <button type="button" class="hp-zu vgl-zu" aria-label="Schließen">✕</button><h3>⚖ Vergleich</h3><div class="vgl-tabelle" id="vgl-tabelle"></div></div></div>`);
+    p = document.getElementById("vgl-popup");
+    p.addEventListener("click", e => {
+      if (e.target === p || e.target.closest(".vgl-zu")) { p.hidden = true; document.body.style.overflow = ""; return; }
+      const r = e.target.closest("[data-raus]");
+      if (r) { VGL = VGL.filter(k => k !== r.dataset.raus); vglSichern(); VGL.length ? vglZeigen() : (p.hidden = true, document.body.style.overflow = ""); }
+    });
+  }
+  document.getElementById("vgl-tabelle").innerHTML = `<table>${zeilen.map(([name, f]) =>
+    `<tr><th>${name}</th>${autos.map(f).join("")}</tr>`).join("")}</table><p class="vgl-info">Grün = bester Wert in der Zeile.</p>`;
+  p.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+// ---- Teilen (iPhone: WhatsApp, iMessage …; sonst Link kopieren) ----
+function meldung(text) {
+  let m = document.getElementById("meldung");
+  if (!m) { document.body.insertAdjacentHTML("beforeend", `<div class="meldung" id="meldung"></div>`); m = document.getElementById("meldung"); }
+  m.textContent = text; m.classList.add("sichtbar");
+  clearTimeout(meldung.t); meldung.t = setTimeout(() => m.classList.remove("sichtbar"), 2500);
+}
+async function teilen(a) {
+  const preis = a.p ? `${zahl(a.p)} ${a.w}` : "Preis auf Anfrage";
+  const text = `${a.t} – ${preis}${a.j ? ", " + a.j : ""}${a.km != null ? ", " + zahl(a.km) + " km" : ""}, ${a.la}${a.o ? " (" + a.o + ")" : ""}`;
+  try {
+    if (navigator.share) { await navigator.share({title: a.t, text, url: a.l}); return; }
+    await navigator.clipboard.writeText(`${text}\n${a.l}`);
+    meldung("📋 Link kopiert – jetzt einfügen und verschicken");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    prompt("Link zum Kopieren:", a.l);
+  }
+}
+document.addEventListener("click", e => {
+  const v = e.target.closest("[data-vgl]");
+  if (v) {
+    e.stopPropagation();
+    const k = v.dataset.vgl;
+    if (VGL.includes(k)) VGL = VGL.filter(x => x !== k);
+    else if (VGL.length >= 4) { meldung("Höchstens 4 Autos – erst eins aus dem Vergleich nehmen"); return; }
+    else VGL.push(k);
+    vglSichern();
+    if (VGL.length >= 2 && !VGL.includes(k)) return;
+    meldung(VGL.includes(k) ? (VGL.length >= 2 ? "Im Vergleich – unten auf „Vergleichen“ tippen" : "Im Vergleich – noch ein Auto auswählen") : "Aus dem Vergleich genommen");
+    return;
+  }
+  const s = e.target.closest("[data-teilen]");
+  if (s) { e.stopPropagation(); const a = AUTOS.find(x => x.k === s.dataset.teilen); if (a) teilen(a); }
+});
+topSchnaeppchen();
+vglLeiste();
 
 // ---- Detailansicht: alle Fotos groß + alle Infos ----
 let dFotos = [], dNr = 0, dAuto = null;
