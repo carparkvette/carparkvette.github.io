@@ -594,9 +594,54 @@ VORLAGE = r"""<!DOCTYPE html>
     #galerie button { width: 44px; height: 44px; }
   }
 </style>
+<style>
+  /* ---- Dunkelmodus (🌙 oben rechts) ---- */
+  .dunkel-knopf { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; font-size: 1.15rem;
+                  background: rgba(255,255,255,.12); border: 0; color: #fff; border-radius: 999px;
+                  width: 38px; height: 38px; cursor: pointer; }
+  header { position: relative; padding-right: 64px; }
+  html.dunkel { color-scheme: dark; --bg: #0b0f17; --karte: #151b26; --text: #e5e7eb; --leise: #9ca3af; --linie: #2a3343;
+                --akzent-hell: #3b1212; }
+  html.dunkel header { background: #05070b; }
+  html.dunkel .filter, html.dunkel .suchlinks, html.dunkel .d-fenster { background: #151b26; }
+  html.dunkel select, html.dunkel input, html.dunkel textarea, html.dunkel .filter-knopf,
+  html.dunkel .chip, html.dunkel .chip.aus, html.dunkel .land-auswahl, html.dunkel .land-schnell button,
+  html.dunkel .suchlinks a, html.dunkel .leer { background: #1f2734; color: #e5e7eb; border-color: #374151; }
+  html.dunkel .chip.an { background: #e5e7eb; color: #111827; border-color: #e5e7eb; }
+  html.dunkel .chip.aus.an { background: #0f766e; color: #fff; border-color: #0f766e; }
+  html.dunkel .fakten, html.dunkel .paket, html.dunkel .mk-kurz, html.dunkel .mehr-box > summary { color: #cbd5e1; }
+  html.dunkel .z-Gebraucht, html.dunkel .k2, html.dunkel .kein-foto, html.dunkel .restzeit.vorbei { background: #1f2734; color: #cbd5e1; }
+  html.dunkel .reiter-leiste, html.dunkel .gruppen-kopf { background: #111722; }
+  html.dunkel .reiter { background: #1f2734; color: #cbd5e1; }
+  html.dunkel .reiter.an { background: #151b26; color: #e5e7eb; }
+  html.dunkel .gruppen-kopf { color: #5eead4; }
+  html.dunkel .z06-box, html.dunkel .gemerkt, html.dunkel .merk-knopf { background: #2a2210; color: #fcd34d; border-color: #78590f; }
+  html.dunkel .import { background: #13223d; color: #bfdbfe; }
+  html.dunkel .restzeit.bald { background: #3a1d0b; color: #fdba74; }
+  html.dunkel .mk-check li.erwaehnt { color: #f3f4f6; }
+  html.dunkel .mk-chips span { background: #0f2e24; color: #a7f3d0; }
+  html.dunkel .paket .pk { background: #374151; color: #f3f4f6; }
+  html.dunkel .paket .pk-3 { background: #4a3410; color: #fde68a; } html.dunkel .paket .pk-2 { background: #0c2f45; color: #bae6fd; }
+  html.dunkel .profile .profil.an { background: #e5e7eb; color: #111827; }
+  html.dunkel a { color: #93c5fd; }
+  html.dunkel .k1, html.dunkel .suchlinks a { color: inherit; }
+  html.dunkel .k1 { color: #fff; }
+</style>
+<script>
+// Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
+// sonst wie am Handy eingestellt (iPhone: Einstellungen → Anzeige → Dunkel)
+try {
+  const d = localStorage.getItem("c5-dunkel");
+  if (d === "1" || (d === null && matchMedia("(prefers-color-scheme: dark)").matches))
+    document.documentElement.classList.add("dunkel");
+} catch (e) {}
+</script>
 </head>
 <body>
 <header>
+<button type="button" class="dunkel-knopf" id="dunkel-knopf" title="Hell / Dunkel umschalten"
+  onclick="const an = document.documentElement.classList.toggle('dunkel'); try { localStorage.setItem('c5-dunkel', an ? '1' : '0'); } catch (e) {} this.textContent = an ? '☀️' : '🌙';">🌙</button>
+<script>try { if (document.documentElement.classList.contains("dunkel")) document.getElementById("dunkel-knopf").textContent = "☀️"; } catch (e) {}</script>
   <h1 id="titel">Corvette – alle Angebote</h1>
   <nav class="profile" id="profile"></nav>
   <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span>
