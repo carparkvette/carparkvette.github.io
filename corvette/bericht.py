@@ -783,6 +783,9 @@ VORLAGE = r"""<!DOCTYPE html>
   .hp-zu { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0;
            background: #f3f4f6; font-size: 1.05rem; cursor: pointer; color: inherit; }
   .hp-form { display: flex; gap: 8px; }
+  .hp-form { flex-wrap: wrap; }
+  .hp-form select { flex: 1 1 100%; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; color: inherit; }
+  html.dunkel .hp-form select { background: #0f131a; color: #f3f4f6; border-color: #374151; }
   .hp-form input { flex: 1; min-width: 0; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid #d1d5db; }
   .hp-form button, .hp-weg { border: 0; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 1rem;
                              background: var(--akzent, #d1091c); color: #fff; cursor: pointer; }
@@ -1118,7 +1121,26 @@ heimPop.innerHTML = `<div class="hp-fenster" role="dialog" aria-modal="true" ari
   <h3 id="hp-titel">📍 Dein Wohnort</h3>
   <p class="hp-info">Damit siehst du bei jedem Auto die Entfernung. Wohnst du in der Schweiz, werden die Importkosten für die Schweiz (mit CHF) gerechnet. Der Ort bleibt nur auf deinem Gerät gespeichert.</p>
   <form class="hp-form">
-    <input type="text" id="hp-eingabe" placeholder="z. B. 10115 Berlin oder 8001 Zürich" autocomplete="postal-code" enterkeyhint="search">
+    <select id="hp-land" aria-label="Land">
+      <option value="de">🇩🇪 Deutschland</option>
+      <option value="ch">🇨🇭 Schweiz</option>
+      <option value="at">🇦🇹 Österreich</option>
+      <option value="li">🇱🇮 Liechtenstein</option>
+      <option value="lu">🇱🇺 Luxemburg</option>
+      <option value="nl">🇳🇱 Niederlande</option>
+      <option value="be">🇧🇪 Belgien</option>
+      <option value="fr">🇫🇷 Frankreich</option>
+      <option value="it">🇮🇹 Italien</option>
+      <option value="pl">🇵🇱 Polen</option>
+      <option value="cz">🇨🇿 Tschechien</option>
+      <option value="dk">🇩🇰 Dänemark</option>
+      <option value="se">🇸🇪 Schweden</option>
+      <option value="no">🇳🇴 Norwegen</option>
+      <option value="gb">🇬🇧 Großbritannien</option>
+      <option value="es">🇪🇸 Spanien</option>
+      <option value="">🌍 anderes Land</option>
+    </select>
+    <input type="text" id="hp-eingabe" placeholder="PLZ und Ort, z. B. 8001 Zürich" autocomplete="postal-code" enterkeyhint="search">
     <button type="submit">Suchen</button>
   </form>
   <div class="hp-status" id="hp-status"></div>
@@ -1133,6 +1155,10 @@ $_("heimat-knopf").onclick = () => {
   heimPop.hidden = false;
   document.body.style.overflow = "hidden";
   $_("hp-eingabe").value = HEIM ? HEIM.name : "";
+  // Land vorwählen: gespeicherter Wohnort, sonst Spracheinstellung des Geräts (z. B. de-CH -> Schweiz)
+  const sprLand = ((navigator.language || "").split("-")[1] || "").toLowerCase();
+  const vorwahl = (HEIM && HEIM.land) || sprLand || "de";
+  $_("hp-land").value = [...$_("hp-land").options].some(o => o.value === vorwahl) ? vorwahl : "de";
   $_("hp-liste").innerHTML = ""; $_("hp-status").textContent = "";
   setTimeout(() => $_("hp-eingabe").focus(), 50);
 };
@@ -1144,9 +1170,14 @@ heimPop.querySelector(".hp-form").onsubmit = async e => {
   if (!eingabe) return;
   $_("hp-status").textContent = "Suche …"; $_("hp-liste").innerHTML = "";
   try {
-    const antwort = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=de&q="
-      + encodeURIComponent(eingabe));
-    const treffer = await antwort.json();
+    const land = $_("hp-land").value;
+    const basis = "https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=de"
+      + (land ? "&countrycodes=" + land : "");
+    const nurPlz = /^\s*\d{4,5}\s*$/.test(eingabe);
+    let treffer = await (await fetch(basis + (nurPlz ? "&postalcode=" + encodeURIComponent(eingabe.trim())
+                                                    : "&q=" + encodeURIComponent(eingabe)))).json();
+    // Nur PLZ eingegeben und nichts gefunden -> noch einmal als freie Suche im gewählten Land
+    if (!treffer.length && nurPlz) treffer = await (await fetch(basis + "&q=" + encodeURIComponent(eingabe))).json();
     if (!treffer.length) { $_("hp-status").textContent = "Diesen Ort finde ich nicht. Bitte z. B. „10115 Berlin“ eingeben."; return; }
     $_("hp-status").textContent = treffer.length > 1 ? "Bitte antippen, welcher Ort gemeint ist:" : "Gefunden – bitte antippen zum Übernehmen:";
     $_("hp-liste").innerHTML = treffer.map((t, i) => `<button type="button" data-i="${i}">${esc(t.display_name)}</button>`).join("");
