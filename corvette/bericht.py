@@ -703,7 +703,8 @@ try {
   <label class="halb">Baujahr bis<select id="f-jbis"></select></label>
   <label class="halb">Preis bis (€)<input class="zahl" type="number" id="f-pmax" min="0" step="1000" placeholder="egal"></label>
   <label class="halb">km bis<input class="zahl" type="number" id="f-kmmax" min="0" step="10000" placeholder="egal"></label>
-  <label>Variante<select id="f-var"></select></label>
+  <label class="halb">Variante<select id="f-var"></select></label>
+  <label class="halb">Getriebe<select id="f-getriebe"></select></label>
   <label>Status
     <select id="f-status">
       <option value="online">Nur online</option>
@@ -714,11 +715,10 @@ try {
       <option value="gesehen">👁 Nur schon angeschaute</option>
     </select></label>
   <label>Zustand<span class="chips" id="f-zustand"></span></label>
-  <details class="mehr-box" id="mehr-box"><summary>Weitere Filter: Preis ab, Farbe, Getriebe, Ausstattung (Z51 …), Schnäppchen, Import <span id="mehr-aktiv"></span></summary>
+  <details class="mehr-box" id="mehr-box"><summary>Weitere Filter: Preis ab, Farbe, Ausstattung (Z51 …), Schnäppchen, Import <span id="mehr-aktiv"></span></summary>
   <div class="mehr-filter">
     <label class="halb">Preis ab (€)<input class="zahl" type="number" id="f-pmin" min="0" step="1000" placeholder="egal"></label>
     <label class="halb">Farbe<select id="f-farbe"></select></label>
-    <label class="halb">Getriebe<select id="f-getriebe"></select></label>
     <label class="halb">Angebotsart<select id="f-art"></select></label>
     <label class="halb">Preisfilter gilt für
       <select id="f-pbasis">
@@ -946,7 +946,7 @@ function merken() {
 function zeigen() {
   merken();
   // Hinweis, wenn unter "Weitere Filter" (eingeklappt) etwas eingestellt ist
-  const mehrAktiv = ["f-pmin", "f-farbe", "f-getriebe", "f-art", "f-deal"].some(f => $(f).value) ||
+  const mehrAktiv = ["f-pmin", "f-farbe", "f-art", "f-deal"].some(f => $(f).value) ||
     $("f-pbasis").value === "dp" || (PROF !== "c7z06" && document.querySelectorAll(".chip.an[data-a]").length > 0);
   $("mehr-aktiv").textContent = mehrAktiv ? " ● aktiv" : "";
   const suche = $("f-suche").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
