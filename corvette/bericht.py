@@ -966,6 +966,13 @@ VORLAGE = r"""<!DOCTYPE html>
   .vgl-tabelle tr:nth-child(even) { background: #fafafa; }
   .vgl-tabelle img { width: 100%; max-width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
   .vgl-titel { font-weight: 700; margin-top: 4px; }
+  .vgl-ja { color: #15803d; font-weight: 800; text-align: center; font-size: 1.05rem; }
+  .vgl-nein { color: #9ca3af; text-align: center; }
+  .vgl-abschnitt { font-weight: 800; color: #111827; }
+  .vgl-fazit { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: .9rem; line-height: 1.45; }
+  .vgl-fazit ul { margin: 6px 0 0; padding-left: 18px; }
+  html.dunkel .vgl-fazit { background: #052e16; border-color: #14532d; }
+  html.dunkel .vgl-abschnitt { color: #f3f4f6; }
   .vgl-best { background: #dcfce7; color: #166534; font-weight: 700; }
   .vgl-info { font-size: .8rem; color: #6b7280; margin: 8px 4px 0; }
   .vgl-tabelle .k1 { display: inline-block; padding: 7px 12px; border-radius: 9px; text-decoration: none; margin-bottom: 6px; }
@@ -2119,7 +2126,19 @@ function vglZeigen() {
     const w = autos.map(a => a[feld]).filter(x => x != null);
     return w.length > 1 ? (klein ? Math.min(...w) : Math.max(...w)) : null;
   };
-  const bp = best("e"), bdp = best("dp"), bkm = best("km"), bj = best("j", false), bd = best("d"), bab = best("ab");
+  autos.forEach(a => { const r = empfehlung(a); a._ep = r.punkte; a._eg = r.gruende; });
+  const bp = best("e"), bdp = best("dp"), bkm = best("km"), bj = best("j", false), bd = best("d"), bab = best("ab"), bep = best("_ep", false);
+  // Fazit: wer hat in den wichtigen Zeilen am häufigsten den besten Wert?
+  const siege = new Map(autos.map(a => [a.k, []]));
+  [["dp", bdp, "günstigster Gesamtpreis"], ["ab", bab, "bester Preis im Vergleich zum Markt"], ["km", bkm, "wenigste Kilometer"],
+   ["j", bj, "jüngstes Baujahr"], ["_ep", bep, "beste Gesamtbewertung"]]
+    .forEach(([f, w, text]) => { if (w != null) autos.filter(a => a[f] === w).forEach(a => siege.get(a.k).push(text)); });
+  const mehrAusst = autos.map(a => a.au.length), maxAu = Math.max(...mehrAusst);
+  if (autos.length > 1 && maxAu > Math.min(...mehrAusst)) autos.filter(a => a.au.length === maxAu).forEach(a => siege.get(a.k).push("meiste Ausstattung"));
+  const sieger = [...autos].sort((x, y) => y._ep - x._ep)[0];
+  const mk = (a, feld) => ((a.mk || {})[feld] || []).map(x => esc(x[0]));
+  const alleAusst = [...new Set(autos.flatMap(a => a.au))].sort();
+  const wertMap = new Map(ausstWert().map(x => [x.n, x.wert]));
   const zelle = (a, wert, feld, bestWert) => `<td class="${bestWert != null && a[feld] === bestWert ? "vgl-best" : ""}">${wert}</td>`;
   const zeilen = [
     ["", a => `<td><img src="${esc(a.img || "")}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'"><div class="vgl-titel">${esc(a.t)}</div></td>`],
@@ -2137,7 +2156,15 @@ function vglZeigen() {
     ["Standort", a => `<td>${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? "<br><small>" + esc(a.o) + "</small>" : ""}</td>`],
     ["Entfernung", a => zelle(a, a.d != null ? `${zahl(a.d)} km` : "–", "d", bd)],
     ["Sicher richtiges Modell?", a => `<td>${a.c5 === "sicher" ? "✔ sicher" : "❔ wahrscheinlich"}</td>`],
-    ["Ausstattung", a => `<td><small>${a.au.map(esc).join(", ") || "–"}</small></td>`],
+    ["🏆 Bewertung", a => zelle(a, `<b>${a._ep}</b>/100`, "_ep", bep)],
+    ...(alleAusst.length ? [["<span class='vgl-abschnitt'>✅ Ausstattung</span>", () => `<td></td>`.repeat(1)]] : []),
+    ...alleAusst.map(n => [esc(n) + (wertMap.get(n) >= 2 ? ` <small class="gruen">+${wertMap.get(n)} %</small>` : ""),
+      a => a.au.includes(n) ? `<td class="vgl-ja">✔</td>` : `<td class="vgl-nein">–</td>`]),
+    ["⚠️ Mängel laut Inserat", a => `<td>${mk(a, "ma").join("<br>") || "<span class='klein'>keine genannt</span>"}</td>`],
+    ["🔧 Erneuert", a => `<td>${mk(a, "re").join("<br>") || "–"}</td>`],
+    ["👍 Pluspunkte", a => `<td>${mk(a, "pl").join("<br>") || "–"}</td>`],
+    ["Fotos", a => `<td>${(a.fo || []).length}</td>`],
+    ["Online seit", a => `<td>${a.os ? datum(a.os) : datum(a.gef)}</td>`],
     ["Quelle", a => `<td>${esc(a.q)}</td>`],
     ["", a => `<td><a class="k1" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
       <button type="button" class="k3 vgl-raus" data-raus="${esc(a.k)}">entfernen</button></td>`],
@@ -2155,6 +2182,10 @@ function vglZeigen() {
   }
   document.getElementById("vgl-tabelle").innerHTML = `<table>${zeilen.map(([name, f]) =>
     `<tr><th>${name}</th>${autos.map(f).join("")}</tr>`).join("")}</table><p class="vgl-info">Grün = bester Wert in der Zeile.</p>`;
+  if (autos.length > 1) document.getElementById("vgl-tabelle").insertAdjacentHTML("afterbegin", `<div class="vgl-fazit">
+    <b>Fazit:</b> Insgesamt am stärksten ist <b>${esc(sieger.t)}</b> (${sieger._ep}/100).
+    <ul>${autos.map(a => `<li><b>${esc(a.t)}</b>: ${siege.get(a.k).length ? siege.get(a.k).join(", ") : "nirgends vorne"}` +
+      ` <span class="klein">– wichtigster Punkt: ${a._eg[0] ? a._eg[0][1].replace(/<[^>]+>/g, "") : "–"}</span></li>`).join("")}</ul></div>`);
   p.hidden = false;
   document.body.style.overflow = "hidden";
 }
@@ -2259,7 +2290,8 @@ function empfehlung(a) {
       ? `💰 <b>${-a.ab} % unter dem Marktwert</b>: ${a.vn} ähnliche Autos (Baujahr ±1, ähnliche km, gleicher Zustand) kosten fertig in Deutschland im Mittel ${zahl(a.mw)} €`
       : a.ab >= 3 ? `💸 ${a.ab} % über dem Marktwert (ähnliche Autos: ${zahl(a.mw)} €)`
       : `⚖ Preis liegt im Marktdurchschnitt (ähnliche Autos: ${zahl(a.mw)} €)`);
-  } else g.push([0, "❔ Kein Marktvergleich möglich – zu wenige ähnliche Autos online"]);
+  } else if (!a.e) grund(-10, "❔ Kein Preis angegeben – erst beim Verkäufer anfragen");
+  else g.push([0, "❔ Kein Marktvergleich möglich – zu wenige ähnliche Autos online"]);
 
   const wm = new Map(ausstWert().map(x => [x.n, x]));
   const gute = a.au.map(n => wm.get(n)).filter(x => x && x.wert >= 2);
