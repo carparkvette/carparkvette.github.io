@@ -1066,6 +1066,16 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel .vh-zahlen span { background: #0f172a; }
   html.dunkel .vh-zahlen b { color: #86efac; }
   html.dunkel .selten { color: #c4b5fd; }
+  .rep-hinweis { margin: 4px 0; font-size: .8rem; font-weight: 700; color: #b45309; }
+  .rep-box { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; font-size: .88rem; }
+  .rep-zeile { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #fed7aa; }
+  .rep-zeile b { white-space: nowrap; }
+  .rep-zeile.summe { border-bottom: 0; font-weight: 700; }
+  .beleg { font-style: italic; }
+  .ko { color: #b45309; font-size: .8rem; white-space: nowrap; }
+  html.dunkel .rep-box { background: #431407; border-color: #9a3412; }
+  html.dunkel .rep-zeile { border-color: #9a3412; }
+  html.dunkel .rep-hinweis, html.dunkel .ko { color: #fdba74; }
   .checkliste { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: .88rem; }
   .checkliste > summary { cursor: pointer; font-weight: 700; }
   .chk { display: flex !important; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; font-weight: 400; }
@@ -2091,7 +2101,7 @@ function karte(a, inGruppe) {
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
-      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${artText}${imp}${dealText}${merkText}
+      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${artText}${imp}${dealText}${merkText}
       <div class="titel">${esc(a.t)}</div>
       <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
       <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}${seltenText(a)}
@@ -2100,6 +2110,7 @@ function karte(a, inGruppe) {
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${rueckText}
+        ${reparaturBox(a)}
         ${verhandlung(a)}
         ${checkliste(a)}
         ${echtDetails(a)}
@@ -3227,7 +3238,11 @@ function verhandlung(a) {
   else if (tage > 30) { rabatt += 1; g.push(`Seit ${tage} Tagen online`); }
   if (senk) { rabatt += 2; g.push(`Preis wurde schon ${senk}× gesenkt – Verkäufer will verkaufen`); }
   if (a.wd) { rabatt += 2; g.push("Wurde gelöscht und neu eingestellt – lief offenbar nicht"); }
-  if (a.mk && a.mk.ma && a.mk.ma.length) { rabatt += Math.min(6, a.mk.ma.length * 2); g.push(`Mängel als Argument: ${a.mk.ma.slice(0, 3).map(x => x[0]).join(", ")}`); }
+  const rep = reparatur(a);
+  if (rep.posten.length) {
+    rabatt += Math.min(6, rep.posten.length * 2);
+    g.push(`Mängel als Argument: ${rep.posten.slice(0, 3).map(x => x.name).join(", ")}` + (rep.bis ? ` – Reparatur ca. ${zahl(rep.von)}–${zahl(rep.bis)} €` : ""));
+  }
   rabatt = Math.max(2, Math.min(20, rabatt));
   const schritt = a.p >= 20000 ? 500 : 250;
   const ziel = Math.round(a.p * (1 - rabatt / 100) / schritt) * schritt;
@@ -3366,7 +3381,7 @@ function checkliste(a) {
   const punkte = checkPunkte(a), fertig = punkte.filter((_, i) => h[i]).length;
   return `<details class="checkliste"><summary>🔧 Besichtigungs-Checkliste ${KURZ} <span class="klein">(${fertig}/${punkte.length} abgehakt)</span></summary>
     <p class="klein">Typische Schwachstellen dieses Modells – zum Abhaken bei der Besichtigung. Wird in diesem Browser gespeichert.</p>
-    ${punkte.map((x, i) => `<label class="chk"><input type="checkbox" data-chk="${esc(a.k)}" data-i="${i}"${h[i] ? " checked" : ""}><span><b>${esc(x[0])}:</b> ${esc(x[1])}</span></label>`).join("")}
+    ${punkte.map((x, i) => { const ko = checkKosten(x[1]); return `<label class="chk"><input type="checkbox" data-chk="${esc(a.k)}" data-i="${i}"${h[i] ? " checked" : ""}><span><b>${esc(x[0])}:</b> ${esc(x[1])}${ko ? ` <span class="ko">falls defekt ≈ ${ko}</span>` : ""}</span></label>`; }).join("")}
   </details>`;
 }
 document.addEventListener("change", e => {
@@ -3380,6 +3395,82 @@ document.addEventListener("change", e => {
   const s = c.closest("details") && c.closest("details").querySelector("summary .klein");
   if (s) s.textContent = `(${Object.keys(h).length}/${c.closest("details").querySelectorAll("[data-chk]").length} abgehakt)`;
 });
+
+// ================= Reparaturkosten (grobe Werkstatt-Schätzung Deutschland, inkl. Arbeit) =================
+// [von, bis] in Euro; je Modell abweichende Werte in REP_MODELL
+const REP_KOSTEN = {
+  "Rost": [300, 3000, "je nach Stelle – am Rahmen deutlich teurer"],
+  "Undichtigkeit / Ölverlust": [200, 1500, "z. B. Ölwannen- oder Ventildeckeldichtung"],
+  "Kontrollleuchte an": [100, 1500, "erst Fehlerspeicher auslesen lassen (ca. 50–100 €)"],
+  "Etwas defekt / funktioniert nicht": [100, 1000, "hängt stark vom Teil ab"],
+  "Reparatur nötig": [300, 2500, "Verkäufer genau fragen, was"],
+  "Geräusche": [200, 2000, "von Lager/Auspuff bis Getriebe alles möglich"],
+  "Lackschäden / Kratzer / Dellen": [300, 2500, "Kunststoff-Karosserie: Smart-Repair oft günstig"],
+  "Risse / Verschleiß innen": [200, 1200, "z. B. Fahrersitz neu beziehen"],
+  "Unfall/Schaden erwähnt": [1000, 8000, "nur mit Gutachten einschätzbar"],
+  "Flut-/Hagel-/Feuerschaden": [2000, 15000, "oft Elektrik-Folgeschäden – Finger weg, wenn unklar"],
+  "Kein/abgelaufener TÜV": [150, 1500, "HU-Gebühr plus was dabei auffällt"],
+  "Projekt / Bastlerfahrzeug": [3000, 15000, "sehr unsicher"],
+  "Läuft nicht / springt nicht an": [300, 8000, "von Batterie bis Motorschaden"],
+  "Rauch/Qualm": [500, 6000, "Ventilschaftdichtungen bis Motorüberholung"],
+  "Lenkradschloss (bekanntes C5-Problem)": [150, 700, "Überbrückung oder neues Schloss"],
+  "Reifen": [800, 1500, "Satz Reifen inkl. Montage"],
+  "Bremsen": [400, 1200, "Scheiben + Beläge"],
+  "Kupplung": [1500, 2500, "Kupplung inkl. Einbau"],
+  "Batterie": [150, 300, ""],
+  "Wasserpumpe": [400, 900, "inkl. Kühlmittel"],
+};
+const REP_MODELL = {
+  c6: {"Kupplung": [1800, 3000], "Reifen": [900, 1700]},
+  c7z06: {"Kupplung": [2000, 3500], "Reifen": [1400, 2400], "Bremsen": [800, 2000], "Wasserpumpe": [600, 1200]},
+};
+const REP_RISIKO = {"Salvage/Rebuilt-Titel": "Wertabschlag ca. 20–40 % beim Weiterverkauf", "Kilometerstand unklar": "Wert schwer einzuschätzen – Nachweise verlangen"};
+function reparatur(a) {
+  const posten = [], hinweise = [];
+  let von = 0, bis = 0;
+  ((a.mk && a.mk.ma) || []).forEach(([name, beleg]) => {
+    let k = REP_KOSTEN[name];
+    if (!k) { if (REP_RISIKO[name]) hinweise.push({name, text: REP_RISIKO[name], beleg}); return; }
+    const m = (REP_MODELL[PROF] || {})[name];
+    let v = m ? m[0] : k[0], b = m ? m[1] : k[1], info = k[2];
+    if (name === "Bremsen" && a.au.some(x => /keramik/i.test(x))) { v = 5000; b = 15000; info = "Carbon-Keramik-Scheiben sind sehr teuer"; }
+    posten.push({name, von: v, bis: b, info, beleg});
+    von += v; bis += b;
+  });
+  return {posten, hinweise, von, bis};
+}
+function reparaturHinweis(a) {
+  if (!a.on) return "";
+  const r = reparatur(a);
+  return r.von >= 300 ? `<div class="rep-hinweis" title="Grobe Schätzung aus den im Inserat genannten Mängeln – siehe Details">🔧 + ca. ${zahl(r.von)}–${zahl(r.bis)} € Reparaturen</div>` : "";
+}
+function reparaturBox(a) {
+  if (!a.on) return "";
+  const r = reparatur(a);
+  if (!r.posten.length && !r.hinweise.length) return "";
+  const basis = a.imp ? a.imp.gesamt : a.e;
+  return `<div class="rep-box"><b>💶 Was die genannten Mängel kosten könnten</b>
+    ${r.posten.map(p => `<div class="rep-zeile"><span>${esc(p.name)}${p.info ? `<br><span class="klein">${esc(p.info)}</span>` : ""}${p.beleg ? `<br><span class="klein beleg">„${esc(p.beleg)}“</span>` : ""}</span><b>${zahl(p.von)}–${zahl(p.bis)} €</b></div>`).join("")}
+    ${r.hinweise.map(p => `<div class="rep-zeile"><span>⚠️ ${esc(p.name)}<br><span class="klein">${esc(p.text)}</span></span><b>?</b></div>`).join("")}
+    ${r.posten.length > 1 ? `<div class="rep-zeile summe"><span>Zusammen</span><b>${zahl(r.von)}–${zahl(r.bis)} €</b></div>` : ""}
+    ${basis && r.posten.length ? `<div class="rep-zeile summe"><span>Preis ${a.imp ? "fertig in DE " : ""}+ Reparaturen</span><b>${zahl(Math.round((basis + r.von) / 100) * 100)}–${zahl(Math.round((basis + r.bis) / 100) * 100)} €</b></div>` : ""}
+    <div class="klein">Grobe Werkstattpreise in Deutschland inkl. Arbeit, erkannt aus dem Inseratstext. Vor dem Kauf genau nachfragen
+      oder einen Gutachter mitnehmen – manchmal ist es weniger schlimm, manchmal mehr.</div></div>`;
+}
+// Kosten für die Punkte der Besichtigungs-Checkliste (falls der Punkt nicht in Ordnung ist)
+const CHECK_KOSTEN = [
+  [/Lenkradschloss/, "150–700 €"], [/Kombiinstrument/, "300–800 €"], [/Tankgeber|Tankanzeige/, "400–900 €"],
+  [/Klappscheinwerfer/, "100–300 € je Seite"], [/Targa-Dach \/ Verdeck dicht|Targa-Dach knarzt\/undicht/, "100–600 € (Dichtungen)"],
+  [/Kardanrohr/, "600–1.200 €"], [/Kupplung trennt|Kupplung und Ausrücklager|Kupplung bei Rennstrecken/, PROF === "c7z06" ? "2.000–3.500 €" : "1.500–3.000 €"],
+  [/4L60E/, "2.000–3.500 € (Getriebe-Überholung)"], [/Fahrersitz-Wange|Sitzwangen/, "300–800 €"],
+  [/Schwingungsdämpfer/, "400–800 €"], [/Ventilführungen/, "3.000–6.000 € (Zylinderköpfe)"], [/Türöffner/, "100–400 €"],
+  [/Armaturenbrett-Leder/, "800–2.000 €"], [/6L80/, "300–2.500 € (Ölspülung bis Wandler)"], [/Klappenauspuff/, "50–300 €"],
+  [/Felgen auf Risse/, "500–1.200 € je Felge"], [/Überhitzung/, "500–1.500 € (Kühlung nachrüsten), Motorschaden deutlich mehr"],
+  [/8L90/, "300–500 € (Ölspülung nach GM-Vorgabe)"], [/Magnetic-Ride/, "600–1.200 € je Dämpfer"],
+  [/Carbon-Keramik/, "5.000–15.000 €"], [/Frontsplitter/, "300–1.500 €"], [/Reifen \(DOT/, PROF === "c7z06" ? "1.400–2.400 €" : "800–1.700 €"],
+  [/Rahmen \(Längsträger\)/, "500–5.000 €"], [/Ölverbrauch/, "0–4.000 € (je nach Ursache)"],
+];
+function checkKosten(text) { const t = CHECK_KOSTEN.find(x => x[0].test(text)); return t ? t[1] : ""; }
 
 // ================= Wunschauto: Was gibt es, was kostet es, wie lange warten? =================
 var WUNSCH = {};
