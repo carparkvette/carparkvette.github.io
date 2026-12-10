@@ -6,7 +6,7 @@ passiert direkt im Browser – auch auf dem Handy.
 import json
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, vin, waehrung
@@ -323,6 +323,70 @@ def wieder_eingestellt(autos: list[dict]) -> None:
         alt["wn"] = bester["k"]
 
 
+# Unter diesen Preisen ist es kein echter Preis, sondern ein Platzhalter (1 €, 100 €, 999 € …)
+PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000}
+
+
+def platzhalter_preise(autos: list[dict]) -> None:
+    """Preise wie 1 € sind Platzhalter: wie „Preis auf Anfrage“ behandeln (kein Schnäppchen, kein Marktvergleich).
+    Auktionen ausgenommen – dort ist ein niedriges Startgebot normal."""
+    for a in autos:
+        if a["ak"] == "Auktion" or not a["e"]:
+            continue
+        if a["e"] < PLATZHALTER_UNTER.get(a.get("pr"), 3000):
+            a["ph"], a["p"], a["e"], a["imp"] = a["p"], None, None, None
+
+
+def _text_schluessel(text: str) -> str:
+    t = re.sub(r"[^a-z0-9]", "", (text or "").lower())
+    return t[:400] if len(t) >= 250 else ""
+
+
+def echtheit(autos: list[dict], foto_hash: dict) -> None:
+    """Echtheits-Check: Taucht dasselbe Foto, derselbe Beschreibungstext oder dieselbe VIN bei einem
+    ANDEREN Verkäufer an einem ANDEREN Ort auf? Das kann ein Importhändler sein, der ein US-Auto
+    weiterverkauft – oder ein Betrüger mit kopierten Fotos. Ergebnis: a["ec"] = Liste der Treffer."""
+    def verk(a):
+        return re.sub(r"[^a-z0-9]", "", (a.get("v") or "").lower())[:20]
+
+    index = {}
+    for a in autos:
+        if not a["on"] and (a.get("off") or "") < (datetime.now() - timedelta(days=120)).isoformat():
+            continue
+        schl = []
+        h = foto_hash.get(a["k"])
+        if h:
+            schl.append(("foto", h))
+        ts = _text_schluessel(a.get("b"))
+        if ts:
+            schl.append(("text", ts))
+        if _vin(a["vin"]):
+            schl.append(("vin", _vin(a["vin"])))
+        for s in schl:
+            index.setdefault(s, []).append(a)
+    for (art, _), liste in index.items():
+        # Platzhalterbilder / Plattform-Standardtexte tauchen bei vielen auf -> nicht aussagekräftig
+        if len(liste) < 2 or (art != "vin" and len(liste) > 4):
+            continue
+        for a in liste:
+            if not a["on"]:
+                continue
+            for b in liste:
+                if b is a or (verk(a) and verk(a) == verk(b)) or (_ort(a) and _ort(a) == _ort(b)) \
+                        or (a["qk"] == b["qk"] and not verk(a)):
+                    continue
+                treffer = a.setdefault("ec", [])
+                alt = next((x for x in treffer if x["k"] == b["k"]), None)
+                grund = {"foto": "gleiches Foto", "text": "gleicher Text", "vin": "gleiche VIN"}[art]
+                if alt:
+                    if grund not in alt["g"]:
+                        alt["g"].append(grund)
+                    continue
+                if len(treffer) < 4:
+                    treffer.append({"k": b["k"], "g": [grund], "q": b["q"], "o": b["o"] or "", "la": b["la"],
+                                    "v": b["v"] or "", "p": b["p"], "w": b["w"], "e": b["e"], "on": b["on"], "l": b["l"]})
+
+
 SCHWERE = {"Totalschaden / Salvage": 0, "Unfall / Schaden": 1, "Defekt / Bastlerfahrzeug": 2,
            "Gebraucht": 3, "Gebraucht – Clean Title": 4}
 
@@ -446,12 +510,14 @@ def erzeugen(db) -> str:
                 a["ge"] = zx["gt"]
     for a in autos:
         a["dp"] = bewertung.vergleichspreis(a)
+    platzhalter_preise(autos)
     bewertung.schnaeppchen_bewerten(autos)
     markt = {p.id: bewertung.markt_statistik([a for a in autos if a["pr"] == p.id], p.modelljahre)
              for p in profile.aktive()}
     profil_namen = {p.id: p.name for p in profile.aktive()}
     gruppen_bilden(autos)
     wieder_eingestellt(autos)
+    echtheit(autos, fotocheck.fingerabdruecke(db))
     for a in autos:
         del a["qk"]
         if not a["ub"]:
@@ -976,6 +1042,30 @@ VORLAGE = r"""<!DOCTYPE html>
   .weitere-seiten { margin: 30px 20px; opacity: .85; font-size: .9rem; }
   html.dunkel .af { background: #450a0a; color: #fca5a5; }
   @media (max-width: 700px) { .aktive-filter { margin-left: 10px; margin-right: 10px; } }
+  .echt { margin: 4px 0; font-size: .82rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+  .echt.hoch { background: #fee2e2; color: #991b1b; }
+  .echt.info { background: #f1f5f9; color: #475569; font-weight: 600; }
+  .echt-box, .verhandlung { margin: 10px 0; padding: 10px 12px; border-radius: 10px; font-size: .88rem; line-height: 1.5; }
+  .echt-box.hoch { background: #fef2f2; border: 1px solid #fecaca; }
+  .echt-box.info { background: #f8fafc; border: 1px solid #e2e8f0; }
+  .verhandlung { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .vh-zahlen { display: flex; gap: 8px; margin: 6px 0; }
+  .vh-zahlen span { flex: 1; background: #fff; border-radius: 8px; padding: 6px; text-align: center; font-size: .75rem; color: var(--leise); }
+  .vh-zahlen b { font-size: .95rem; color: #166534; }
+  .selten { margin: 4px 0; font-size: .8rem; color: #7c3aed; font-weight: 600; }
+  .wo-zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+  .wo-zahlen div { background: var(--karte, #fff); border: 1px solid var(--linie); border-radius: 10px; padding: 10px; font-size: .8rem; color: var(--leise); }
+  .wo-zahlen b { display: block; font-size: 1.6rem; color: var(--text, #111); }
+  .wo-trend { font-weight: 700; }
+  .wo-zeile { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linie);
+    padding: 8px 0; cursor: pointer; font: inherit; color: inherit; }
+  .wo-zeile img, .wo-ohne { width: 84px; height: 60px; object-fit: cover; border-radius: 6px; flex: none; background: #e5e7eb; display: grid; place-items: center; }
+  html.dunkel .echt.hoch, html.dunkel .echt-box.hoch { background: #450a0a; color: #fecaca; border-color: #7f1d1d; }
+  html.dunkel .echt.info, html.dunkel .echt-box.info { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+  html.dunkel .verhandlung { background: #052e16; border-color: #166534; }
+  html.dunkel .vh-zahlen span { background: #0f172a; }
+  html.dunkel .vh-zahlen b { color: #86efac; }
+  html.dunkel .selten { color: #c4b5fd; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1189,6 +1279,7 @@ try {
   <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
   <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
   <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+  <button type="button" data-ansicht="woche">📅 Woche</button>
   <button type="button" data-ansicht="markt">📈 Markt</button>
   <button type="button" data-ansicht="karte">🗺 Karte</button>
   <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
@@ -1962,7 +2053,8 @@ function karte(a, inGruppe) {
       ` · damals ${zahl(m.p)} €, jetzt <b>${a.e < m.p ? "−" : "+"}${zahl(Math.abs(a.e - m.p))} €</b>` : ""}
       <textarea class="notiz" data-k="${esc(a.k)}" placeholder="Deine Notiz, z. B. Verkäufer angerufen …">${esc(m.n || "")}</textarea></div>` : "";
   const preis = a.p ? `${zahl(a.p)} ${esc(a.w)}${a.w !== "EUR" && a.e ? `<small>≈ ${zahl(a.e)} €</small>` : ""}${IN_CH && a.e && a.w !== "CHF" ? `<small>≈ ${zahl(chf(a.e))} CHF</small>` : ""}`
-                    : (/auktion/i.test(a.art) ? `noch kein Gebot / Preis offen` : `Preis auf Anfrage`);
+                    : (/auktion/i.test(a.art) ? `noch kein Gebot / Preis offen` : `Preis auf Anfrage`)
+                    + (a.ph ? `<small title="Der Verkäufer hat einen Platzhalter-Preis eingetragen – zählt nicht als Schnäppchen">eingetragen: ${zahl(a.ph)} ${esc(a.w)} (Platzhalter)</small>` : "");
   const artText = (a.art && a.art !== "Festpreis" ? `<div class="art">${esc(a.art)}</div>` : "") + auktionsZeile(a);
   const zKlasse = Z_KLASSE[a.z] || "z-Gebraucht";
   const ezText = a.ez && String(a.ez).slice(0, 4) !== String(a.j) ? `EZ ${esc(a.ez)}` : "";
@@ -1989,15 +2081,17 @@ function karte(a, inGruppe) {
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
-      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${artText}${imp}${dealText}${merkText}
+      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${artText}${imp}${dealText}${merkText}
       <div class="titel">${esc(a.t)}</div>
       <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
-      <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}
+      <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}${seltenText(a)}
       <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}${a.v ? " · " + esc(a.v) : ""}${(() => { const h = herkunft(a); return h.kurz ? ` <span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
       <details><summary>Details</summary>
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${rueckText}
+        ${verhandlung(a)}
+        ${echtDetails(a)}
         ${preisKurve(a)}
         ${a.b ? `<p>${esc(a.b)}</p>` : ""}
       </details>
@@ -2653,6 +2747,9 @@ function empfehlung(a) {
 
   g.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]));
   // 50 + Summe, weich auf 0–100 gebracht (so landen nicht alle guten Autos bei 100)
+  const ec = echtheit(a);
+  if (ec.stufe === "hoch") grund(-25, "⚠️ Echtheits-Check: " + ec.kurz);
+  else if (ec.stufe === "info") grund(-3, "Dieselben Fotos/Texte auch bei einem anderen Verkäufer");
   return {punkte: Math.round(100 / (1 + Math.exp(-p / 28))), roh: p, gruende: g};
 }
 
@@ -2714,6 +2811,7 @@ function empfZeichnen() {
   const box = $("empf");
   if (!box) return;
   if (ANSICHT === "markt") { box.innerHTML = marktAnsicht(); return; }
+  if (ANSICHT === "woche") { box.innerHTML = wochenAnsicht(); return; }
   if (ANSICHT === "karte") { kartenAnsicht(box); return; }
   if (ANSICHT === "weg") {
     const gruppen = new Map();
@@ -3060,6 +3158,141 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTAL
     p.hidden = false;
   };
 })();
+
+// ================= Echtheits-Check =================
+// a.ec (aus der Cloud): andere Inserate anderer Verkäufer mit gleichem Foto / Text / VIN
+function marktPreis(a) { return a.e && a.ab != null ? a.e / (1 + a.ab / 100) : null; }
+function echtheit(a) {
+  const tr = a.ec || [];
+  const gruende = [];
+  let stufe = "";
+  const billiger = tr.filter(x => x.e && a.e && x.e > a.e * 1.2);
+  if (tr.length) stufe = "info";
+  if (tr.length && a.ab != null && a.ab <= -20 && billiger.length) {
+    stufe = "hoch";
+    gruende.push(`gleiche ${[...new Set(billiger.flatMap(x => x.g))].join(" / ").replace(/gleiche[sr]? /g, "")} wie ein anderes Inserat, aber ${Math.round((1 - a.e / billiger[0].e) * 100)} % billiger`);
+  }
+  if (a.ab != null && a.ab <= -40 && a.ak !== "Auktion" && !/schaden|salvage|defekt|total/i.test(a.z || "")) {
+    stufe = "hoch";
+    gruende.push(`${-a.ab} % unter dem Marktwert – zu gut, um wahr zu sein?`);
+  }
+  return {stufe, gruende, kurz: gruende[0] || "", treffer: tr};
+}
+function echtHinweis(a) {
+  const ec = echtheit(a);
+  if (ec.stufe === "hoch") return `<div class="echt hoch" title="Details unter „Details“">⚠️ Echtheit prüfen: ${esc(ec.kurz)}</div>`;
+  if (ec.stufe === "info") return `<div class="echt info" title="Details unter „Details“">🔍 Fotos/Text auch bei ${ec.treffer.length === 1 ? "einem anderen Verkäufer" : ec.treffer.length + " anderen Verkäufern"}</div>`;
+  return "";
+}
+function echtDetails(a) {
+  const ec = echtheit(a);
+  if (!ec.stufe) return "";
+  return `<div class="echt-box ${ec.stufe}"><b>${ec.stufe === "hoch" ? "⚠️" : "🔍"} Echtheits-Check</b>
+    ${ec.gruende.map(g => `<div>• ${esc(g)}</div>`).join("")}
+    ${ec.treffer.length ? `<div class="klein">Dasselbe taucht hier auf:</div>` + ec.treffer.map(x => `<div>• <a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.q)}</a>
+      ${x.v ? "· " + esc(x.v) : ""} ${x.o ? "· " + esc(x.o) : ""} · ${x.p ? zahl(x.p) + " " + esc(x.w) : "ohne Preis"} <span class="klein">(${esc(x.g.join(", "))}${x.on ? "" : ", offline"})</span></div>`).join("") : ""}
+    <div class="klein">Oft harmlos: Ein Importhändler bietet ein US-Auto an, das er erst noch kauft. Bei Betrug dagegen
+      werden Fotos kopiert und ein sehr niedriger Preis angesetzt. Schutz: Auto nur ansehen, nie vorab zahlen,
+      Fahrzeugpapiere und VIN vergleichen, Treuhand nutzen.</div></div>`;
+}
+
+// ================= Verhandlungs-Tipp =================
+function tageOnline(a) {
+  const s = a.os || a.gef;
+  return s ? Math.max(0, Math.floor((Date.now() - new Date(s)) / 864e5)) : 0;
+}
+function verhandlung(a) {
+  if (!a.on || !a.p || a.ak === "Auktion") return "";
+  const tage = tageOnline(a);
+  const senk = (a.pv || []).filter((x, i, l) => i && x.preis != null && l[i - 1].preis != null && x.preis < l[i - 1].preis).length;
+  const g = [];
+  let rabatt = 4;
+  g.push("Üblicher Spielraum bei Gebrauchtwagen: ca. 3–5 %");
+  if (a.ab != null && a.ab > 3) { const r = Math.min(10, a.ab / 2); rabatt += r; g.push(`Preis liegt ${a.ab} % über vergleichbaren Autos`); }
+  if (a.ab != null && a.ab <= -15) { rabatt -= 2; g.push(`Schon ${-a.ab} % unter dem Markt – wenig Luft, eher schnell zuschlagen`); }
+  if (tage > 120) { rabatt += 5; g.push(`Steht schon ${tage} Tage – der Verkäufer wartet lange`); }
+  else if (tage > 60) { rabatt += 3; g.push(`Steht schon ${tage} Tage`); }
+  else if (tage > 30) { rabatt += 1; g.push(`Seit ${tage} Tagen online`); }
+  if (senk) { rabatt += 2; g.push(`Preis wurde schon ${senk}× gesenkt – Verkäufer will verkaufen`); }
+  if (a.wd) { rabatt += 2; g.push("Wurde gelöscht und neu eingestellt – lief offenbar nicht"); }
+  if (a.mk && a.mk.ma && a.mk.ma.length) { rabatt += Math.min(6, a.mk.ma.length * 2); g.push(`Mängel als Argument: ${a.mk.ma.slice(0, 3).map(x => x[0]).join(", ")}`); }
+  rabatt = Math.max(2, Math.min(20, rabatt));
+  const schritt = a.p >= 20000 ? 500 : 250;
+  const ziel = Math.round(a.p * (1 - rabatt / 100) / schritt) * schritt;
+  const start = Math.round(a.p * (1 - Math.min(25, rabatt * 1.6) / 100) / schritt) * schritt;
+  const mp = marktPreis(a);
+  return `<div class="verhandlung"><b>🤝 Verhandlungs-Tipp</b>
+    <div class="vh-zahlen"><span>Einstieg<br><b>${zahl(start)} ${esc(a.w)}</b></span><span>Realistisches Ziel<br><b>${zahl(ziel)} ${esc(a.w)}</b></span><span>Angebot<br><b>${zahl(a.p)} ${esc(a.w)}</b></span></div>
+    ${g.map(x => `<div>• ${esc(x)}</div>`).join("")}
+    ${mp && a.w === "EUR" ? `<div class="klein">Vergleichbare Autos liegen im Mittel bei ca. ${zahl(Math.round(mp / 100) * 100)} €.</div>` : ""}
+    <div class="klein">Schätzung aus Marktvergleich, Standzeit und Preisverlauf – keine Garantie.</div></div>`;
+}
+
+// ================= Seltenheit (Farbe, Ausstattung, Kombination) =================
+let SELTEN = null;
+function seltenDaten() {
+  if (SELTEN) return SELTEN;
+  const gr = new Map();
+  AUTOS.forEach(a => { if (!gr.has(a.gr)) gr.set(a.gr, a); });
+  const alle = [...gr.values()];
+  const zaehl = f => { const m = {}; alle.forEach(a => { const k = f(a); if (k) m[k] = (m[k] || 0) + 1; }); return m; };
+  SELTEN = {n: alle.length, farbe: zaehl(a => a.fa), au: {}, kombi: zaehl(a => a.fa && a.ge ? a.fa + "|" + a.ge + "|" + (a.va || "") : "")};
+  alle.forEach(a => a.au.forEach(x => SELTEN.au[x] = (SELTEN.au[x] || 0) + 1));
+  return SELTEN;
+}
+function seltenheit(a) {
+  const s = seltenDaten(), r = [];
+  if (s.n < 40) return r;
+  const pz = n => n / s.n * 100;
+  const fmt = v => v < 1 ? "unter 1" : v < 10 ? v.toFixed(1).replace(".", ",") : Math.round(v);
+  if (a.fa && s.farbe[a.fa] && pz(s.farbe[a.fa]) <= 3) r.push({w: pz(s.farbe[a.fa]), t: `Farbe ${a.fa}: nur ${fmt(pz(s.farbe[a.fa]))} % aller ${KURZ}`});
+  const k = a.fa && a.ge ? a.fa + "|" + a.ge + "|" + (a.va || "") : "";
+  if (k && s.kombi[k] && s.kombi[k] <= 2 && s.n >= 300 && !(a.fa && pz(s.farbe[a.fa]) <= 3))
+    r.push({w: pz(s.kombi[k]), t: `${a.fa} + ${a.ge}${a.va ? " + " + a.va : ""}: nur ${fmt(pz(s.kombi[k]))} %`});
+  a.au.forEach(x => { const v = pz(s.au[x] || 0); if (v <= 4 && (BEGEHRT[x] || 0) >= 3) r.push({w: v, t: `${x}: nur ${fmt(v)} %`}); });
+  return r.sort((x, y) => x.w - y.w).slice(0, 3);
+}
+function seltenText(a) {
+  const r = seltenheit(a);
+  return r.length ? `<div class="selten" title="Anteil an allen ${seltenDaten().n} ${KURZ}, die die Suche bisher gefunden hat">💎 Selten: ${r.map(x => esc(x.t)).join(" · ")}</div>` : "";
+}
+
+// ================= Wochen-Rückblick =================
+function wochenAnsicht() {
+  const jetzt = Date.now(), WOCHE = 7 * 864e5;
+  const inWoche = (s, w) => s && jetzt - new Date(s) < WOCHE * (w + 1) && jetzt - new Date(s) >= WOCHE * w;
+  const einmal = liste => { const m = new Map(); liste.forEach(a => { if (!m.has(a.gr)) m.set(a.gr, a); }); return [...m.values()]; };
+  const sicht = AUTOS.filter(a => !AUSGEBLENDET[a.k]);
+  const neu = einmal(sicht.filter(a => inWoche(a.gef, 0)));
+  const neuVor = einmal(sicht.filter(a => inWoche(a.gef, 1)));
+  const weg = einmal(sicht.filter(a => !a.on && !a.wn && inWoche(a.off, 0)));
+  const senk = einmal(sicht.filter(a => a.on && (a.pv || []).some((x, i, l) => i && inWoche(x.datum, 0) && x.preis != null && l[i - 1].preis != null && x.preis < l[i - 1].preis)));
+  const med = l => { const p = l.map(a => a.ab).filter(x => x != null).sort((x, y) => x - y); return p.length ? p[Math.floor(p.length / 2)] : null; };
+  const tage = (typeof MARKT !== "undefined" && MARKT.tage) || [];
+  let trend = "";
+  if (tage.length >= 8) {
+    const eu = tage.map(x => x.eu).filter(x => x), alt = eu[Math.max(0, eu.length - 8)], neuP = eu[eu.length - 1];
+    if (alt && neuP) { const d = Math.round((neuP / alt - 1) * 1000) / 10; trend = `${d > 0 ? "📈 +" : d < 0 ? "📉 " : "➡️ "}${String(d).replace(".", ",")} % mittlerer Preis Europa zur Vorwoche`; }
+  }
+  const top = einmal(neu.filter(a => a.on && hatFotos(a))).map(a => [a, empfehlung(a)]).sort((x, y) => y[1].roh - x[1].roh).slice(0, 6);
+  const senkTop = senk.map(a => { const l = a.pv.filter(x => x.preis != null); return [a, l[0].preis - l[l.length - 1].preis]; })
+    .sort((x, y) => y[1] - x[1]).slice(0, 6);
+  const zeile = (a, extra) => `<button type="button" class="wo-zeile" data-empf-detail="${esc(a.k)}">
+    ${a.img && hatFotos(a) ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="wo-ohne">🚗</span>`}
+    <span><b>${esc(a.t)}</b><br><span class="klein">${[a.p ? zahl(a.p) + " " + esc(a.w) : "", a.km != null ? zahl(a.km) + " km" : "", (FLAGGE[a.la] || "") + " " + esc(a.la), esc(a.q)].filter(Boolean).join(" · ")}</span>${extra ? `<br>${extra}` : ""}</span></button>`;
+  const vgl = neuVor.length ? ` <small>(Vorwoche ${neuVor.length})</small>` : "";
+  return `<div class="empf-kopf"><h2>📅 Wochen-Rückblick ${KURZ}</h2>
+    <p>Was sich in den letzten 7 Tagen getan hat (ausgeblendete Autos zählen nicht mit).</p>
+    <div class="wo-zahlen">
+      <div><b>${neu.length}</b>neu eingestellt${vgl}</div>
+      <div><b>${weg.length}</b>verschwunden (vermutlich verkauft)</div>
+      <div><b>${senk.length}</b>Preis gesenkt</div>
+      <div><b>${einmal(sicht.filter(a => a.on)).length}</b>gerade online</div>
+    </div>${trend ? `<p class="wo-trend">${trend}</p>` : ""}${neu.length > 0.8 * Math.max(1, einmal(sicht.filter(a => a.on)).length) ? `<p class="klein">Die Suche läuft erst seit Kurzem – deshalb zählt fast alles als „neu“. Ab nächster Woche ist der Rückblick aussagekräftig.</p>` : ""}</div>
+    <div class="empf-kopf"><h3>⭐ Die besten Neuzugänge</h3>${top.length ? top.map(([a, e]) => zeile(a, `<span class="klein">Empfehlung ${e.punkte}/100${a.ab != null ? ` · ${a.ab > 0 ? "+" : ""}${a.ab} % zum Markt` : ""}</span>`)).join("") : `<p class="klein">Diese Woche nichts Neues.</p>`}</div>
+    <div class="empf-kopf"><h3>📉 Größte Preissenkungen</h3>${senkTop.length ? senkTop.map(([a, d]) => zeile(a, `<span class="gruen">−${zahl(d)} ${esc(a.w)} seit dem ersten Preis</span>`)).join("") : `<p class="klein">Keine Preissenkungen diese Woche.</p>`}</div>
+    <div class="empf-kopf"><h3>🏁 Verschwunden</h3>${weg.length ? weg.slice(0, 8).map(a => zeile(a, `<span class="klein">weg seit ${datum(a.off)} · ${tageOnline(a)} Tage online${a.ab != null ? ` · ${a.ab > 0 ? "+" : ""}${a.ab} % zum Markt` : ""}</span>`)).join("") + (weg.length > 8 ? `<p class="klein">… und ${weg.length - 8} weitere (siehe 📈 Markt)</p>` : "") : `<p class="klein">Diese Woche ist nichts verschwunden.</p>`}</div>`;
+}
 
 // ================= Aktive Filter als Kästchen mit ✕ =================
 function filterStandard(f) {
