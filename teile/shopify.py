@@ -28,6 +28,11 @@ def waehrung(domain: str, vorgabe: str = "USD") -> str:
         h = _hole(f"https://{domain}/")
     except Exception:
         return vorgabe
+    return waehrung_aus(h, vorgabe)
+
+
+def waehrung_aus(h: str, vorgabe: str = "USD") -> str:
+    """Grundwährung des Shops aus dem HTML der Startseite."""
     m = re.search(r'"shop_currency"\s*:\s*"([A-Z]{3})"', h)
     if m:
         return m.group(1)
@@ -47,6 +52,9 @@ def katalog(domain: str, max_seiten: int = 60, melde=print):
             if e.code == 429:   # zu schnell -> kurz warten, einmal nochmal
                 time.sleep(20)
                 j = json.loads(_hole(f"https://{domain}/products.json?limit=250&page={seite}"))
+            elif e.code == 400 and seite > 1:
+                melde(f"    Hinweis: {domain} liefert nur die ersten {len(alle)} Produkte")
+                break
             else:
                 raise
         teil = j.get("products") or []

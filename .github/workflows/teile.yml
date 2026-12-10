@@ -1,0 +1,36 @@
+# Teile-Finder Audi S4 B8 / B8.5 – läuft jede Nacht in der Cloud.
+# Ergebnis (teile.html) wird als Datei an das Release "daten" gehängt;
+# die Autosuche (suche.yml) nimmt sie bei jedem Lauf mit auf die Webseite.
+name: Teilesuche
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teile
+  cancel-in-progress: false
+
+jobs:
+  teile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: Europe/Berlin
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Teile suchen
+        run: python teile_suche.py
+      - name: Ergebnis sichern
+        run: |
+          gh release view daten >/dev/null 2>&1 || gh release create daten --title "Datenbank" --notes "Wird automatisch aktualisiert."
+          gh release upload daten teile.html --clobber

@@ -66,6 +66,10 @@ details.mehr p { color:var(--leise); font-size:.86em; margin:6px 0 0; }
 #mehrLaden { display:block; margin:20px auto; padding:13px 26px; font-size:1.05em; border-radius:12px; border:0; background:var(--blau); color:#06122b; font-weight:800; cursor:pointer; }
 .shops { margin-top:30px; color:var(--leise); font-size:.88em; }
 .shops li { margin:2px 0; }
+details.aktionen { background:#3f1d1d; border:1px solid var(--akz); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+details.aktionen summary { cursor:pointer; font-weight:700; }
+details.aktionen li { margin:5px 0; }
+code { background:#facc15; color:#111; padding:1px 6px; border-radius:5px; font-weight:800; }
 .leer { text-align:center; color:var(--leise); padding:40px 0; }
 </style>
 </head>
@@ -74,8 +78,8 @@ details.mehr p { color:var(--leise); font-size:.86em; margin:6px 0 0; }
   <h1>🔧 Teile-Finder · Audi S4 B8 <span class="unter">(Prototyp)</span></h1>
   <div class="unter" id="stand"></div>
   <div class="tabs">
-    <button class="tab an" data-m="vfl">🚗 S4 B8 Vorfacelift<small>2009–2012 · dein Avant</small></button>
-    <button class="tab" data-m="fl">✨ S4 B8.5 Facelift<small>2013–2016</small></button>
+    <button class="tab an" data-m="vfl">🚗 S4 B8 Avant · Vorfacelift<small>2009–2012</small></button>
+    <button class="tab" data-m="fl">✨ S4 B8.5 Limousine · Facelift<small>2013–2016</small></button>
   </div>
   <div class="leiste">
     <input type="search" id="suche" placeholder="Suchen: z. B. Downpipe, Pulley, Nockenwelle, Milltek …">
@@ -90,14 +94,17 @@ details.mehr p { color:var(--leise); font-size:.86em; margin:6px 0 0; }
     <select id="marke"><option value="">Alle Marken</option></select>
   </div>
   <div class="leiste" style="margin-top:8px">
+    <select id="zustand"><option value="">Neu & gebraucht</option><option value="neu">Nur neu</option><option value="geb">Nur gebraucht</option></select>
     <label class="schalter"><input type="checkbox" id="carbon"> Nur Carbon</label>
     <label class="schalter"><input type="checkbox" id="genau"> Nur „S4 B8“ ausdrücklich genannt</label>
     <label class="schalter"><input type="checkbox" id="lieferbar" checked> Nur lieferbar</label>
-    <label class="schalter"><input type="checkbox" id="avant" checked> Nur-Limousine-Teile ausblenden</label>
+    <label class="schalter"><input type="checkbox" id="karosse" checked> <span id="karosseText">Nur-Limousine-Teile ausblenden</span></label>
+    <label class="schalter"><input type="checkbox" id="nurAktion"> 🏷️ Nur Aktion/Rabatt</label>
   </div>
   <div class="chips" id="kats"></div>
 </header>
 <main>
+  <details class="aktionen" id="aktionen"></details>
   <div class="info" id="info"></div>
   <div class="raster" id="raster"></div>
   <button id="mehrLaden" hidden>Mehr anzeigen</button>
@@ -108,6 +115,7 @@ details.mehr p { color:var(--leise); font-size:.86em; margin:6px 0 0; }
 <script>
 const D = __DATEN__;
 const T = D.teile;
+const AKT = D.aktionen || {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FLAGGE = {US:"🇺🇸", PL:"🇵🇱", DE:"🇩🇪", UK:"🇬🇧", GB:"🇬🇧", NL:"🇳🇱", CA:"🇨🇦"};
@@ -117,15 +125,23 @@ let modell = "vfl", kat = "", anzahl = 60;
 $("stand").textContent = `Stand: ${D.zeit} · ${T.length.toLocaleString("de-DE")} passende Teile aus ${D.shops.filter(s => s.ok).length} Shops`;
 for (const s of [...new Set(T.map(t => t.s))].sort()) $("shop").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`);
 for (const m of [...new Set(T.map(t => t.m).filter(Boolean))].sort((a, b) => a.localeCompare(b))) $("marke").insertAdjacentHTML("beforeend", `<option>${esc(m)}</option>`);
-$("shopliste").innerHTML = D.shops.map(s => `<li>${FLAGGE[s.la] || ""} ${esc(s.s)}: ${s.ok ? `${s.n} passende Teile (von ${s.ges.toLocaleString("de-DE")})` : "⚠️ diesmal nicht erreichbar"}</li>`).join("");
+// Aktionen & Rabattcodes der Shops (von der Startseite gelesen)
+const akShops = Object.keys(AKT).sort((a, b) => (AKT[b].some(x => x.code) - AKT[a].some(x => x.code)) || a.localeCompare(b));
+$("aktionen").innerHTML = akShops.length ? `<summary>🏷️ Aktionen & Rabattcodes in ${akShops.length} Shops <span class="unter">(antippen)</span></summary><ul>` +
+  akShops.map(s => `<li><b>${esc(s)}:</b> ${AKT[s].map(a => (a.code ? `<code>${esc(a.code)}</code> ` : "") + esc(a.text)).join(" · ")}</li>`).join("") +
+  `</ul><p class="unter">Von der Startseite des Shops gelesen – Bedingungen im Shop prüfen. Tipp: Browser-Erweiterungen wie Coupert oder Honey finden an der Kasse oft noch mehr Codes.</p>` : "";
+$("aktionen").hidden = !akShops.length;
+$("shopliste").innerHTML = D.shops.map(s => `<li>${FLAGGE[s.la] || ""} ${esc(s.s)}: ${s.ok ? `${s.n} passende Teile` : "⚠️ diesmal nicht erreichbar"}</li>`).join("");
 
 function basis() {
   const q = $("suche").value.toLowerCase().split(/\s+/).filter(Boolean);
   return T.filter(t => t[modell]
     && (!$("carbon").checked || t.ca)
+    && (!$("zustand").value || ($("zustand").value === "geb") === !!t.geb)
     && (!$("genau").checked || t.pa === "s4")
     && (!$("lieferbar").checked || t.v)
-    && (!$("avant").checked || t.ka !== "limo")
+    && (!$("karosse").checked || t.ka !== (modell === "vfl" ? "limo" : "avant"))
+    && (!$("nurAktion").checked || t.ak || t.alt)
     && (!$("shop").value || t.s === $("shop").value)
     && (!$("marke").value || t.m === $("marke").value)
     && q.every(w => (t.t + " " + t.m + " " + t.k + " " + t.typ + " " + t.s).toLowerCase().includes(w)));
@@ -162,11 +178,17 @@ function karte(t) {
   const pills = [];
   pills.push(t.geb ? `<span class="pill p-geb">♻️ Gebraucht/B-Ware</span>` : `<span class="pill p-neu">🆕 Neu</span>`);
   if (t.ca) pills.push(`<span class="pill p-carbon">◼ Carbon</span>`);
-  pills.push(t.pa === "s4" ? `<span class="pill p-ok" title="${esc(t.pg)}">✔ S4 B8 genannt</span>` : `<span class="pill p-motor" title="${esc(t.pg)}">⚙️ 3.0-TFSI-Motor</span>`);
+  pills.push(t.pa === "s4" ? `<span class="pill p-ok" title="${esc(t.pg)}">✔ S4 B8 genannt</span>` :
+             t.pa === "rad" ? `<span class="pill p-motor" title="${esc(t.pg)}">🛞 5x112 – Größe/ET prüfen</span>` :
+             `<span class="pill p-motor" title="${esc(t.pg)}">⚙️ 3.0-TFSI-Motor</span>`);
+  if (t.auktion) pills.push(`<span class="pill p-warn">🔨 Auktion</span>`);
+  if (t.vb) pills.push(`<span class="pill">VB</span>`);
+  if (t.o) pills.push(`<span class="pill">📍 ${esc(t.o)}</span>`);
   if (t.vfl && !t.fl) pills.push(`<span class="pill">nur Vorfacelift</span>`);
   if (t.fl && !t.vfl) pills.push(`<span class="pill">nur Facelift</span>`);
-  if (t.ka === "avant") pills.push(`<span class="pill p-ok">Avant</span>`);
-  if (t.ka === "limo") pills.push(`<span class="pill p-warn">⚠️ nur Limousine</span>`);
+  const meins = modell === "vfl" ? "avant" : "limo";
+  if (t.ka) pills.push(t.ka === meins ? `<span class="pill p-ok">${t.ka === "avant" ? "Avant" : "Limousine"}</span>` : `<span class="pill p-warn">⚠️ nur ${t.ka === "avant" ? "Avant" : "Limousine"}</span>`);
+  if (t.ak && AKT[t.s]) { const c = AKT[t.s].find(a => a.code); pills.push(`<span class="pill p-sale" title="${esc(AKT[t.s].map(a => a.text).join(" · "))}">🏷️ ${c ? "Code " + esc(c.code) : "Aktion im Shop"}</span>`); }
   if (t.abe) pills.push(`<span class="pill p-ok" title="Im Text wird ABE/ECE/TÜV/Gutachten erwähnt – bitte im Shop prüfen">📄 ABE/ECE erwähnt</span>`);
   if (t.renn) pills.push(`<span class="pill p-warn" title="Hersteller: nur für Rennstrecke/Off-Road">🏁 laut Hersteller nur Rennstrecke</span>`);
   if (!t.v) pills.push(`<span class="pill p-aus">ausverkauft</span>`);
@@ -188,10 +210,12 @@ function karte(t) {
 
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("an", x === b));
-  modell = b.dataset.m; anzahl = 60; zeigen();
+  modell = b.dataset.m; anzahl = 60;
+  $("karosseText").textContent = modell === "vfl" ? "Nur-Limousine-Teile ausblenden" : "Nur-Avant-Teile ausblenden";
+  zeigen();
 });
 $("kats").onclick = e => { const c = e.target.closest(".chip"); if (c) { kat = c.dataset.k; anzahl = 60; zeigen(); } };
-for (const id of ["suche", "sort", "shop", "marke", "carbon", "genau", "lieferbar", "avant"]) $(id).addEventListener("input", () => { anzahl = 60; zeigen(); });
+for (const id of ["zustand", "suche", "sort", "shop", "marke", "carbon", "genau", "lieferbar", "karosse", "nurAktion"]) $(id).addEventListener("input", () => { anzahl = 60; zeigen(); });
 $("mehrLaden").onclick = () => { anzahl += 60; zeigen(); };
 zeigen();
 </script>
