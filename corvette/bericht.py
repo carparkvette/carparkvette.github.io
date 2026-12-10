@@ -9,7 +9,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, vin, waehrung
+from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, uebersetzen, vin, waehrung
 from . import einstellungen as E
 from .einstellungen import BERICHT_DATEI, FOTO_ORDNER, HEIMAT_NAME, PROJEKT_ORDNER
 from .entfernung import luftlinie_km
@@ -462,6 +462,7 @@ def erzeugen(db) -> str:
     foto_ok = fotocheck.pruefen(db, zeilen)
     vins, rueckrufe = vin.alle(db)
     texte = inserat_text.alle(db)
+    uebers = uebersetzen.alle(db)
     km_extra = inserat_text.km_alle(db)
     autos = []
     for z in zeilen:
@@ -513,6 +514,14 @@ def erzeugen(db) -> str:
             "pr": z["profil"] or "c5",
         })
         a = autos[-1]
+        ue = uebers.get(z["schluessel"])
+        if z["online"] and ue and ue[0] not in ("de", "?") and uebersetzen.passend(ue, text, liste):
+            # deutsche Übersetzung (Original bleibt per Klick sichtbar)
+            if ue[1]:
+                a["bu"] = ue[1][:3000]
+            if ue[2]:
+                a["alu"] = ue[2][:80]
+            a["bsp"] = uebersetzen.NAMEN.get(ue[0], ue[0])
         if a["pr"] == "s197" and "GT500" in (a["va"] or ""):
             a["au"] = [x for x in a["au"] if x != "Kompressor/Turbo"]   # beim GT500 ab Werk – kein Umbau
         if a["pr"] == "c7z06":
@@ -1373,6 +1382,10 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel .hinweise .selten { background: #2e1065 !important; color: #c4b5fd !important; }
   html.dunkel .ausst span { background: #172554; color: #93c5fd; }
   @media (max-width: 700px) { .zuletzt { margin: 8px 10px 0; } .inhalt { padding: 12px 14px 14px; } }
+
+.ue-hin { display:block; font-size:.85em; font-weight:600; color:#2563eb; margin-bottom:.35em; }
+details.orig { margin-top:.4em; }
+details.orig > summary { cursor:pointer; color:#2563eb; font-size:.9em; }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -2049,7 +2062,7 @@ function zeigen() {
       : status === "gesehen" ? !!GESEHEN[a.k]
       : (status === "online") === a.on)) &&
     zust.has(a.z) &&
-    suche.every(w => [a.t, a.o, a.v, a.vin, a.f, a.g, a.va, a.la, a.b, a.q].join(" ").toLowerCase().includes(w)));
+    suche.every(w => [a.t, a.o, a.v, a.vin, a.f, a.g, a.va, a.la, a.b, a.bu, a.q].join(" ").toLowerCase().includes(w)));
 
   const ohne = (x, ersatz) => x == null ? ersatz : x;
   const sort = {
@@ -2139,6 +2152,14 @@ function reiter(g, aktiv) {
       `${FLAGGE[a.la] || "🌐"} ${a.e != null ? zahl(a.e) + " €" : "Preis ?"}` +
       `<small>${esc(a.q)}${a.d != null ? " · " + zahl(a.d) + " km" : ""}${tags ? "<br>" + tags : ""}</small></button>`;
   }).join("") + `</div>`;
+}
+
+// Inseratstext: übersetzt ins Deutsche (Original per Klick), sonst wie im Inserat
+function textBlock(a) {
+  if (!a.b && !a.bu) return "";
+  if (!a.bu) return `<p class="k-text">${esc(a.b)}</p>`;
+  return `<p class="k-text"><span class="ue-hin">🌐 Automatisch übersetzt · Original: ${esc(a.bsp || "Fremdsprache")}</span>${esc(a.bu)}</p>` +
+    `<details class="orig"><summary>Originaltext zeigen</summary><p class="k-text">${esc(a.b)}</p></details>`;
 }
 
 function karte(a, inGruppe) {
@@ -2240,7 +2261,7 @@ function karte(a, inGruppe) {
         ${checkliste(a)}
         ${echtDetails(a)}
         ${preisKurve(a)}
-        ${a.b ? `<p class="k-text">${esc(a.b)}</p>` : ""}
+        ${textBlock(a)}
       </details>
       ${merkText}
       <div class="zeiten" title="zuletzt gesehen ${zeitText(a.zg)}">
@@ -2346,7 +2367,7 @@ function merkmalBlock(a) {
     h += `<div class="mk-titel">${titel}</div><ul class="mk-liste ${klasse}">` +
       mk[k].map(([n, b]) => `<li><b>${esc(n)}</b>${b ? `<q>${esc(b)}</q>` : ""}</li>`).join("") + `</ul>`;
   }
-  if (a.al && a.al.length) h += `<details class="mk-seite"><summary>Ausstattungsliste der Seite (${a.al.length})</summary>${a.al.map(esc).join(" · ")}</details>`;
+  if (a.al && a.al.length) h += `<details class="mk-seite"><summary>Ausstattungsliste der Seite (${a.al.length})${a.alu ? " · 🌐 übersetzt" : ""}</summary>${(a.alu || a.al).map(esc).join(" · ")}${a.alu ? `<details class="orig"><summary>Original</summary>${a.al.map(esc).join(" · ")}</details>` : ""}</details>`;
   const alles = JSON.stringify(mk);
   const check = (PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
   let hinweis;

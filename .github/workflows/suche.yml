@@ -47,6 +47,21 @@ jobs:
         with:
           python-version: "3.13"
 
+      # Übersetzer (Argos Translate, läuft offline auf dem Cloud-Rechner) + gemerkte Sprachmodelle
+      - name: Übersetzer installieren
+        continue-on-error: true
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet argostranslate langdetect
+      - name: Sprachmodelle holen
+        id: modelle
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.local/share/argos-translate
+          key: argos-modelle
+          restore-keys: argos-modelle-
+
       - name: Datenbank holen
         run: |
           mkdir -p daten
@@ -64,6 +79,20 @@ jobs:
           else
             python main.py --schnell --nicht-oeffnen
           fi
+
+      - name: Sprachmodelle merken (nur wenn neue dazukamen)
+        id: modellstand
+        if: always()
+        continue-on-error: true
+        run: |
+          d=~/.local/share/argos-translate/packages
+          if [ -d "$d" ]; then echo "key=argos-modelle-$(ls "$d" | sort | sha1sum | cut -c1-12)" >> "$GITHUB_OUTPUT"; fi
+      - if: always() && steps.modellstand.outputs.key != '' && steps.modellstand.outputs.key != steps.modelle.outputs.cache-matched-key
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.local/share/argos-translate
+          key: ${{ steps.modellstand.outputs.key }}
 
       - name: Datenbank sichern
         if: always()

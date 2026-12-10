@@ -16,7 +16,7 @@ import threading
 import time
 import webbrowser
 
-from corvette import bericht, datenbank, entfernung, melden, profile, vin, inserat_text
+from corvette import bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen
 from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
 from corvette.seiten import SCHNELL, SEITEN
 from corvette.seiten.werkzeug import SeitenFehler, Teilergebnis, Uebersprungen, abrufen
@@ -164,6 +164,8 @@ def main():
         vin.ergaenzen(db)
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
         inserat_text.ergaenzen(db, 240 if "--schnell" in argumente else 2700)
+        # fremdsprachige Texte ins Deutsche übersetzen (nur wenn der Übersetzer installiert ist)
+        uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 300 if "--schnell" in argumente else 2400)
         melden.melden(db, neue, billiger, weg)
 
     datei = bericht.erzeugen(db)
