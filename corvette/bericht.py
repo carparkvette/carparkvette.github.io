@@ -890,6 +890,8 @@ VORLAGE = r"""<!DOCTYPE html>
   .empf-schalter { display: flex; gap: 8px; align-items: center; font-size: .9rem; margin: 8px 0 2px; cursor: pointer; }
   .empf-schalter input { width: 18px; height: 18px; }
   .empf-ausst th { text-align: left; font-size: .75rem; color: var(--leise); padding-right: 10px; }
+  .klima { display: inline-block; font-size: .78rem; background: #f3f4f6; border-radius: 6px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
+  html.dunkel .klima { background: #262b36; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1867,7 +1869,7 @@ function karte(a, inGruppe) {
       <div class="titel">${esc(a.t)}</div>
       <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
       <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}
-      <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}${a.v ? " · " + esc(a.v) : ""}</div>
+      <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}${a.v ? " · " + esc(a.v) : ""}${(() => { const h = herkunft(a); return h.kurz ? ` <span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
       <details><summary>Details</summary>
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
@@ -2158,6 +2160,7 @@ function vglZeigen() {
     ["Leistung", a => `<td>${a.ps ? a.ps + " PS" : "?"}</td>`],
     ["Standort", a => `<td>${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? "<br><small>" + esc(a.o) + "</small>" : ""}</td>`],
     ["Entfernung", a => zelle(a, a.d != null ? `${zahl(a.d)} km` : "–", "d", bd)],
+    ["Klima / Hafen", a => { const h = herkunft(a); return `<td>${h.g.length ? h.g.map(x => `<small class="${x[0] > 0 ? "gruen" : "rot"}">${esc(x[1].split(" – ")[0])}</small>`).join("<br>") : "–"}</td>`; }],
     ["Sicher richtiges Modell?", a => `<td>${a.c5 === "sicher" ? "✔ sicher" : "❔ wahrscheinlich"}</td>`],
     ["🏆 Bewertung", a => zelle(a, `<b>${a._ep}</b>/100`, "_ep", bep)],
     ...(alleAusst.length ? [["<span class='vgl-abschnitt'>✅ Ausstattung</span>", () => `<td></td>`.repeat(1)]] : []),
@@ -2247,6 +2250,58 @@ const median = w => {
   const s = [...w].sort((x, y) => x - y), m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
+
+// ---- Herkunft: Winter/Salz (Rostgefahr) und Nähe zum Verschiffungshafen ----
+const US_NAMEN = {"alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO",
+  "connecticut": "CT", "delaware": "DE", "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
+  "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD",
+  "massachusetts": "MA", "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO", "montana": "MT",
+  "nebraska": "NE", "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+  "north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
+  "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
+  "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY"};
+const US_SALZ_STARK = new Set("ME NH VT MA RI CT NY NJ PA OH MI IN IL WI MN IA WV ND SD NE".split(" "));
+const US_SALZ_MITTEL = new Set("MD DE DC KY MO KS CO UT ID MT WY VA AK".split(" "));
+const US_SONNE = new Set("FL GA AL MS LA TX AZ NM NV CA SC HI".split(" "));
+const US_HAFEN = new Set("NJ NY MD GA FL SC TX VA DE".split(" "));        // Ostküste/Golf: Autofrachter nach Europa (Newark, Baltimore, Savannah, Jacksonville, Houston …)
+const US_WEIT = new Set("AZ NV UT CO NM ID MT WY ND SD NE KS OK MN IA MO AR".split(" "));
+const US_WEST = new Set("CA WA OR".split(" "));
+const SCHNEE_LAENDER = new Set(["Schweden", "Norwegen", "Finnland", "Estland", "Lettland", "Litauen"]);
+const SONNE_LAENDER = new Set(["Spanien", "Portugal", "Italien", "Griechenland", "Malta", "Zypern", "Australien"]);
+const JP_SCHNEE = /hokkaido|aomori|akita|iwate|yamagata|niigata|toyama|ishikawa|fukui|nagano/i;
+
+function usStaat(o) {
+  const teile = (o || "").split(/[,(]/).map(x => x.replace(/[)\s]+$/, "").trim()).filter(Boolean);
+  const letzt = (teile[teile.length - 1] || "");
+  if (/^[A-Z]{2}$/.test(letzt)) return letzt;
+  return US_NAMEN[letzt.toLowerCase()] || "";
+}
+// Liefert Plus-/Minuspunkte und eine kurze Beschreibung für Karte und Vergleich
+function herkunft(a) {
+  const g = [];
+  let kurz = "";
+  if (a.la === "USA") {
+    const s = usStaat(a.o);
+    if (!s) return {g, kurz};
+    if (US_SALZ_STARK.has(s)) { g.push([-4, `❄️ Aus ${s} – viel Schnee und Streusalz: Unterboden, Rahmen und Bremsleitungen auf Rost prüfen (Corvettes sind dort aber oft nur Sommerautos)`]); kurz = "❄️ Salz-Region"; }
+    else if (US_SALZ_MITTEL.has(s)) { g.push([-2, `🌨 Aus ${s} – gelegentlich Schnee und Salz: Unterboden prüfen`]); kurz = "🌨 etwas Winter"; }
+    else if (US_SONNE.has(s)) { g.push([4, `☀️ Aus ${s} – kaum Schnee, kein Streusalz: geringe Rostgefahr`]); kurz = "☀️ Sonnenstaat"; }
+    if (US_HAFEN.has(s)) { g.push([3, `⚓ ${s} liegt an der Ostküste/am Golf – kurzer Weg zum Verschiffungshafen, günstiger und schneller Transport nach Europa`]); kurz += (kurz ? " · " : "") + "⚓ hafennah"; }
+    else if (US_WEST.has(s)) { g.push([-1, `🚢 Westküste (${s}) – längerer Seeweg nach Europa (ca. 300–600 € mehr)`]); kurz += (kurz ? " · " : "") + "🚢 Westküste"; }
+    else if (US_WEIT.has(s)) { g.push([-2, `🚛 ${s} liegt weit von den Häfen – Landtransport zur Küste ca. 800–1.500 $ extra`]); kurz += (kurz ? " · " : "") + "🚛 weit vom Hafen"; }
+  } else if (a.la === "Kanada") {
+    const p = ((a.o || "").split(",").pop() || "").trim().toUpperCase();
+    if (p === "BC") { g.push([1, "🌧 British Columbia (Küste) – milde Winter, wenig Salz"]); kurz = "🌧 mildes Klima"; }
+    else { g.push([-4, `❄️ Aus Kanada${p ? " (" + p + ")" : ""} – lange Winter mit viel Streusalz: Rostprüfung wichtig`]); kurz = "❄️ Salz-Region"; }
+  } else if (a.la === "Japan" && JP_SCHNEE.test(a.o || "")) {
+    g.push([-2, "❄️ Aus einer Schneeregion Japans – Unterboden prüfen"]); kurz = "❄️ Schneeregion";
+  } else if (SCHNEE_LAENDER.has(a.la)) {
+    g.push([-1, `🌨 ${a.la}: Winter mit Salz – meist aber Sommerauto, Unterboden kurz prüfen`]); kurz = "🌨 Winterland";
+  } else if (SONNE_LAENDER.has(a.la)) {
+    g.push([2, `☀️ ${a.la}: mildes Klima, kaum Salz – geringe Rostgefahr`]); kurz = "☀️ mildes Klima";
+  }
+  return {g, kurz};
+}
 
 // Hinweis auf der Karte: dieses Auto war schon einmal inseriert
 function wiederHinweis(a) {
@@ -2415,6 +2470,7 @@ function empfehlung(a) {
   if (tage > 60) grund(3, `⏳ Seit ${vorText(seit).replace("vor ", "")} online – Spielraum zum Verhandeln`);
   if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es eine ${KURZ} ist – im Inserat prüfen`);
   if (a.vc && a.vc.warnung) grund(-8, `⚠️ VIN-Prüfung: ${esc(a.vc.warnung)}`);
+  herkunft(a).g.forEach(([pk, text]) => grund(pk, text));
   if (a.d != null && a.d < 300) grund(4, `📍 Nur ca. ${zahl(a.d)} km von dir – leicht anzuschauen`);
 
   g.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]));
@@ -2504,7 +2560,8 @@ function empfZeichnen() {
   box.innerHTML = `<div class="empf-kopf"><h2>🏆 Meine Empfehlungen</h2>
     <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (${EMPF_MIT_FILTER ? "nur die, die zu deinen Filtern passen" : "alle, die gerade online sind"} – ohne Auktionen und Totalschäden).
     Jedes Auto startet bei 50 Punkten und bekommt Plus- oder Minuspunkte für: <b>Preis im Vergleich zum Markt</b> (zählt am meisten),
-    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>, Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
+    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>,
+    <b>Herkunft</b> (Schnee-/Salzregion = Rostgefahr, Sonnenstaat und Nähe zum Hafen = Plus), Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
     Preissenkungen und wie lange es schon online ist. Unter jedem Auto steht genau, <b>warum</b>.</p>
     <p class="klein">Das ist eine Rechenhilfe, keine Garantie – Zustand, Papiere und Historie immer selbst prüfen bzw. prüfen lassen.</p>
     <label class="empf-schalter"><input type="checkbox" id="empf-filter"${EMPF_MIT_FILTER ? " checked" : ""}> Nur Autos, die zu meinen Filtern oben passen</label>
