@@ -1066,6 +1066,15 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel .vh-zahlen span { background: #0f172a; }
   html.dunkel .vh-zahlen b { color: #86efac; }
   html.dunkel .selten { color: #c4b5fd; }
+  .checkliste { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: .88rem; }
+  .checkliste > summary { cursor: pointer; font-weight: 700; }
+  .chk { display: flex !important; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; font-weight: 400; }
+  .chk input { width: auto !important; margin-top: 3px; flex: none; }
+  .chk input:checked + span { text-decoration: line-through; opacity: .6; }
+  .wunsch-form { margin: 10px 0; }
+  .wunsch-ausst { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .orange { color: #c2410c; font-size: .82rem; font-weight: 600; }
+  html.dunkel .checkliste { background: #292524; border-color: #78350f; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1279,6 +1288,7 @@ try {
   <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
   <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
   <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+  <button type="button" data-ansicht="wunsch">🎯 Wunschauto <span id="wunsch-zahl"></span></button>
   <button type="button" data-ansicht="woche">📅 Woche</button>
   <button type="button" data-ansicht="markt">📈 Markt</button>
   <button type="button" data-ansicht="karte">🗺 Karte</button>
@@ -2091,6 +2101,7 @@ function karte(a, inGruppe) {
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${rueckText}
         ${verhandlung(a)}
+        ${checkliste(a)}
         ${echtDetails(a)}
         ${preisKurve(a)}
         ${a.b ? `<p>${esc(a.b)}</p>` : ""}
@@ -2812,6 +2823,7 @@ function empfZeichnen() {
   if (!box) return;
   if (ANSICHT === "markt") { box.innerHTML = marktAnsicht(); return; }
   if (ANSICHT === "woche") { box.innerHTML = wochenAnsicht(); return; }
+  if (ANSICHT === "wunsch") { box.innerHTML = wunschAnsicht(); wunschErgebnis(); return; }
   if (ANSICHT === "karte") { kartenAnsicht(box); return; }
   if (ANSICHT === "weg") {
     const gruppen = new Map();
@@ -3293,6 +3305,193 @@ function wochenAnsicht() {
     <div class="empf-kopf"><h3>📉 Größte Preissenkungen</h3>${senkTop.length ? senkTop.map(([a, d]) => zeile(a, `<span class="gruen">−${zahl(d)} ${esc(a.w)} seit dem ersten Preis</span>`)).join("") : `<p class="klein">Keine Preissenkungen diese Woche.</p>`}</div>
     <div class="empf-kopf"><h3>🏁 Verschwunden</h3>${weg.length ? weg.slice(0, 8).map(a => zeile(a, `<span class="klein">weg seit ${datum(a.off)} · ${tageOnline(a)} Tage online${a.ab != null ? ` · ${a.ab > 0 ? "+" : ""}${a.ab} % zum Markt` : ""}</span>`)).join("") + (weg.length > 8 ? `<p class="klein">… und ${weg.length - 8} weitere (siehe 📈 Markt)</p>` : "") : `<p class="klein">Diese Woche ist nichts verschwunden.</p>`}</div>`;
 }
+
+// ================= Besichtigungs-Checkliste (typische Schwachstellen) =================
+const CHECK_ALLG = [
+  ["Papiere", "Fahrgestellnummer (VIN) an Auto, Papieren und Inserat vergleichen"],
+  ["Papiere", "Service-Nachweise / Rechnungen ansehen; bei US-Autos Carfax/AutoCheck und „Clean Title“"],
+  ["Papiere", "Zwei Schlüssel vorhanden?"],
+  ["Rost", "Rahmen (Längsträger) und Bodenbleche auf Rost prüfen – besonders bei Autos aus Schnee-/Salzgegenden"],
+  ["Reifen", "Alter der Reifen (DOT-Nummer, älter als 6 Jahre = tauschen); Runflats sind teuer"],
+  ["Elektrik", "Alle Warnleuchten gehen nach dem Start aus? Fenster, Spiegel, Sitze, Klima testen"],
+  ["Probefahrt", "Kalt starten lassen; Geräusche beim Gasgeben/Bremsen; geradeaus fahren lassen"],
+];
+const CHECK_MODELL = {
+  c5: [
+    ["Lenkung", "Lenkradschloss (Column Lock): Startet er immer? Meldung „Service Column Lock“ = bekannter Fehler – wurde er behoben/überbrückt?"],
+    ["Anzeigen", "Kombiinstrument: Fallen Zeiger oder Anzeige aus? (Schrittmotoren/Instrument oft defekt)"],
+    ["Tank", "Tankanzeige stimmt? Tankgeber fallen bei der C5 oft aus"],
+    ["Licht", "Klappscheinwerfer gehen beide sauber auf und zu (Motor-Zahnräder verschleißen)"],
+    ["Dach", "Targa-Dach / Verdeck dicht? Wasserflecken im Fußraum oder Kofferraum"],
+    ["Antrieb", "Brummen beim Rollen kann vom Kardanrohr (Torque Tube) kommen – Lager prüfen"],
+    ["Motor", "Ölverbrauch fragen; blauer Rauch beim Start? Ölstand ansehen"],
+    ["Getriebe", "Schalter: Kupplung trennt sauber, Gänge rasten ohne Kratzen (Kupplungshydraulik/Nehmerzylinder)", "Schalt"],
+    ["Getriebe", "Automatik: schaltet weich, kein Rutschen beim Beschleunigen (4L60E)", "Autom"],
+    ["Innenraum", "Fahrersitz-Wange abgenutzt? Leder/Polster sind ein guter Hinweis auf echte km"],
+  ],
+  c6: [
+    ["Motor", "Schwingungsdämpfer (Harmonic Balancer) eiert? Bei laufendem Motor von vorne die Riemenscheibe ansehen"],
+    ["Motor", "Z06 (LS7): Ventilführungen verschleißen – Nachweis über Prüfung/Tausch der Zylinderköpfe fragen!", "Z06"],
+    ["Lenkung", "Lenkradschloss (2005–2007): startet er zuverlässig? Rückruf erledigt?"],
+    ["Elektrik", "Elektrische Türöffner funktionieren; schwache Batterie macht Ärger – notfalls Not-Entriegelung zeigen lassen"],
+    ["Innenraum", "Armaturenbrett-Leder wellt/schrumpft? Sitzwangen abgenutzt?"],
+    ["Getriebe", "Automatik (6L80): Ruckeln oder Vibrieren bei 50–80 km/h (Wandler-Shudder)", "Autom"],
+    ["Getriebe", "Schalter: Kupplung und Ausrücklager – Geräusche beim Treten? Gänge rasten sauber?", "Schalt"],
+    ["Dach", "Targa-Dach knarzt/undicht?"],
+    ["Antrieb", "Brummen beim Rollen kann vom Kardanrohr (Torque Tube) kommen"],
+    ["Auspuff", "Klappenauspuff (NPP): öffnen die Klappen? (Unterdruckschläuche)", "Klappen"],
+  ],
+  c7z06: [
+    ["Felgen", "Felgen auf Risse prüfen (innen!) – bei der C7 Z06 bekanntes Problem"],
+    ["Motor", "Überhitzung auf der Rennstrecke (vor allem 2015–2016): Rennstrecken-Einsatz fragen, Kühlung nachgerüstet?"],
+    ["Getriebe", "Automatik (8L90): Ruckeln/Vibrieren beim Schalten? Wurde das Getriebeöl nach GM-Vorgabe getauscht?", "Autom"],
+    ["Getriebe", "Schalter: Kupplung bei Rennstrecken-Autos verschlissen?", "Schalt"],
+    ["Fahrwerk", "Magnetic-Ride-Dämpfer dicht, keine Fahrwerks-Fehlermeldung"],
+    ["Bremsen", "Carbon-Keramik-Bremsen: Zustand der Scheiben – sehr teuer im Tausch", "Carbon-Keramik"],
+    ["Karosserie", "Frontsplitter/Unterboden aufgesetzt? Carbon-Teile beschädigt?"],
+    ["Elektrik", "Infotainment (MyLink), Kameras und Head-up testen; Batterie hält?"],
+    ["Dach", "Targa-Dach knarzt?"],
+  ],
+};
+function checkPunkte(a) {
+  const modell = (CHECK_MODELL[PROF] || []).filter(x => !x[2] || (x[2] === "Schalt" && /schalt/i.test(a.ge || "")) ||
+    (x[2] === "Autom" && /autom/i.test(a.ge || "")) || (x[2] === "Z06" && /z06/i.test((a.va || "") + " " + a.t)) ||
+    a.au.some(y => y.includes(x[2])));
+  return [...modell, ...CHECK_ALLG];
+}
+function checkliste(a) {
+  if (!a.on) return "";
+  let h = {};
+  try { h = JSON.parse(localStorage.getItem("check-" + a.k) || "{}"); } catch (e) {}
+  const punkte = checkPunkte(a), fertig = punkte.filter((_, i) => h[i]).length;
+  return `<details class="checkliste"><summary>🔧 Besichtigungs-Checkliste ${KURZ} <span class="klein">(${fertig}/${punkte.length} abgehakt)</span></summary>
+    <p class="klein">Typische Schwachstellen dieses Modells – zum Abhaken bei der Besichtigung. Wird in diesem Browser gespeichert.</p>
+    ${punkte.map((x, i) => `<label class="chk"><input type="checkbox" data-chk="${esc(a.k)}" data-i="${i}"${h[i] ? " checked" : ""}><span><b>${esc(x[0])}:</b> ${esc(x[1])}</span></label>`).join("")}
+  </details>`;
+}
+document.addEventListener("change", e => {
+  const c = e.target.closest && e.target.closest("[data-chk]");
+  if (!c) return;
+  const k = c.dataset.chk;
+  let h = {};
+  try { h = JSON.parse(localStorage.getItem("check-" + k) || "{}"); } catch (x) {}
+  if (c.checked) h[c.dataset.i] = 1; else delete h[c.dataset.i];
+  try { localStorage.setItem("check-" + k, JSON.stringify(h)); } catch (x) {}
+  const s = c.closest("details") && c.closest("details").querySelector("summary .klein");
+  if (s) s.textContent = `(${Object.keys(h).length}/${c.closest("details").querySelectorAll("[data-chk]").length} abgehakt)`;
+});
+
+// ================= Wunschauto: Was gibt es, was kostet es, wie lange warten? =================
+var WUNSCH = {};
+try { WUNSCH = JSON.parse(localStorage.getItem("wunsch-" + PROF) || "{}"); } catch (e) {}
+function wunschPreis(a) { return a.imp ? a.imp.gesamt : a.e; }
+function wunschKriterien() {
+  const w = WUNSCH, k = [];
+  if (w.ge) k.push(["Getriebe", a => w.ge === "s" ? /schalt/i.test(a.ge || "") : /autom/i.test(a.ge || "")]);
+  if (w.va) k.push([w.va, a => (a.va || "") === w.va]);
+  if (w.pmax) k.push([`bis ${zahl(+w.pmax)} €`, a => wunschPreis(a) != null && wunschPreis(a) <= +w.pmax]);
+  if (w.kmmax) k.push([`bis ${zahl(+w.kmmax)} km`, a => a.km != null && a.km <= +w.kmmax]);
+  if (w.jvon) k.push([`ab ${w.jvon}`, a => a.j && a.j >= +w.jvon]);
+  if (w.jbis) k.push([`bis ${w.jbis}`, a => a.j && a.j <= +w.jbis]);
+  if (w.fa) k.push([w.fa, a => a.fa === w.fa]);
+  if (w.eu) k.push(["in Europa", a => !["USA", "Kanada"].includes(a.la)]);
+  if (w.ohneSchaden) k.push(["ohne Schaden", a => !/schaden|salvage|defekt|total/i.test(a.z || "")]);
+  (w.au || []).forEach(x => k.push([x, a => a.au.includes(x)]));
+  return k;
+}
+function wunschAnsicht() {
+  const w = WUNSCH;
+  const werte = f => [...new Set(AUTOS.map(f).filter(Boolean))].sort();
+  const jahre = werte(a => a.j);
+  const ausst = Object.entries(BEGEHRT).filter(([x, p]) => p > 0 && AUTOS.some(a => a.au.includes(x))).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  const opt = (liste, wert, leer) => `<option value="">${leer}</option>` + liste.map(x => `<option${String(x) === String(wert || "") ? " selected" : ""}>${esc(x)}</option>`).join("");
+  return `<div class="empf-kopf"><h2>🎯 Wunschauto</h2>
+    <p>Stell dein Traumauto zusammen. Du siehst sofort, wie viele es gerade gibt, was sie kosten, welche <b>fast</b> passen
+      und wie lange man auf ein neues warten muss. Dein Wunsch bleibt gespeichert – neue passende Autos werden oben im Reiter gezählt.</p>
+    <div class="fgrid wunsch-form">
+      <label>Getriebe<select data-w="ge"><option value="">egal</option><option value="s"${w.ge === "s" ? " selected" : ""}>Schaltgetriebe</option><option value="a"${w.ge === "a" ? " selected" : ""}>Automatik</option></select></label>
+      <label>Karosserie / Variante<select data-w="va">${opt(werte(a => a.va), w.va, "egal")}</select></label>
+      <label>Preis fertig in DE bis (€)<input class="zahl" type="number" step="1000" data-w="pmax" value="${esc(w.pmax || "")}" placeholder="egal"></label>
+      <label>km bis<input class="zahl" type="number" step="10000" data-w="kmmax" value="${esc(w.kmmax || "")}" placeholder="egal"></label>
+      <label>Baujahr ab<select data-w="jvon">${opt(jahre, w.jvon, "egal")}</select></label>
+      <label>Baujahr bis<select data-w="jbis">${opt(jahre, w.jbis, "egal")}</select></label>
+      <label>Farbe<select data-w="fa">${opt(werte(a => a.fa), w.fa, "egal")}</select></label>
+      <label class="chk"><input type="checkbox" data-w="eu"${w.eu ? " checked" : ""}><span>nur in Europa</span></label>
+      <label class="chk"><input type="checkbox" data-w="ohneSchaden"${w.ohneSchaden !== false ? " checked" : ""}><span>ohne Schaden</span></label>
+    </div>
+    <div class="wunsch-ausst"><span class="klein">Muss haben:</span>${ausst.map(x => `<button type="button" class="chip${(w.au || []).includes(x) ? " an" : ""}" data-w-au="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+  </div><div id="w-erg"></div>`;
+}
+function wunschTreffer() {
+  if (WUNSCH.ohneSchaden === undefined) WUNSCH.ohneSchaden = true;
+  const k = wunschKriterien();
+  const einmal = l => { const m = new Map(); l.forEach(a => { if (!m.has(a.gr)) m.set(a.gr, a); }); return [...m.values()]; };
+  const basis = AUTOS.filter(a => !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || !a.on || hatFotos(a)));
+  const pass = [], fast = [];
+  basis.forEach(a => {
+    const fehlt = k.filter(x => !x[1](a)).map(x => x[0]);
+    if (!fehlt.length) pass.push(a); else if (fehlt.length === 1 && a.on && k.length >= 2) fast.push([a, fehlt[0]]);
+  });
+  return {k, alle: einmal(pass), on: einmal(pass.filter(a => a.on)), fast};
+}
+function wunschZahl() {
+  const z = $("wunsch-zahl");
+  if (!z) return;
+  if (!Object.keys(WUNSCH).some(x => WUNSCH[x] && (!Array.isArray(WUNSCH[x]) || WUNSCH[x].length) && x !== "ohneSchaden")) { z.textContent = ""; return; }
+  const t = wunschTreffer();
+  const neu = t.on.filter(a => istNeuSeitBesuch(a)).length;
+  z.textContent = neu ? `(${neu} neu)` : `(${t.on.length})`;
+}
+function wunschErgebnis() {
+  const box = document.getElementById("w-erg");
+  if (!box) return;
+  const t = wunschTreffer();
+  const preise = t.on.map(wunschPreis).filter(x => x != null).sort((x, y) => x - y);
+  // Wartezeit: wie oft tauchten passende Autos neu auf?
+  const start = Math.min(...AUTOS.map(a => +new Date(a.gef)).filter(x => x));
+  const tageDaten = (Date.now() - start) / 864e5;
+  const erstFund = AUTOS.filter(a => a.gef).map(a => +new Date(a.gef)).sort((x, y) => x - y);
+  const startTag = erstFund.length ? erstFund[0] + 864e5 : Date.now();      // Fund am ersten Tag = alter Bestand
+  const neuSeit = t.alle.filter(a => +new Date(a.gef) > startTag).length;
+  let warten;
+  if (tageDaten < 14) warten = `Für eine Wartezeit-Schätzung braucht die Suche noch etwas Zeit (läuft seit ${Math.round(tageDaten) <= 1 ? "1 Tag" : Math.round(tageDaten) + " Tagen"}). Ab ca. ${datum(new Date(start + 14 * 864e5).toISOString())} steht hier, wie oft ein passendes Auto neu auftaucht.`;
+  else if (!neuSeit) warten = `In den letzten ${Math.round(tageDaten)} Tagen kam kein passendes Auto neu dazu – sehr selten! Wenn eins kommt, schnell sein.`;
+  else { const alle = (tageDaten - 1) / neuSeit; warten = alle < 1.5 ? `Fast täglich kommt ein passendes Auto neu dazu – du kannst wählerisch sein.` : `Etwa <b>alle ${Math.round(alle)} Tage</b> kommt ein passendes Auto neu dazu (${neuSeit} in ${Math.round(tageDaten)} Tagen).`; }
+  const top = t.on.map(a => [a, empfehlung(a)]).sort((x, y) => y[1].roh - x[1].roh).slice(0, 8);
+  const zeile = (a, extra) => `<button type="button" class="wo-zeile" data-empf-detail="${esc(a.k)}">
+    ${a.img && hatFotos(a) ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="wo-ohne">🚗</span>`}
+    <span><b>${esc(a.t)}</b><br><span class="klein">${[wunschPreis(a) != null ? zahl(wunschPreis(a)) + " € fertig" : "", a.km != null ? zahl(a.km) + " km" : "", (FLAGGE[a.la] || "") + " " + esc(a.la)].filter(Boolean).join(" · ")}</span>${extra ? `<br>${extra}` : ""}</span></button>`;
+  const fastL = t.fast.sort((x, y) => empfehlung(y[0]).roh - empfehlung(x[0]).roh);
+  const fastGr = new Set(), fastE = fastL.filter(([a]) => !fastGr.has(a.gr) && fastGr.add(a.gr)).slice(0, 6);
+  box.innerHTML = `<div class="empf-kopf"><div class="wo-zahlen">
+      <div><b>${t.on.length}</b>passen gerade</div>
+      <div><b>${preise.length ? zahl(preise[0]) + " €" : "–"}</b>günstigstes (fertig in DE)</div>
+      <div><b>${preise.length ? zahl(preise[Math.floor(preise.length / 2)]) + " €" : "–"}</b>typischer Preis</div>
+      <div><b>${t.alle.length - t.on.length}</b>schon verschwunden</div>
+    </div><p>⏱ ${warten}</p></div>
+    <div class="empf-kopf"><h3>✅ Passen genau (beste zuerst)</h3>${top.length ? top.map(([a, e]) => zeile(a, `<span class="klein">Empfehlung ${e.punkte}/100</span>`)).join("") : `<p class="klein">Gerade kein Auto, das alles erfüllt.</p>`}</div>
+    ${fastE.length ? `<div class="empf-kopf"><h3>🤏 Fast passend – nur eins fehlt</h3>${fastE.map(([a, f]) => zeile(a, `<span class="orange">fehlt: ${esc(f)}</span>`)).join("")}</div>` : ""}`;
+}
+function wunschSichern() {
+  try { localStorage.setItem("wunsch-" + PROF, JSON.stringify(WUNSCH)); } catch (e) {}
+  wunschErgebnis();
+  wunschZahl();
+}
+document.addEventListener("change", e => {
+  const f = e.target.closest && e.target.closest("[data-w]");
+  if (!f) return;
+  WUNSCH[f.dataset.w] = f.type === "checkbox" ? f.checked : f.value;
+  wunschSichern();
+});
+document.addEventListener("click", e => {
+  const c = e.target.closest && e.target.closest("[data-w-au]");
+  if (!c) return;
+  const x = c.dataset.wAu, l = WUNSCH.au || [];
+  WUNSCH.au = l.includes(x) ? l.filter(y => y !== x) : [...l, x];
+  c.classList.toggle("an");
+  wunschSichern();
+});
+setTimeout(() => { try { wunschZahl(); } catch (e) {} }, 300);
 
 // ================= Aktive Filter als Kästchen mit ✕ =================
 function filterStandard(f) {
