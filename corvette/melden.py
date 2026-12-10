@@ -194,7 +194,9 @@ def melden(db, neue: list, billiger: list, weg: list | None = None):
             print("  Windows-Meldung gezeigt")
         except Exception as f:  # noqa: BLE001
             print(f"  Windows-Meldung ging nicht: {f}")
-    zugang = _mail_zugang()
+    # In der Cloud keine E-Mails: Neues und Preissenkungen stehen auf der Webseite.
+    # (Das Gmail-Passwort dort dient nur zum LESEN der mobile.de-Suchauftrags-Mails.)
+    zugang = None if E.CLOUD else _mail_zugang()
     if zugang:
         try:
             _mail_senden(zugang, eintraege)
