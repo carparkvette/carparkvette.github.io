@@ -99,4 +99,20 @@ def markt_statistik(autos: list[dict], jahre_bereich=range(1997, 2005)) -> dict:
         wochen.append({"datum": stichtag[:10], "n": len(da),
                        "eu": med([vergleichspreis(a) for a in da if a["la"] in EU]),
                        "us": med([vergleichspreis(a) for a in da if a["la"] in ("USA", "Kanada")])})
-    return {"jahre": jahre, "wochen": wochen}
+    # Tagesverlauf der letzten 60 Tage – mit dem Preis, der an dem Tag galt (aus dem Preisverlauf)
+    def preis_am(a, tag):
+        pv = [p for p in a.get("pv") or [] if p.get("preis") is not None and p["datum"][:10] <= tag[:10]]
+        if not pv or not a.get("p"):
+            return vergleichspreis(a)
+        return vergleichspreis(a) * pv[-1]["preis"] / a["p"]
+
+    tage = []
+    for d in range(59, -1, -1):
+        stichtag = (heute - timedelta(days=d)).isoformat(timespec="seconds")
+        da = [a for a in gut if (a.get("gef") or "9")[:19] <= stichtag and (not a.get("off") or a["off"][:19] > stichtag)]
+        if len(da) < 5:
+            continue
+        tage.append({"datum": stichtag[:10], "n": len(da),
+                     "eu": med([preis_am(a, stichtag) for a in da if a["la"] in EU]),
+                     "us": med([preis_am(a, stichtag) for a in da if a["la"] in ("USA", "Kanada")])})
+    return {"jahre": jahre, "wochen": wochen, "tage": tage}

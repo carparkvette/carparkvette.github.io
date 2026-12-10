@@ -9,7 +9,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import ausstattung, ausstattung_c7, bewertung, datenbank, inserat_text, merkmale, profile, vin, waehrung
+from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, vin, waehrung
 from . import einstellungen as E
 from .einstellungen import BERICHT_DATEI, FOTO_ORDNER, HEIMAT_NAME, PROJEKT_ORDNER
 from .entfernung import luftlinie_km
@@ -327,6 +327,29 @@ SCHWERE = {"Totalschaden / Salvage": 0, "Unfall / Schaden": 1, "Defekt / Bastler
            "Gebraucht": 3, "Gebraucht – Clean Title": 4}
 
 
+def _app_dateien(ordner: Path) -> None:
+    """Macht die Seite installierbar wie eine App (Startbildschirm, Vollbild) und zeigt
+    ohne Netz die zuletzt geladenen Daten. Neue Daten haben immer Vorrang (erst Netz, dann Speicher)."""
+    (ordner / "manifest.json").write_text(json.dumps({
+        "name": "Corvette-Suche", "short_name": "Corvette", "start_url": "./", "scope": "./",
+        "display": "standalone", "background_color": "#111827", "theme_color": "#111827",
+        "icons": [{"src": "icon.png", "sizes": "180x180", "type": "image/png"}]}, ensure_ascii=False), encoding="utf-8")
+    (ordner / "sw.js").write_text("""// Corvette-Suche: erst aus dem Netz laden, ohne Netz die zuletzt gespeicherte Version zeigen
+const SPEICHER = "corvette-v1";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  const schluessel = u.origin + u.pathname;          // ohne ?v=… – sonst wächst der Speicher bei jeder Version
+  e.respondWith(fetch(e.request).then(antwort => {
+    if (antwort.ok) { const kopie = antwort.clone(); caches.open(SPEICHER).then(c => c.put(schluessel, kopie)); }
+    return antwort;
+  }).catch(() => caches.match(schluessel)));
+});
+""", encoding="utf-8")
+
+
 def _app_symbol(datei: Path):
     """Kleines App-Symbol (180×180) für den iPhone-Home-Bildschirm: rote Rennflagge auf Dunkel."""
     if datei.exists():
@@ -359,6 +382,7 @@ def utc(zeit):
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     pausen = datenbank.pausen(db)
+    foto_ok = fotocheck.pruefen(db, zeilen)
     vins, rueckrufe = vin.alle(db)
     texte = inserat_text.alle(db)
     km_extra = inserat_text.km_alle(db)
@@ -393,6 +417,7 @@ def erzeugen(db) -> str:
             # "-" = Download fehlgeschlagen (Bildserver nicht erreichbar) -> gleich Hinweis statt leerem Warten
             "img": lokal or ("" if z["foto_lokal"] == "-" else (fotos[0] if fotos else "")), "fo": fotos[:40],
             "fx": z["foto_lokal"] == "-" and bool(fotos),
+            "fk": (not fotos or foto_ok.get(z["schluessel"]) is False) and not lokal,
             "q": QUELLEN_NAMEN.get(z["quelle"], z["quelle"]), "qk": z["quelle"],
             "gef": utc(z["gefunden_am"]), "zg": utc(z["zuletzt_gesehen"]), "on": bool(z["online"]),
             "off": utc(z["offline_seit"]), "pv": verlauf.get(z["schluessel"], []),
@@ -440,6 +465,7 @@ def erzeugen(db) -> str:
             (BERICHT_DATEI.parent / f"daten_{p.id}.js").write_text(
                 "window.AUTODATEN=" + teil.replace("</", "<\\/") + ";", encoding="utf-8")
         daten = "(window.AUTODATEN || [])"
+        _app_dateien(BERICHT_DATEI.parent)
         lader = ("<script>(function(){var p='c5';try{p=localStorage.getItem('c5-profil')||'c5'}catch(e){}"
                  f"var P={json.dumps(list(profil_namen))};if(P.indexOf(p)<0)p=P[0];"
                  f"document.write('<script src=\"daten_'+p+'.js?v={version}\"><\\/script>');}})();</script>")
@@ -520,6 +546,7 @@ VORLAGE = r"""<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111827">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <title>Corvette – alle Angebote</title>
 <style>
@@ -900,6 +927,40 @@ VORLAGE = r"""<!DOCTYPE html>
   .k3-weg { flex: 0 0 46px; }
   .weg-karte { opacity: .9; }
   .weg-ohne { display: flex; align-items: center; justify-content: center; height: 100%; color: #6b7280; }
+  .imp-knopf { margin-top: 8px; width: 100%; }
+  .fahrplan { margin-top: 8px; } .fahrplan summary { cursor: pointer; }
+  .fahrplan ol { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .fahrplan li { display: flex; gap: 8px; align-items: flex-start; }
+  .fp-sym { flex: 0 0 28px; height: 28px; border-radius: 50%; background: #e0e7ff; display: flex; align-items: center; justify-content: center; }
+  .fahrplan small { color: var(--leise); }
+  .imp-fenster { max-width: 560px; }
+  .imp-zeile { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; border-top: 1px solid rgba(0,0,0,.07); cursor: pointer; }
+  .imp-zeile > input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .imp-zeile > div { flex: 1; }
+  .imp-wert { white-space: nowrap; } .imp-wert input { width: 70px; padding: 4px 6px; border-radius: 8px; border: 1px solid #d1d5db; font: inherit; }
+  .diagramm { width: 100%; height: auto; display: block; margin-top: 6px; }
+  .diagramm text { font-size: 12px; fill: #6b7280; } .diagramm .raster { stroke: #e5e7eb; }
+  .legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; margin: 4px 0; }
+  .legende i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .preis-kurve { margin: 8px 0; }
+  .bj-zeile { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: .82rem; }
+  .bj-zeile > b { flex: 0 0 40px; }
+  .bj-balken { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .bj-balken > div { min-width: 120px; border-radius: 5px; color: #fff; padding: 2px 6px; white-space: nowrap; }
+  .kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+  .kennzahlen > div { background: #f3f4f6; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; }
+  .kennzahlen b { font-size: 1.2rem; } .kennzahlen span { font-size: .78rem; color: var(--leise); }
+  .verkauft { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  .verkauft td { padding: 6px 4px; border-top: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  .verkauft tr { cursor: pointer; }
+  .verkauft img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; }
+  .karte-feld { height: 65vh; min-height: 380px; border-radius: 14px; margin-top: 8px; z-index: 0; }
+  .karte-pop img { width: 200px; height: 120px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 4px; }
+  .punkt { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin: 0 2px 0 8px; }
+  html.dunkel .fp-sym { background: #312e81; }
+  html.dunkel .kennzahlen > div { background: #262b36; }
+  html.dunkel .diagramm .raster { stroke: #2a303c; }
+  article.verschwindet { opacity: 0; transform: scale(.97); transition: opacity .35s, transform .35s; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1113,6 +1174,8 @@ try {
   <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
   <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
   <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+  <button type="button" data-ansicht="markt">📈 Markt</button>
+  <button type="button" data-ansicht="karte">🗺 Karte</button>
   <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
 </nav>
 
@@ -1135,6 +1198,10 @@ try {
     <div class="fgrid">
       <label class="breit">Suche<input type="search" id="f-suche" placeholder="z. B. Z06, rot, Texas, VIN …"></label>
       <label class="breit">Sortierung
+        <select id="f-fotos" title="Autos ohne Fotos bzw. mit nicht erreichbarem Bildserver">
+          <option value="mit" selected>📷 Nur Autos mit Fotos</option>
+          <option value="alle">Auch Autos ohne Fotos zeigen</option>
+        </select>
         <select id="f-sort">
           <option value="preis-auf">Preis: niedrigster zuerst</option>
           <option value="dp-auf">Preis fertig in DE (inkl. Import): niedrigster zuerst</option>
@@ -1375,6 +1442,35 @@ function importSchweiz(a) {
   ].map(x => [x[0], Math.round(x[1])])};
 }
 if (IN_CH) for (const a of ALLE_AUTOS) { a.imp = importSchweiz(a); a.dp = a.imp ? a.imp.gesamt : a.e; }
+// ---- Import-Optionen: was brauchst du wirklich? (gespeichert in diesem Browser) ----
+var IMPORT_OPT_STD = {
+  umbau:        {an: true,  wert: 0,   name: "Umbau, Gutachten, Abnahme", hilfe: "Umrüstung (Blinker, Licht …) und Vollabnahme/MFK. Ohne das ist keine Zulassung möglich – nur abwählen, wenn du es selbst machst oder anders löst."},
+  treuhand:     {an: false, wert: 1,   pro: true, min: 50, name: "Treuhand-Service (Escrow)", hilfe: "Das Geld liegt bei einem Treuhänder, bis das Auto da ist. Ca. 1 % des Kaufpreises (mind. 50 €)."},
+  check:        {an: false, wert: 250, name: "Fahrzeugcheck vor Ort (Gutachter)", hilfe: "Ein Prüfer schaut sich das Auto vor dem Kauf an (USA z. B. 200–350 $, Europa ca. 150–250 €)."},
+  historie:     {an: false, wert: 40,  name: "Fahrzeughistorie (Carfax/AutoCheck)", hilfe: "Unfall-, Besitzer- und km-Historie aus der VIN (nur USA/Kanada)."},
+  versicherung: {an: false, wert: 1.5, pro: true, min: 0, name: "Transportversicherung", hilfe: "Versichert das Auto auf dem Schiff, ca. 1,5 % vom Kaufpreis."},
+  lieferung:    {an: false, wert: 450, name: "Lieferung vom Hafen bis vor die Tür", hilfe: "Spedition vom Ankunftshafen (Bremerhaven) zu dir."},
+};
+var IMPORT_OPT = JSON.parse(JSON.stringify(IMPORT_OPT_STD));
+try { const g = JSON.parse(localStorage.getItem("import-optionen") || "{}"); Object.keys(g).forEach(k => { if (IMPORT_OPT[k]) Object.assign(IMPORT_OPT[k], {an: !!g[k].an, wert: +g[k].wert}); }); } catch (e) {}
+function importAnpassen() {
+  for (const a of ALLE_AUTOS) {
+    if (!a.imp) continue;
+    if (!a.imp0) a.imp0 = {gesamt: a.imp.gesamt, teile: a.imp.teile.map(x => x.slice())};
+    let teile = a.imp0.teile.map(x => x.slice());
+    if (!IMPORT_OPT.umbau.an) teile = teile.map(x => /umbau|gutachten|abnahme|mfk|tüv|prüfung/i.test(x[0]) ? ["Nur Zulassung (Umbau abgewählt)", 150] : x);
+    const kauf = a.e || 0, usa = ["USA", "Kanada"].includes(a.la);
+    Object.entries(IMPORT_OPT).forEach(([k, o]) => {
+      if (k === "umbau" || !o.an || (k === "historie" && !usa)) return;
+      const betrag = o.pro ? Math.max(o.min || 0, kauf * o.wert / 100) : o.wert;
+      teile.push([o.name, Math.round(betrag)]);
+    });
+    a.imp.teile = teile;
+    a.imp.gesamt = Math.round(teile.reduce((s, x) => s + (x[1] || 0), 0) + (a.imp0.gesamt - a.imp0.teile.reduce((s, x) => s + (x[1] || 0), 0)));
+    a.dp = a.imp.gesamt;
+  }
+}
+importAnpassen();
 const AUTOS = ALLE_AUTOS.filter(a => a.pr === PROF);
 const FILTER_SCHLUESSEL = PROF === "c5" ? "c5-filter" : "filter-" + PROF;
 document.title = PROFILE[PROF] + " – alle Angebote";
@@ -1541,6 +1637,11 @@ const BESUCH = (() => {
 const istNeuSeitBesuch = a => !!(BESUCH && a.on && a.gef && new Date(a.gef).getTime() > BESUCH && !AUSGEBLENDET[a.k]);
 // Für immer ausgeblendete Autos (falsches Modell, keine Fotos …) – gespeichert in diesem Browser
 var AUSGEBLENDET = {};
+// Fotos: in der Cloud geprüft (a.fk) + im Browser nicht geladen (FOTO_KAPUTT, wird bei jedem Besuch neu getestet)
+var FOTO_KAPUTT = {};
+try { FOTO_KAPUTT = JSON.parse(localStorage.getItem("foto-kaputt") || "{}"); } catch (e) {}
+function hatFotos(a) { return !!a.img && !a.fk && !FOTO_KAPUTT[a.k]; }
+function NUR_MIT_FOTOS() { const f = document.getElementById("f-fotos"); return !f || f.value !== "alle"; }
 try { AUSGEBLENDET = JSON.parse(localStorage.getItem("ausgeblendet-" + PROF) || "{}"); } catch (e) {}
 function ausgeblendetSichern() { try { localStorage.setItem("ausgeblendet-" + PROF, JSON.stringify(AUSGEBLENDET)); } catch (e) {} }
 // Preisänderung: erster bekannter Preis -> jetziger Preis (Auktionsgebote zählen nicht als "teurer")
@@ -1632,7 +1733,7 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
-const FELDER = ["f-suche", "f-sort", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
+const FELDER = ["f-suche", "f-sort", "f-fotos", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-status", "f-pmin",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
@@ -1695,7 +1796,7 @@ function zeigen() {
     return pk === "3LZ";
   };
 
-  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] &&
+  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
     passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
@@ -1836,7 +1937,9 @@ function karte(a, inGruppe) {
       <tr><td><b>Gesamt (Schätzung)</b></td><td><b>${zahl(a.imp.gesamt)} €</b>${inChf(a.imp.gesamt)}</td></tr></table>
       ${a.imp.oldtimer ? "Über 30 Jahre: als Sammlerfahrzeug 0 % Zoll, 7 % Steuer (nur im Originalzustand)." : ""}
       ${a.imp.ch ? "Schätzung für die Schweiz. Beim Kauf in der EU kann man sich die dortige Mehrwertsteuer bei der Ausfuhr oft zurückholen." : ""}
-      ${/Totalschaden|Unfall|Defekt/.test(a.z) ? "<br>⚠ Reparaturkosten sind nicht eingerechnet!" : ""}</details>` : "";
+      ${/Totalschaden|Unfall|Defekt/.test(a.z) ? "<br>⚠ Reparaturkosten sind nicht eingerechnet!" : ""}
+      <button type="button" class="k3 imp-knopf" data-impopt="1">⚙️ Anpassen: Umbau, Treuhand, Fahrzeugcheck …</button>
+      ${importFahrplan(a)}</details>` : "";
   // Marktvergleich
   const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland (Marktvergleich immer auf DE-Basis)">` +
     (a.ab <= -3 ? `💰 ${-a.ab} % unter dem Marktpreis (≈ ${zahl(a.mw)} €)` : a.ab >= 3 ? `${a.ab} % über dem Marktpreis (≈ ${zahl(a.mw)} €)` : `fairer Preis (Markt ≈ ${zahl(a.mw)} €)`) + `</div>`;
@@ -1888,6 +1991,7 @@ function karte(a, inGruppe) {
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${rueckText}
+        ${preisKurve(a)}
         ${a.b ? `<p>${esc(a.b)}</p>` : ""}
       </details>
       <div class="zeiten">
@@ -2013,9 +2117,35 @@ function fotoFehler(img) {
   const ersatz = img.dataset.ersatz;
   if (ersatz && img.getAttribute("src") !== ersatz) { img.setAttribute("src", ersatz); return; }
   img.onerror = null;
+  const bild = img.closest && img.closest(".bild");
+  if (bild && bild.dataset.k && !bild.closest("#d-info")) {
+    FOTO_KAPUTT[bild.dataset.k] = Date.now();
+    try { localStorage.setItem("foto-kaputt", JSON.stringify(FOTO_KAPUTT)); } catch (e) {}
+    const art = bild.closest("article");
+    if (art && NUR_MIT_FOTOS() && !art.querySelector(".reiter-leiste")) { art.classList.add("verschwindet"); setTimeout(() => art.remove(), 400); return; }
+  }
   img.insertAdjacentHTML("afterend", KEIN_FOTO);
   img.remove();
 }
+// Bei jedem Besuch: Laden die Fotos der versteckten Autos inzwischen wieder?
+setTimeout(() => {
+  const pruefen = Object.keys(FOTO_KAPUTT).slice(0, 150);
+  let offen = pruefen.length, wieder = 0;
+  pruefen.forEach(k => {
+    const a = (typeof AUTOS !== "undefined") && AUTOS.find(x => x.k === k);
+    if (!a || !a.img) { delete FOTO_KAPUTT[k]; offen--; return; }
+    const test = new Image();
+    test.referrerPolicy = "no-referrer";
+    test.onload = () => { if (test.naturalWidth > 60) { delete FOTO_KAPUTT[k]; wieder++; } fertig(); };
+    test.onerror = fertig;
+    test.src = a.img;
+  });
+  function fertig() {
+    if (--offen > 0) return;
+    try { localStorage.setItem("foto-kaputt", JSON.stringify(FOTO_KAPUTT)); } catch (e) {}
+    if (wieder && typeof meldung === "function") meldung(`📷 ${wieder} Autos haben wieder Fotos – sie erscheinen beim nächsten Laden`);
+  }
+}, 4000);
 
 // ---- Fotogalerie ----
 let gFotos = [], gNr = 0;
@@ -2098,7 +2228,7 @@ function besuchHinweis() {
 // ---- Top-Schnäppchen: die besten Angebote im Vergleich zum Markt ----
 function topSchnaeppchen() {
   if (!$("liste").insertAdjacentHTML) return;
-  const top = AUTOS.filter(a => a.on && !AUSGEBLENDET[a.k] && a.ab != null && a.ab <= -SCHN && a.e && a.img)
+  const top = AUTOS.filter(a => a.on && !AUSGEBLENDET[a.k] && hatFotos(a) && a.ab != null && a.ab <= -SCHN && a.e && a.img)
     .sort((x, y) => x.ab - y.ab).filter((a, i, l) => l.findIndex(b => b.gr === a.gr) === i).slice(0, 8);
   if (top.length < 2) return;
   $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am weitesten unter dem Marktpreis</small></summary>
@@ -2550,6 +2680,8 @@ function wiederKarte(a) {
 function empfZeichnen() {
   const box = $("empf");
   if (!box) return;
+  if (ANSICHT === "markt") { box.innerHTML = marktAnsicht(); return; }
+  if (ANSICHT === "karte") { kartenAnsicht(box); return; }
   if (ANSICHT === "weg") {
     const gruppen = new Map();
     AUTOS.filter(a => AUSGEBLENDET[a.k]).forEach(a => { if (!gruppen.has(a.gr)) gruppen.set(a.gr, a); });
@@ -2589,7 +2721,7 @@ function empfZeichnen() {
         pause.map(a => { const r = empfehlung(a); return empfKarte({a, ...r}, "⏸").replace("#⏸", "⏸"); }).join("") : "");
     return;
   }
-  const kand = (EMPF_MIT_FILTER ? (GEFILTERT || []) : AUTOS).filter(a => a.on && !AUSGEBLENDET[a.k] && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
+  const kand = (EMPF_MIT_FILTER ? (GEFILTERT || []) : AUTOS).filter(a => a.on && !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
   const best = new Map();
   kand.forEach(a => {
     const r = {a, ...empfehlung(a)}, alt = best.get(a.gr);
@@ -2672,6 +2804,229 @@ document.addEventListener("click", e => {
 })();
 wegZahl();
 ansichtSetzen(ANSICHT);
+
+// ================= Import-Fahrplan =================
+function importFahrplan(a) {
+  const usa = ["USA", "Kanada"].includes(a.la), japan = ["Japan", "Australien", "Neuseeland"].includes(a.la);
+  const teil = re => (a.imp.teile.find(x => re.test(x[0])) || [0, 0])[1];
+  const eur = v => v ? ` <b>≈ ${zahl(v)} €</b>` : "";
+  const staat = a.la === "USA" ? usStaat(a.o) : "";
+  const hafennah = staat && US_HAFEN.has(staat), weit = staat && US_WEIT.has(staat);
+  const schritte = [];
+  const s = (symbol, titel, dauer, text, kosten) => schritte.push(`<li><span class="fp-sym">${symbol}</span><div><b>${titel}</b> <small>${dauer}</small>${kosten || ""}<br><span class="klein">${text}</span></div></li>`);
+  if (IMPORT_OPT.historie.an && usa) s("📄", "Historie prüfen", "sofort", "Carfax/AutoCheck mit der VIN abrufen: Unfälle, Besitzer, km-Stand, Title-Status.", eur(teil(/historie/i)));
+  if (IMPORT_OPT.check.an) s("🔍", "Fahrzeugcheck vor Ort", "2–5 Tage", "Ein unabhängiger Prüfer schaut sich das Auto an (Rost, Unfallspuren, Technik, Probefahrt) und schickt Fotos und Bericht.", eur(teil(/fahrzeugcheck/i)));
+  s("💳", "Kauf & Bezahlung", "1–7 Tage",
+    IMPORT_OPT.treuhand.an ? "Bezahlung über Treuhand (Escrow): Das Geld wird erst freigegeben, wenn Auto und Papiere da sind." : "Kaufvertrag (Bill of Sale) und Überweisung. Tipp: Bei hohen Beträgen Treuhand nutzen.",
+    eur(a.e) + (IMPORT_OPT.treuhand.an ? ` + Treuhand${eur(teil(/treuhand/i))}` : "") + (teil(/auktions|makler/i) ? ` + Gebühr${eur(teil(/auktions|makler/i))}` : ""));
+  if (usa) s("📑", "Papiere", "1–3 Wochen", "Original-Title (Eigentumsnachweis) muss vor der Verschiffung beim Spediteur sein – ohne Title kein Export.", "");
+  s("🚛", "Transport zum Hafen", hafennah ? "2–5 Tage" : weit ? "1–2 Wochen" : "3–10 Tage",
+    usa ? (hafennah ? `${staat} liegt nah an einem Ostküsten-/Golfhafen.` : weit ? `${staat} liegt weit von den Häfen – längerer Landtransport.` : "Abholung und Fahrt zum nächsten Verschiffungshafen.")
+        : japan ? "Der Exporthändler bringt das Auto zum Hafen und erledigt die Exportpapiere." : "Abholung beim Verkäufer.", "");
+  s("🚢", "Verschiffung", usa ? "3–6 Wochen" : japan ? "6–8 Wochen" : "1–2 Wochen",
+    `${usa || japan ? "RoRo-Schiff oder Container" : "Autotransporter"} nach ${IN_CH ? "Bremerhaven/Antwerpen, dann per LKW in die Schweiz" : "Bremerhaven"}.` +
+    (IMPORT_OPT.versicherung.an ? " Mit Transportversicherung." : " Tipp: Transportversicherung abschließen."),
+    eur(teil(/^transport$/i) || teil(/transport bis/i)) + (IMPORT_OPT.versicherung.an ? ` + Versicherung${eur(teil(/versicherung/i))}` : ""));
+  s("🛃", "Verzollung", "1–5 Tage", IN_CH ? "Zoll nach Gewicht, 4 % Automobilsteuer und 8,1 % MWST." :
+    (a.imp.oldtimer ? "Über 30 Jahre: 0 % Zoll und 7 % Einfuhrumsatzsteuer (nur im Originalzustand)." : "10 % Zoll und 19 % Einfuhrumsatzsteuer auf Kaufpreis plus Transport."),
+    eur(teil(/zoll/i) + teil(/einfuhr|mwst|automobilsteuer/i)));
+  if (IMPORT_OPT.lieferung.an) s("🏠", "Lieferung zu dir", "2–5 Tage", "Spedition vom Hafen bis vor die Tür.", eur(teil(/lieferung/i)));
+  if (IMPORT_OPT.umbau.an) s("🔧", "Umbau & Abnahme", "2–6 Wochen", IN_CH ? "Abgas- und Lärmgutachten, ggf. Umbauten, MFK-Prüfung." :
+    "Umrüstung auf EU-Vorschriften (z. B. gelbe Blinker, Nebelschlussleuchte, Licht) und TÜV-Vollabnahme nach §21.", eur(teil(/umbau|gutachten|abnahme|mfk|prüfung/i)));
+  else s("⚠️", "Umbau abgewählt", "", "Ohne Umrüstung und Abnahme bekommt das Auto in " + (IN_CH ? "der Schweiz" : "Deutschland") + " keine Zulassung.", "");
+  s("🪪", "Zulassung", "1–3 Tage", "Versicherung abschließen, Kennzeichen holen – fertig.", "");
+  const wochen = usa ? (IMPORT_OPT.umbau.an ? "8–14" : "6–10") : japan ? (IMPORT_OPT.umbau.an ? "10–16" : "8–12") : "3–6";
+  return `<details class="fahrplan"><summary>🗓 Import-Fahrplan: ca. <b>${wochen} Wochen</b> bis zur Zulassung</summary><ol>${schritte.join("")}</ol>
+    <p class="klein">Zeiten und Kosten sind Erfahrungswerte und Schätzungen.</p></details>`;
+}
+function importDialog() {
+  let p = document.getElementById("imp-popup");
+  if (!p) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="vgl-popup" id="imp-popup"><div class="vgl-fenster imp-fenster">
+      <button type="button" class="hp-zu vgl-zu" aria-label="Schließen">✕</button><h3>⚙️ Was brauchst du beim Import?</h3>
+      <div id="imp-liste"></div>
+      <div class="knoepfe2"><button type="button" class="k3" data-imp-std="1">Standard</button><button type="button" class="k1 imp-fertig">Fertig – neu rechnen</button></div></div></div>`);
+    p = document.getElementById("imp-popup");
+    p.addEventListener("click", e => {
+      if (e.target === p || e.target.closest(".vgl-zu") || e.target.closest(".imp-fertig")) {
+        p.querySelectorAll("[data-opt]").forEach(x => { const o = IMPORT_OPT[x.dataset.opt]; if (x.type === "checkbox") o.an = x.checked; else if (x.value !== "") o.wert = +x.value; });
+        try { localStorage.setItem("import-optionen", JSON.stringify(IMPORT_OPT)); } catch (x) {}
+        p.hidden = true; document.body.style.overflow = "";
+        importAnpassen(); zeigen();
+        meldung("Preise „fertig " + ZIEL + "“ neu berechnet");
+        return;
+      }
+      if (e.target.closest("[data-imp-std]")) { IMPORT_OPT = JSON.parse(JSON.stringify(IMPORT_OPT_STD)); importDialog(); }
+    });
+  }
+  document.getElementById("imp-liste").innerHTML = Object.entries(IMPORT_OPT).map(([k, o]) => `<label class="imp-zeile">
+      <input type="checkbox" data-opt="${k}"${o.an ? " checked" : ""}>
+      <div><b>${o.name}</b><br><span class="klein">${o.hilfe}</span></div>
+      ${k === "umbau" ? "" : `<span class="imp-wert"><input type="number" inputmode="decimal" step="any" min="0" data-opt="${k}" value="${o.wert}"> ${o.pro ? "%" : "€"}</span>`}
+    </label>`).join("");
+  p.hidden = false; document.body.style.overflow = "hidden";
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-impopt]")) { e.preventDefault(); e.stopPropagation(); importDialog(); } });
+
+// ================= Diagramme =================
+function linienDiagramm(reihen, hoehe = 220) {
+  const alle = reihen.flatMap(r => r.punkte.filter(p => p[1] != null));
+  if (alle.length < 2) return "";
+  const daten = [...new Set(alle.map(p => p[0]))].sort();
+  const werte = alle.map(p => p[1]);
+  let min = Math.min(...werte), max = Math.max(...werte);
+  if (max === min) { max += 1000; min -= 1000; }
+  const pad = (max - min) * 0.1; min -= pad; max += pad;
+  const B = 600, L = 70, R = 10, O = 12, U = 28, H = hoehe;
+  const x = d => L + (daten.length === 1 ? 0 : daten.indexOf(d) / (daten.length - 1) * (B - L - R));
+  const y = v => O + (1 - (v - min) / (max - min)) * (H - O - U);
+  const yTicks = [0, 0.5, 1].map(f => min + f * (max - min));
+  const xTicks = [daten[0], daten[Math.floor((daten.length - 1) / 2)], daten[daten.length - 1]];
+  return `<svg class="diagramm" viewBox="0 0 ${B} ${H}" role="img">
+    ${yTicks.map(v => `<line x1="${L}" x2="${B - R}" y1="${y(v)}" y2="${y(v)}" class="raster"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${zahl(Math.round(v / 100) * 100)} €</text>`).join("")}
+    ${[...new Set(xTicks)].map(d => `<text x="${x(d)}" y="${H - 8}" text-anchor="middle">${datum(d).slice(0, -5)}</text>`).join("")}
+    ${reihen.map(r => { const pk = r.punkte.filter(p => p[1] != null);
+      return `<polyline fill="none" stroke="${r.farbe}" stroke-width="2.5" points="${pk.map(p => `${x(p[0])},${y(p[1])}`).join(" ")}"/>` +
+        pk.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${r.farbe}"><title>${datum(p[0])}: ${zahl(p[1])} €</title></circle>`).join(""); }).join("")}
+  </svg><div class="legende">${reihen.map(r => `<span><i style="background:${r.farbe}"></i>${r.name}</span>`).join("")}</div>`;
+}
+function preisKurve(a) {
+  const pv = (a.pv || []).filter(x => x.preis != null);
+  if (pv.length < 2) return "";
+  const pk = pv.map(x => [x.datum, x.preis]);
+  pk.push([new Date().toISOString().slice(0, 10), pv[pv.length - 1].preis]);
+  return `<div class="preis-kurve"><b>📈 Preisverlauf (${esc(a.w)})</b>${linienDiagramm([{name: a.w, farbe: "#2563eb", punkte: pk}], 150).replace(/ €</g, "<")}</div>`;
+}
+
+// ================= Markt-Reiter: Verlauf, Baujahre, vermutlich verkauft =================
+function marktAnsicht() {
+  const tage = (MARKT.tage || []);
+  const kurve = linienDiagramm([
+    {name: `Europa (fertig ${ZIEL_KURZ === "CH" ? "in DE gerechnet" : "in DE"})`, farbe: "#2563eb", punkte: tage.map(d => [d.datum, d.eu])},
+    {name: "USA/Kanada inkl. Import", farbe: "#dc2626", punkte: tage.map(d => [d.datum, d.us])},
+  ]);
+  const erst = tage.find(d => d.eu || d.us), letzt = [...tage].reverse().find(d => d.eu || d.us);
+  const trend = (f) => erst && letzt && erst[f] && letzt[f] && erst !== letzt ? Math.round((letzt[f] - erst[f]) / erst[f] * 100) : null;
+  const tEu = trend("eu"), tUs = trend("us");
+  const trendText = (t, name) => t == null ? "" : `<span class="${t < 0 ? "gruen" : t > 0 ? "rot" : ""}">${name}: ${t > 0 ? "📈 +" : t < 0 ? "📉 " : "± "}${t} %</span>`;
+  const maxJ = Math.max(1, ...MARKT.jahre.flatMap(j => [j.eu || 0, j.us || 0]));
+  const balken = MARKT.jahre.filter(j => j.eu || j.us).map(j => `<div class="bj-zeile"><b>${j.j}</b><div class="bj-balken">
+      ${j.eu ? `<div style="width:${j.eu / maxJ * 100}%;background:#2563eb"><span>${zahl(j.eu)} € <small>(${j.eun})</small></span></div>` : ""}
+      ${j.us ? `<div style="width:${j.us / maxJ * 100}%;background:#dc2626"><span>${zahl(j.us)} € <small>(${j.usn})</small></span></div>` : ""}</div></div>`).join("");
+  return `<div class="empf-kopf"><h2>📈 Markt</h2>
+    <h3>Preisentwicklung</h3>
+    ${kurve ? `<p>Mittlerer Preis (Median) aller Angebote ohne Schaden und ohne Auktionen, Tag für Tag. ${trendText(tEu, "Europa")} ${trendText(tUs, "USA")}
+      ${erst && letzt ? `<span class="klein">(${datum(erst.datum)} → ${datum(letzt.datum)})</span>` : ""}</p>${kurve}` :
+      `<p class="leer-hinweis">Die Kurve erscheint, sobald ein paar Tage Daten gesammelt sind.</p>`}
+    <p class="klein">Die Suche schreibt erst seit Anfang Dezember mit – je länger sie läuft, desto aussagekräftiger wird die Kurve.</p>
+    <h3>Preis nach Baujahr</h3>
+    <div class="legende"><span><i style="background:#2563eb"></i>Europa</span><span><i style="background:#dc2626"></i>USA/Kanada fertig in DE</span><span class="klein">(Anzahl Angebote)</span></div>
+    ${balken}
+  </div>${verkauftAnsicht()}`;
+}
+function verkauftAnsicht() {
+  const weg = AUTOS.filter(a => !a.on && a.off && !a.wn && !AUSGEBLENDET[a.k]).sort((x, y) => (y.off || "").localeCompare(x.off || ""));
+  const tageOnline = a => Math.max(0, Math.round((new Date(a.off) - new Date(a.os || a.gef)) / 864e5));
+  const med = w => { if (!w.length) return null; const s = [...w].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const fest = weg.filter(a => a.ak !== "Auktion"), auk = weg.filter(a => a.ak === "Auktion");
+  const marktVon = a => { const j = MARKT.jahre.find(x => x.j === a.j); return j ? (["USA", "Kanada"].includes(a.la) ? j.us : j.eu) : null; };
+  const abw = fest.map(a => a.dp && marktVon(a) ? (a.dp - marktVon(a)) / marktVon(a) * 100 : null).filter(x => x != null);
+  const gesenkt = fest.filter(a => (preisAenderung(a) || {}).diff < 0).length;
+  const zeile = a => {
+    const pa = preisAenderung(a);
+    return `<tr data-empf-detail="${esc(a.k)}"><td>${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}</td>
+      <td><b>${esc(a.t)}</b><br><span class="klein">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.ge, `${FLAGGE[a.la] || ""} ${esc(a.la)}`, esc(a.q)].filter(Boolean).join(" · ")}</span></td>
+      <td><b>${a.p ? zahl(a.p) + " " + esc(a.w) : "?"}</b>${a.ak === "Auktion" ? "<br><span class='klein'>letztes Gebot</span>" : pa && pa.diff < 0 ? `<br><span class="gruen klein">vorher gesenkt ${pa.prozent} %</span>` : ""}</td>
+      <td>${tageOnline(a)} Tage<br><span class="klein">weg seit ${datum(a.off)}</span></td></tr>`;
+  };
+  return `<div class="empf-kopf"><h2>🏁 Vermutlich verkauft</h2>
+    <p>Autos, die von ihrer Seite verschwunden sind und <b>nicht</b> woanders wieder auftauchten – meistens heißt das: verkauft.
+    So siehst du, zu welchen Preisen und wie schnell Autos wirklich weggehen. Bei Auktionen ist der letzte Stand das (ungefähre) Endgebot.</p>
+    ${!weg.length ? `<p class="leer-hinweis">Noch keine verschwundenen Autos – die Liste füllt sich mit der Zeit.</p>` : `
+    <div class="kennzahlen">
+      <div><b>${weg.length}</b><span>verschwunden</span></div>
+      ${fest.length ? `<div><b>${med(fest.map(tageOnline))} Tage</b><span>typisch online bis weg</span></div>` : ""}
+      ${fest.length ? `<div><b>${Math.round(gesenkt / fest.length * 100)} %</b><span>hatten vorher den Preis gesenkt</span></div>` : ""}
+      ${abw.length >= 3 ? `<div><b class="${med(abw) < 0 ? "gruen" : "rot"}">${med(abw) > 0 ? "+" : ""}${Math.round(med(abw))} %</b><span>Preis gegenüber dem Markt-Median</span></div>` : ""}
+      ${auk.length ? `<div><b>${auk.length}</b><span>Auktionen beendet</span></div>` : ""}
+    </div>
+    <table class="verkauft">${weg.slice(0, 60).map(zeile).join("")}</table>`}
+    <p class="klein">Schätzung: Ein Inserat kann auch aus anderen Gründen verschwinden (zurückgezogen, abgelaufen).</p></div>`;
+}
+
+// ================= Karten-Reiter (OpenStreetMap über Leaflet) =================
+var KARTE = null, KARTEN_EBENE = null;
+function leafletLaden(fertig) {
+  if (window.L) return fertig();
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  document.head.appendChild(css);
+  const js = document.createElement("script");
+  js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  js.onload = fertig;
+  js.onerror = () => { const b = $("empf"); if (b) b.insertAdjacentHTML("beforeend", `<p class="leer-hinweis">Die Karte konnte nicht geladen werden (keine Verbindung?).</p>`); };
+  document.head.appendChild(js);
+}
+function kartenAnsicht(box) {
+  if (!document.getElementById("karte-feld")) {
+    box.innerHTML = `<div class="empf-kopf"><h2>🗺 Karte</h2><p>Alle Autos, die zu deinen Filtern passen. Farbe = Preis im Vergleich zum Markt:
+      <span class="punkt" style="background:#16a34a"></span> deutlich günstiger <span class="punkt" style="background:#84cc16"></span> etwas günstiger
+      <span class="punkt" style="background:#9ca3af"></span> normal/unbekannt <span class="punkt" style="background:#f97316"></span> teurer. Tippe auf einen Punkt.</p>
+      <div id="karte-feld" class="karte-feld"></div><p class="klein" id="karte-info"></p></div>`;
+  }
+  leafletLaden(() => {
+    if (!KARTE) {
+      KARTE = L.map("karte-feld", {preferCanvas: true, worldCopyJump: true}).setView([45, -30], 3);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(KARTE);
+    }
+    if (KARTEN_EBENE) KARTEN_EBENE.remove();
+    KARTEN_EBENE = L.layerGroup().addTo(KARTE);
+    const gesehen = new Set(), punkte = [];
+    (GEFILTERT || []).forEach(a => {
+      if (!a.on || !a.ko || AUSGEBLENDET[a.k] || gesehen.has(a.gr)) return;
+      gesehen.add(a.gr);
+      const farbe = a.ab == null ? "#9ca3af" : a.ab <= -10 ? "#16a34a" : a.ab <= -3 ? "#84cc16" : a.ab >= 3 ? "#f97316" : "#9ca3af";
+      L.circleMarker(a.ko, {radius: 7, color: "#fff", weight: 1.5, fillColor: farbe, fillOpacity: .9}).addTo(KARTEN_EBENE)
+        .bindPopup(`<div class="karte-pop">${a.img ? `<img src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+          <b>${a.p ? zahl(a.p) + " " + esc(a.w) : "Preis?"}</b>${a.dp && a.dp !== a.e ? ` <small>(fertig ≈ ${zahl(a.dp)} €)</small>` : ""}<br>
+          ${esc(a.t)}<br><small>${[a.j, a.km != null ? zahl(a.km) + " km" : "", esc(a.o || a.la)].filter(Boolean).join(" · ")}</small><br>
+          <button type="button" class="k3" data-empf-detail="${esc(a.k)}">🔍 Details</button></div>`);
+      punkte.push(a.ko);
+    });
+    if (HEIM && HEIM.lat != null) L.marker([HEIM.lat, HEIM.lon], {title: "Dein Wohnort"}).addTo(KARTEN_EBENE).bindPopup("🏠 " + esc(HEIM.name || "Wohnort"));
+    if (punkte.length) KARTE.fitBounds(punkte, {padding: [20, 20], maxZoom: 9});
+    setTimeout(() => KARTE.invalidateSize(), 50);
+    const ohne = (GEFILTERT || []).filter(a => a.on && !a.ko).length;
+    $("karte-info").textContent = `${punkte.length} Autos auf der Karte` + (ohne ? ` · ${ohne} ohne genauen Standort` : "");
+  });
+}
+
+// ================= Als App (iPhone-Startbildschirm) =================
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+var INSTALL_EREIGNIS = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EREIGNIS = e; });
+(() => {
+  const istApp = (typeof navigator !== "undefined" && navigator.standalone) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  const nl = document.querySelector(".neu-laden");
+  if (istApp || !nl || !nl.insertAdjacentHTML) return;
+  nl.insertAdjacentHTML("afterend", ` <button type="button" class="neu-laden" id="app-knopf">📲 Als App</button>`);
+  document.getElementById("app-knopf").onclick = () => {
+    if (INSTALL_EREIGNIS) { INSTALL_EREIGNIS.prompt(); return; }
+    let p = document.getElementById("app-popup");
+    if (!p) {
+      document.body.insertAdjacentHTML("beforeend", `<div class="vgl-popup" id="app-popup"><div class="vgl-fenster imp-fenster">
+        <button type="button" class="hp-zu vgl-zu" aria-label="Schließen">✕</button><h3>📲 Als App auf den Startbildschirm</h3>
+        <p><b>iPhone (Safari):</b></p><ol><li>Unten auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben).</li>
+        <li>Nach unten scrollen und <b>„Zum Home-Bildschirm“</b> wählen.</li><li>Oben rechts <b>„Hinzufügen“</b>.</li></ol>
+        <p><b>Android (Chrome):</b> Menü ⋮ → <b>„App installieren“</b> bzw. „Zum Startbildschirm hinzufügen“.</p>
+        <p class="klein">Danach öffnet sich die Suche im Vollbild mit eigenem Symbol – ohne Browserleiste. Ohne Netz siehst du den zuletzt geladenen Stand.</p></div></div>`);
+      p = document.getElementById("app-popup");
+      p.addEventListener("click", e => { if (e.target === p || e.target.closest(".vgl-zu")) p.hidden = true; });
+    }
+    p.hidden = false;
+  };
+})();
 
 // ---- Detailansicht: alle Fotos groß + alle Infos ----
 let dFotos = [], dNr = 0, dAuto = null;
