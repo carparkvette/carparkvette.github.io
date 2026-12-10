@@ -1271,6 +1271,55 @@ VORLAGE = r"""<!DOCTYPE html>
     .filter { margin: -18px 10px 0; padding: 12px 14px; }
     main { padding: 14px 10px 40px; gap: 16px; }
   }
+
+  /* ===== Lesbarkeit: größere Schrift, mehr Kontrast, größere Tippflächen ===== */
+  :root { --leise: #4b5563; }
+  html.dunkel { --leise: #b6bec9; }
+  body { font-size: 16px; line-height: 1.5; }
+  .filter label, .fgrid label, .mw-titel { font-size: .8rem !important; text-transform: none !important; letter-spacing: 0 !important;
+    font-weight: 600; color: var(--text) !important; opacity: .85; }
+  .filter select, .filter input, .wunsch-form select, .wunsch-form input { font-size: 1rem !important; padding: 10px 11px !important; border-radius: 10px !important; }
+  .chip { font-size: .9rem; padding: 8px 13px; }
+  .fg-titel { font-size: .9rem; letter-spacing: .3px; }
+  .inhalt { gap: 8px; padding: 14px 16px 16px; }
+  .preis { font-size: 1.5rem; letter-spacing: -.3px; }
+  .preis small { font-size: .85rem; }
+  .titel { font-size: 1.02rem; line-height: 1.35; }
+  .fakten { font-size: .93rem; color: var(--text); gap: 4px 14px; }
+  .ort { font-size: .9rem; }
+  .klein { font-size: .84rem; }
+  details { font-size: .93rem; }
+  details summary { padding: 4px 0; font-weight: 600; }
+  details p { line-height: 1.55; }
+  .zustand { font-size: .82rem; }
+  .knoepfe a, .knoepfe2 button, .knoepfe2 a { min-height: 44px; font-size: .92rem; }
+  .ansicht button { font-size: .92rem; padding: 10px 12px; white-space: nowrap; flex: none; }
+  .ansicht { scrollbar-width: none; }
+  .ansicht::-webkit-scrollbar { display: none; }
+  .echt, .rep-hinweis, .selten { font-size: .85rem; }
+  .verhandlung, .rep-box, .echt-box, .checkliste { font-size: .92rem; line-height: 1.55; }
+  .info { font-size: .95rem; }
+  .af { font-size: .88rem; padding: 7px 12px; }
+  /* Z06-Paket-Knöpfe */
+  .paket-wahl { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .paket-wahl button { flex: 1 1 auto; border: 2px solid #fcd34d; background: #fff; color: #92400e; border-radius: 10px;
+    padding: 10px 12px; font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; }
+  .paket-wahl button.an { background: #92400e; border-color: #92400e; color: #fff; }
+  .paket-info { margin: 0 0 8px; font-size: .82rem; color: #92400e; }
+  html.dunkel .paket-wahl button { background: #1c1608; color: #fcd34d; border-color: #78590f; }
+  html.dunkel .paket-wahl button.an { background: #fcd34d; color: #1c1608; }
+  html.dunkel .paket-info { color: #fcd34d; }
+  /* Zuletzt angesehen */
+  .zuletzt { margin: 8px 20px 0; }
+  .zuletzt > summary { font-weight: 700; color: var(--text); }
+  .zuletzt-leiste { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0 4px; }
+  .zl-karte { flex: 0 0 140px; display: flex; flex-direction: column; text-align: left; background: var(--karte); border: 1px solid var(--linie);
+    border-radius: 10px; padding: 0 0 8px; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
+  .zl-karte img, .zl-karte .wo-ohne { width: 100%; height: 90px; object-fit: cover; border-radius: 0; }
+  .zl-preis { font-weight: 800; padding: 6px 8px 0; font-size: .95rem; }
+  .zl-titel { padding: 0 8px; font-size: .8rem; color: var(--leise); }
+  .zl-weg { padding: 2px 8px 0; font-size: .75rem; color: var(--akzent); font-weight: 700; }
+  @media (max-width: 700px) { .zuletzt { margin: 8px 10px 0; } .inhalt { padding: 12px 14px 14px; } }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -1309,12 +1358,20 @@ try {
   <button class="filter-knopf" id="filter-knopf">Filter &amp; Sortierung ▾</button>
   <div class="z06-box" id="z06-box" hidden>
     <h3 class="fg-titel">🏁 Z06-Ausstattung</h3>
-    <label class="halb">Paket<select id="f-paket">
-      <option value="">alle</option>
-      <option value="ohne1">ohne kahle 1LZ</option>
-      <option value="2plus">nur 2LZ / 3LZ</option>
+    <div class="paket-wahl" id="paket-wahl" role="group" aria-label="Ausstattungspaket">
+      <button type="button" data-paket="ohne1">Kein 1LZ</button>
+      <button type="button" data-paket="2plus">2LZ + 3LZ</button>
+      <button type="button" data-paket="3">nur 3LZ</button>
+      <button type="button" data-paket="">alle (auch 1LZ)</button>
+    </div>
+    <p class="paket-info">1LZ = Basis ohne Head-up, Navi, Sitzlüftung. „Kein 1LZ“ blendet auch Autos aus, bei denen das Paket unklar ist
+      und weder Head-up noch Navi erkannt wurden.</p>
+    <select id="f-paket" hidden>
+      <option value="ohne1" selected>Kein 1LZ</option>
+      <option value="2plus">2LZ + 3LZ</option>
       <option value="3">nur 3LZ</option>
-    </select></label>
+      <option value="">alle (auch 1LZ)</option>
+    </select>
     <label class="halb">Ausstattungs-Punkte ab<input class="zahl" type="number" id="f-punkte" min="0" step="1" placeholder="egal"></label>
     <div class="z06-chips" id="z06-chips"></div>
   </div>
@@ -1450,6 +1507,7 @@ try {
     Nach dem Merken einmal hier klicken – die Datei landet im Download-Ordner.</span>
 </div>
 <details class="suchlinks markt" id="markt" style="display:none"></details>
+<div id="zuletzt"></div>
 <div class="aktive-filter" id="aktive-filter"></div>
 <div class="info" id="info"></div>
 <button class="nach-oben" id="nach-oben">⬆ Filter</button>
@@ -1908,7 +1966,7 @@ function zeigen() {
   const paketPasst = a => {
     if (PROF !== "c7z06" || !paket) return true;
     const pk = (a.zx && a.zx.pk) || "";
-    if (paket === "ohne1") return pk !== "1LZ";
+    if (paket === "ohne1") return pk !== "1LZ" && (pk || a.au.includes("Head-up-Display") || a.au.includes("Navigation") || a.au.includes("Sondermodell"));
     if (paket === "2plus") return /2LZ|3LZ/.test(pk);
     return pk === "3LZ";
   };
@@ -1976,6 +2034,7 @@ function zeigen() {
   besuchHinweis();
   GEFILTERT = liste;
   aktiveFilter();
+  if (typeof paketKnoepfe === "function") paketKnoepfe();
   if (ANSICHT && ANSICHT !== "liste") empfZeichnen();
 }
 
@@ -2909,7 +2968,7 @@ function ansichtSetzen(v) {
   try { localStorage.setItem("ansicht-" + PROF, v); } catch (e) {}
   document.querySelectorAll("[data-ansicht]").forEach(b => b.classList.toggle("an", b.dataset.ansicht === v));
   const liste = v === "liste";
-  [$("liste"), $("info"), document.getElementById("besuch-box"), document.querySelector(".top-box")]
+  [$("liste"), $("info"), document.getElementById("besuch-box"), document.querySelector(".top-box"), document.getElementById("zuletzt")]
     .forEach(x => { if (x && x.style) x.style.display = liste ? "" : "none"; });
   const box = $("empf");
   if (box && box.style) box.style.display = liste ? "none" : "";
@@ -3584,9 +3643,43 @@ document.addEventListener("click", e => {
 });
 setTimeout(() => { try { wunschZahl(); } catch (e) {} }, 300);
 
+// ================= Zuletzt angesehen =================
+function zuletztListe() { try { return JSON.parse(localStorage.getItem("zuletzt-" + PROF) || "[]"); } catch (e) { return []; } }
+function zuletztMerken(k) {
+  const l = [k, ...zuletztListe().filter(x => x !== k)].slice(0, 12);
+  try { localStorage.setItem("zuletzt-" + PROF, JSON.stringify(l)); } catch (e) {}
+  zuletztZeigen();
+}
+function zuletztZeigen() {
+  const box = document.getElementById("zuletzt");
+  if (!box || !box.insertAdjacentHTML) return;
+  const autos = zuletztListe().map(k => AUTOS.find(a => a.k === k)).filter(a => a && !AUSGEBLENDET[a.k]);
+  const offen = box.querySelector && box.querySelector("details") ? box.querySelector("details").open : false;
+  box.innerHTML = autos.length ? `<details class="zuletzt"${offen ? " open" : ""}><summary>🕘 Zuletzt angesehen (${autos.length})</summary>
+    <div class="zuletzt-leiste">${autos.map(a => `<button type="button" class="zl-karte" data-empf-detail="${esc(a.k)}">
+      ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="wo-ohne">🚗</span>`}
+      <span class="zl-preis">${a.p ? zahl(a.p) + " " + esc(a.w) : "Preis ?"}</span>
+      <span class="zl-titel">${esc([a.j, a.va, a.km != null ? zahl(a.km) + " km" : ""].filter(Boolean).join(" · "))}</span>
+      ${a.on ? "" : `<span class="zl-weg">nicht mehr online</span>`}</button>`).join("")}</div></details>` : "";
+}
+
+// ================= Z06-Paket als Knöpfe =================
+function paketKnoepfe() {
+  const w = document.getElementById("paket-wahl");
+  if (!w || !w.querySelectorAll) return;
+  w.querySelectorAll("[data-paket]").forEach(b => b.classList.toggle("an", b.dataset.paket === $("f-paket").value));
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-paket]");
+  if (!b) return;
+  $("f-paket").value = b.dataset.paket;
+  paketKnoepfe();
+  zeigen();
+});
+
 // ================= Aktive Filter als Kästchen mit ✕ =================
 function filterStandard(f) {
-  return {"f-sort": "preis-auf", "f-status": "online", "f-pbasis": "e", "f-fotos": "mit"}[f] || "";
+  return {"f-sort": "preis-auf", "f-status": "online", "f-pbasis": "e", "f-fotos": "mit", "f-paket": "ohne1"}[f] || "";
 }
 const FILTER_NAMEN = {"f-suche": "Suche", "f-pmax": "Preis bis", "f-pmin": "Preis ab", "f-kmmax": "km bis", "f-jvon": "Baujahr ab",
   "f-jbis": "Baujahr bis", "f-auktion": "Auktionen", "f-pbasis": "Preis", "f-deal": "Markt", "f-c5": "Modell", "f-umbau": "Umbauten",
@@ -3638,12 +3731,12 @@ document.addEventListener("click", e => {
 let dFotos = [], dNr = 0, dAuto = null;
 function detailOeffnen(a) {
   dAuto = a;
-  setTimeout(() => gesehenMerken(a.k), 0);
+  setTimeout(() => { gesehenMerken(a.k); zuletztMerken(a.k); }, 0);
   dFotos = a.fo.slice();
   if (a.img && a.img.startsWith("daten/")) { if (dFotos.length) dFotos[0] = a.img; else dFotos = [a.img]; }
   if (a.fx) dFotos = [];
   $("d-info").innerHTML = karte(a, false);
-  $("d-info").querySelectorAll("details").forEach(d => d.open = true);
+  $("d-info").querySelectorAll("details").forEach(d => d.open = !d.classList.contains("checkliste"));
   $("d-daumen").innerHTML = dFotos.length > 1 ? dFotos.map((u, i) =>
     `<img loading="lazy" src="${esc(u)}" data-i="${i}" referrerpolicy="no-referrer" alt="Foto ${i + 1}" onerror="this.remove()">`).join("") : "";
   detailFoto(0);
@@ -3804,6 +3897,10 @@ merkSichern();
     Median = der mittlere Preis: Die Hälfte der Autos ist billiger, die Hälfte teurer.</p>${wochen}`;
 })();
 laden();
+// Einmalig: Z06-Paket auf „Kein 1LZ“ umstellen (neuer Standard), danach gilt die eigene Wahl
+try { if (!localStorage.getItem("paket-v2")) { $("f-paket").value = "ohne1"; localStorage.setItem("paket-v2", "1"); } } catch (e) {}
+paketKnoepfe();
+zuletztZeigen();
 zeigen();
 
 // ---- Automatisch aktualisieren ----
