@@ -110,6 +110,7 @@ jobs:
           cp icon.png _site/icon.png
           cp daten_*.js _site/
           cp manifest.json sw.js _site/
+          cp teile.html _site/ 2>/dev/null || true
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
