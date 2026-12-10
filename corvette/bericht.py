@@ -892,6 +892,14 @@ VORLAGE = r"""<!DOCTYPE html>
   .empf-ausst th { text-align: left; font-size: .75rem; color: var(--leise); padding-right: 10px; }
   .klima { display: inline-block; font-size: .78rem; background: #f3f4f6; border-radius: 6px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
   html.dunkel .klima { background: #262b36; }
+  .weg-knopf { position: absolute; right: 54px; top: 8px; width: 38px; height: 38px; border-radius: 50%; border: 0; z-index: 1;
+               background: rgba(255,255,255,.85); color: #6b7280; font-size: 1rem; font-weight: 700; cursor: pointer;
+               box-shadow: 0 2px 10px rgba(0,0,0,.2); backdrop-filter: blur(6px); }
+  .weg-knopf:hover { color: #dc2626; }
+  html.dunkel .weg-knopf { background: rgba(31,36,48,.85); color: #9ca3af; }
+  .k3-weg { flex: 0 0 46px; }
+  .weg-karte { opacity: .9; }
+  .weg-ohne { display: flex; align-items: center; justify-content: center; height: 100%; color: #6b7280; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1105,6 +1113,7 @@ try {
   <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
   <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
   <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+  <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
 </nav>
 
 <div class="filter zu" id="filter">
@@ -1529,7 +1538,11 @@ const BESUCH = (() => {
   try { localStorage.setItem(sch, JSON.stringify(d)); } catch (e) {}
   return d.ref || null;
 })();
-const istNeuSeitBesuch = a => !!(BESUCH && a.on && a.gef && new Date(a.gef).getTime() > BESUCH);
+const istNeuSeitBesuch = a => !!(BESUCH && a.on && a.gef && new Date(a.gef).getTime() > BESUCH && !AUSGEBLENDET[a.k]);
+// Für immer ausgeblendete Autos (falsches Modell, keine Fotos …) – gespeichert in diesem Browser
+var AUSGEBLENDET = {};
+try { AUSGEBLENDET = JSON.parse(localStorage.getItem("ausgeblendet-" + PROF) || "{}"); } catch (e) {}
+function ausgeblendetSichern() { try { localStorage.setItem("ausgeblendet-" + PROF, JSON.stringify(AUSGEBLENDET)); } catch (e) {} }
 // Preisänderung: erster bekannter Preis -> jetziger Preis (Auktionsgebote zählen nicht als "teurer")
 function preisAenderung(a) {
   const pv = (a.pv || []).filter(x => x.preis != null);
@@ -1682,7 +1695,7 @@ function zeigen() {
     return pk === "3LZ";
   };
 
-  let liste = AUTOS.filter(a =>
+  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
     passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
@@ -1861,6 +1874,7 @@ function karte(a, inGruppe) {
       ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="${esc(a.t)}" referrerpolicy="no-referrer"
                  data-ersatz="${ersatzBild}" onerror="fotoFehler(this)">` : a.fx ? FOTO_SERVER_WEG : KEIN_FOTO}
       <div class="marken">${marken.join("")}</div>
+      <button type="button" class="weg-knopf" data-weg="${esc(a.k)}" title="Für immer ausblenden (falsches Modell, keine Fotos …)" aria-label="Ausblenden">✕</button>
       <button class="stern${m ? " an" : ""}" data-merk="${esc(a.k)}" title="${m ? "Von der Merkliste nehmen" : "Merken"}">${m ? "★" : "☆"}</button>
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
@@ -1888,6 +1902,7 @@ function karte(a, inGruppe) {
       <div class="knoepfe2">
         <button type="button" class="k3${VGL.includes(a.k) ? " an" : ""}" data-vgl="${esc(a.k)}">${VGL.includes(a.k) ? "✓ Im Vergleich" : "⚖ Vergleichen"}</button>
         <button type="button" class="k3" data-teilen="${esc(a.k)}">📤 Teilen</button>
+        <button type="button" class="k3 k3-weg" data-weg="${esc(a.k)}" title="Für immer ausblenden">🚫</button>
       </div>
     </div>`;
 }
@@ -2083,7 +2098,7 @@ function besuchHinweis() {
 // ---- Top-Schnäppchen: die besten Angebote im Vergleich zum Markt ----
 function topSchnaeppchen() {
   if (!$("liste").insertAdjacentHTML) return;
-  const top = AUTOS.filter(a => a.on && a.ab != null && a.ab <= -SCHN && a.e && a.img)
+  const top = AUTOS.filter(a => a.on && !AUSGEBLENDET[a.k] && a.ab != null && a.ab <= -SCHN && a.e && a.img)
     .sort((x, y) => x.ab - y.ab).filter((a, i, l) => l.findIndex(b => b.gr === a.gr) === i).slice(0, 8);
   if (top.length < 2) return;
   $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am weitesten unter dem Marktpreis</small></summary>
@@ -2535,6 +2550,31 @@ function wiederKarte(a) {
 function empfZeichnen() {
   const box = $("empf");
   if (!box) return;
+  if (ANSICHT === "weg") {
+    const gruppen = new Map();
+    AUTOS.filter(a => AUSGEBLENDET[a.k]).forEach(a => { if (!gruppen.has(a.gr)) gruppen.set(a.gr, a); });
+    const liste = [...gruppen.values()].sort((x, y) => String(AUSGEBLENDET[y.k].t || "").localeCompare(String(AUSGEBLENDET[x.k].t || "")));
+    box.innerHTML = `<div class="empf-kopf"><h2>🚫 Ausgeblendet (${liste.length})</h2>
+      <p>Diese Autos hast du mit ✕ aus allen Listen, Empfehlungen und Schnäppchen entfernt – auch wenn die Suche sie wieder findet.
+      Mit „Wieder einblenden“ holst du eins zurück. Gespeichert ist das in diesem Browser (am Handy und PC also jeweils getrennt).</p>
+      ${liste.length > 1 ? `<button type="button" class="k3" data-zurueck="alle" style="flex:none">↩ Alle wieder einblenden</button>` : ""}
+      ${!liste.length ? `<p class="leer-hinweis">Noch nichts ausgeblendet. Tippe bei einem Auto auf das ✕ oben im Foto.</p>` : ""}</div>` +
+      liste.map(a => `<article class="empf-karte weg-karte">
+        <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
+          ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="weg-ohne">kein Foto</span>`}
+        </button>
+        <div class="empf-inhalt">
+          <div class="preis">${a.p ? zahl(a.p) + " " + esc(a.w) : "Preis auf Anfrage"}</div>
+          <div class="titel">${esc(a.t)}</div>
+          <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", `${FLAGGE[a.la] || ""} ${esc(a.la)}`, esc(a.q)].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+          <div class="klein">ausgeblendet am ${datum(AUSGEBLENDET[a.k].t)}${a.on ? "" : " · inzwischen offline"}</div>
+          <div class="knoepfe2">
+            <button type="button" class="k3" data-zurueck="${esc(a.k)}">↩ Wieder einblenden</button>
+            <a class="k3 k3-link" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
+          </div>
+        </div></article>`).join("");
+    return;
+  }
   if (ANSICHT === "wieder") {
     const neu = AUTOS.filter(a => a.wd && a.on).sort((x, y) => (y.gef || "").localeCompare(x.gef || ""));
     const pause = AUTOS.filter(a => a.ub && a.ub.length && a.on && !a.wd);
@@ -2549,7 +2589,7 @@ function empfZeichnen() {
         pause.map(a => { const r = empfehlung(a); return empfKarte({a, ...r}, "⏸").replace("#⏸", "⏸"); }).join("") : "");
     return;
   }
-  const kand = (EMPF_MIT_FILTER ? (GEFILTERT || []) : AUTOS).filter(a => a.on && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
+  const kand = (EMPF_MIT_FILTER ? (GEFILTERT || []) : AUTOS).filter(a => a.on && !AUSGEBLENDET[a.k] && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
   const best = new Map();
   kand.forEach(a => {
     const r = {a, ...empfehlung(a)}, alt = best.get(a.gr);
@@ -2589,7 +2629,38 @@ function ansichtSetzen(v) {
   if (box && box.style) box.style.display = liste ? "none" : "";
   if (!liste) empfZeichnen();
 }
+function wegZahl() {
+  const n = new Set(AUTOS.filter(a => AUSGEBLENDET[a.k]).map(a => a.gr)).size;
+  const z = $("weg-zahl");
+  if (z) z.textContent = n ? `(${n})` : "";
+}
 document.addEventListener("click", e => {
+  const w = e.target.closest("[data-weg]");
+  if (w) {
+    e.stopPropagation();
+    const a = AUTOS.find(x => x.k === w.dataset.weg);
+    if (!a) return;
+    // dasselbe Auto auf anderen Seiten gleich mit ausblenden
+    const zeit = new Date().toISOString();
+    AUTOS.filter(x => x.gr === a.gr).forEach(x => { AUSGEBLENDET[x.k] = {t: zeit}; });
+    VGL = VGL.filter(k => !AUSGEBLENDET[k]); vglSichern();
+    ausgeblendetSichern(); wegZahl();
+    if (document.getElementById("detail") && w.closest("#d-info") && typeof detailZu === "function") detailZu();
+    const karte = document.querySelector(`#liste article[data-gr="${a.gr}"]`);
+    if (karte) karte.remove();
+    if (ANSICHT && ANSICHT !== "liste") empfZeichnen();
+    document.querySelectorAll(`.top-karte[data-top="${CSS.escape(a.k)}"]`).forEach(x => x.remove());
+    meldung("🚫 Ausgeblendet – zurückholen im Reiter „Ausgeblendet“");
+    return;
+  }
+  const z = e.target.closest("[data-zurueck]");
+  if (z) {
+    if (z.dataset.zurueck === "alle") AUSGEBLENDET = {};
+    else { const a = AUTOS.find(x => x.k === z.dataset.zurueck); AUTOS.filter(x => !a || x.gr === a.gr).forEach(x => delete AUSGEBLENDET[x.k]); delete AUSGEBLENDET[z.dataset.zurueck]; }
+    ausgeblendetSichern(); wegZahl(); zeigen(); empfZeichnen();
+    meldung("↩ Wieder eingeblendet");
+    return;
+  }
   const b = e.target.closest("[data-ansicht]");
   if (b) { ansichtSetzen(b.dataset.ansicht); return; }
   const d = e.target.closest("[data-empf-detail]");
@@ -2599,6 +2670,7 @@ document.addEventListener("click", e => {
   const n = AUTOS.filter(a => a.on && (a.wd || (a.ub && a.ub.length))).length;
   if (n && $("wieder-zahl")) $("wieder-zahl").textContent = `(${n})`;
 })();
+wegZahl();
 ansichtSetzen(ANSICHT);
 
 // ---- Detailansicht: alle Fotos groß + alle Infos ----
