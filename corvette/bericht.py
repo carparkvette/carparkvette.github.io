@@ -961,6 +961,21 @@ VORLAGE = r"""<!DOCTYPE html>
   html.dunkel .kennzahlen > div { background: #262b36; }
   html.dunkel .diagramm .raster { stroke: #2a303c; }
   article.verschwindet { opacity: 0; transform: scale(.97); transition: opacity .35s, transform .35s; }
+  .mehr-filter > summary { cursor: pointer; list-style: none; padding: 8px 0; }
+  .mehr-filter > summary::-webkit-details-marker { display: none; }
+  .mehr-filter[open] > summary { margin-bottom: 4px; }
+  .mehr-zahl { color: var(--akzent, #d1091c); font-weight: 800; }
+  .fg-unter { margin: 12px 0 6px; font-size: .78rem; color: var(--leise); text-transform: uppercase; letter-spacing: .05em; }
+  .breit-feld { grid-column: 1 / -1; }
+  .aktive-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 20px 0; }
+  .aktive-filter:empty { display: none; }
+  .af-titel { font-size: .8rem; color: var(--leise); font-weight: 700; }
+  .af { border: 0; border-radius: 999px; padding: 5px 10px; background: #fee2e2; color: #991b1b; font-size: .82rem; cursor: pointer; font-family: inherit; }
+  .af b { margin-left: 3px; }
+  .af-alle { background: transparent; color: var(--leise); text-decoration: underline; }
+  .weitere-seiten { margin: 30px 20px; opacity: .85; font-size: .9rem; }
+  html.dunkel .af { background: #450a0a; color: #fca5a5; }
+  @media (max-width: 700px) { .aktive-filter { margin-left: 10px; margin-right: 10px; } }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -1194,14 +1209,10 @@ try {
   </div>
 
   <section class="fgruppe">
-    <h3 class="fg-titel">🔎 Suchen &amp; Sortieren</h3>
+    <h3 class="fg-titel">⭐ Die wichtigsten</h3>
     <div class="fgrid">
-      <label class="breit">Suche<input type="search" id="f-suche" placeholder="z. B. Z06, rot, Texas, VIN …"></label>
+      <label class="breit">Suche<input type="search" id="f-suche" placeholder="z. B. Z51, rot, Texas, VIN …"></label>
       <label class="breit">Sortierung
-        <select id="f-fotos" title="Autos ohne Fotos bzw. mit nicht erreichbarem Bildserver">
-          <option value="mit" selected>📷 Nur Autos mit Fotos</option>
-          <option value="alle">Auch Autos ohne Fotos zeigen</option>
-        </select>
         <select id="f-sort">
           <option value="preis-auf">Preis: niedrigster zuerst</option>
           <option value="dp-auf">Preis fertig in DE (inkl. Import): niedrigster zuerst</option>
@@ -1216,6 +1227,22 @@ try {
           <option value="online-neu">Zuletzt online gegangen zuerst</option>
           <option value="ende">Auktionen: endet zuerst</option>
         </select></label>
+      <label>Preis bis (€)<input class="zahl" type="number" id="f-pmax" min="0" step="1000" placeholder="egal"></label>
+      <label>km bis<input class="zahl" type="number" id="f-kmmax" min="0" step="10000" placeholder="egal"></label>
+      <label>Baujahr von<select id="f-jvon"></select></label>
+      <label>Baujahr bis<select id="f-jbis"></select></label>
+      <div class="mw-feld" id="getriebe-box-feld"><span class="mw-titel">Getriebe</span>
+        <details class="mw" id="getriebe-box"><summary><span id="getriebe-text">Alle</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-getriebe"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
+      <div class="mw-feld" id="var-box-feld"><span class="mw-titel">Variante</span>
+        <details class="mw" id="var-box"><summary><span id="var-text">Alle Varianten</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-var"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
+      <div class="mw-feld" id="land-box-feld"><span class="mw-titel">Länder</span>
+        <details class="mw" id="land-box"><summary><span id="land-text">Alle Länder</span></summary>
+          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-gruppe="alle">Alle</button><button type="button" data-gruppe="europa">🇪🇺 Europa</button><button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button><button type="button" data-gruppe="de">🇩🇪 nur DE</button></div><div class="mw-liste" id="f-laender"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
       <label>Auktionen
         <select id="f-auktion">
           <option value="">anzeigen</option>
@@ -1225,12 +1252,11 @@ try {
     </div>
   </section>
 
-  <section class="fgruppe">
-    <h3 class="fg-titel">💶 Preis &amp; Kilometer</h3>
+  <details class="fgruppe mehr-filter" id="mehr-filter">
+    <summary class="fg-titel">➕ Weitere Filter <span class="mehr-zahl" id="mehr-zahl"></span></summary>
+    <h4 class="fg-unter">💶 Preis</h4>
     <div class="fgrid">
       <label>Preis ab (€)<input class="zahl" type="number" id="f-pmin" min="0" step="1000" placeholder="egal"></label>
-      <label>Preis bis (€)<input class="zahl" type="number" id="f-pmax" min="0" step="1000" placeholder="egal"></label>
-      <label>km bis<input class="zahl" type="number" id="f-kmmax" min="0" step="10000" placeholder="egal"></label>
       <label>Preis gilt für
         <select id="f-pbasis">
           <option value="e">Kaufpreis</option>
@@ -1247,20 +1273,15 @@ try {
           <div class="mw-panel"><div class="mw-liste" id="f-art"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
     </div>
-  </section>
-
-  <section class="fgruppe">
-    <h3 class="fg-titel">🚗 Das Auto</h3>
+    <h4 class="fg-unter">🚗 Das Auto</h4>
     <div class="fgrid">
-      <label>Baujahr von<select id="f-jvon"></select></label>
-      <label>Baujahr bis<select id="f-jbis"></select></label>
-      <div class="mw-feld" id="getriebe-box-feld"><span class="mw-titel">Getriebe</span>
-        <details class="mw" id="getriebe-box"><summary><span id="getriebe-text">Alle</span></summary>
-          <div class="mw-panel"><div class="mw-liste" id="f-getriebe"></div><button type="button" class="mw-fertig">Fertig</button></div>
-        </details></div>
       <div class="mw-feld" id="farbe-box-feld"><span class="mw-titel">Farbe</span>
         <details class="mw" id="farbe-box"><summary><span id="farbe-text">Alle Farben</span></summary>
           <div class="mw-panel"><div class="mw-liste" id="f-farbe"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div>
+      <div class="mw-feld" id="zustand-box-feld"><span class="mw-titel">Zustand</span>
+        <details class="mw" id="zustand-box"><summary><span id="zustand-text">Alle Zustände</span></summary>
+          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-zgruppe="alle">Alle</button><button type="button" data-zgruppe="fahrbereit">nur ohne Schaden</button></div><div class="mw-liste" id="f-zustand"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
       <label><span id="f-c5-titel">Richtiges Modell?</span>
         <select id="f-c5" title="✔ sicher: Fahrgestellnummer, Modelljahr oder Modellname im Inserat bestätigen es.&#10;❔ wahrscheinlich: nur aus Erstzulassung, Motor oder PS geschlossen – im Inserat nachprüfen.">
@@ -1273,36 +1294,22 @@ try {
           <option value="alle">anzeigen</option>
           <option value="nur">nur diese</option>
         </select></label>
-      <div class="mw-feld" id="var-box-feld"><span class="mw-titel">Variante</span>
-        <details class="mw" id="var-box"><summary><span id="var-text">Alle Varianten</span></summary>
-          <div class="mw-panel"><div class="mw-liste" id="f-var"></div><button type="button" class="mw-fertig">Fertig</button></div>
-        </details></div>
-      <div class="mw-feld" id="zustand-box-feld"><span class="mw-titel">Zustand</span>
-        <details class="mw" id="zustand-box"><summary><span id="zustand-text">Alle Zustände</span></summary>
-          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-zgruppe="alle">Alle</button><button type="button" data-zgruppe="fahrbereit">nur ohne Schaden</button></div><div class="mw-liste" id="f-zustand"></div><button type="button" class="mw-fertig">Fertig</button></div>
-        </details></div>
+      <div id="ausst-gruppe" class="breit-feld"><div class="mw-feld" id="ausst-box-feld"><span class="mw-titel">Muss haben <small class="fg-hinweis">(alle angehakten)</small></span>
+        <details class="mw" id="ausst-box"><summary><span id="ausst-text">egal</span></summary>
+          <div class="mw-panel"><div class="mw-liste" id="f-ausst"></div><button type="button" class="mw-fertig">Fertig</button></div>
+        </details></div></div>
     </div>
-  </section>
-
-  <section class="fgruppe">
-    <h3 class="fg-titel">🌍 Wo &amp; woher</h3>
+    <h4 class="fg-unter">🌍 Woher</h4>
     <div class="fgrid">
-      <div class="mw-feld" id="land-box-feld"><span class="mw-titel">Länder</span>
-        <details class="mw" id="land-box"><summary><span id="land-text">Alle Länder</span></summary>
-          <div class="mw-panel"><div class="mw-schnell"><button type="button" data-gruppe="alle">Alle</button><button type="button" data-gruppe="europa">🇪🇺 Europa</button><button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button><button type="button" data-gruppe="de">🇩🇪 nur DE</button></div><div class="mw-liste" id="f-laender"></div><button type="button" class="mw-fertig">Fertig</button></div>
-        </details></div>
       <div class="mw-feld" id="quelle-box-feld"><span class="mw-titel">Quellen (Webseiten)</span>
         <details class="mw" id="quelle-box"><summary><span id="quelle-text">Alle Quellen</span></summary>
           <div class="mw-panel"><div class="mw-schnell"><button type="button" data-qgruppe="alle">Alle</button><button type="button" data-qgruppe="ohne-auktion">ohne Unfall-Auktionen</button><button type="button" data-qgruppe="nur-auktion">nur Auktionen</button></div><div class="mw-liste" id="f-quellen"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
       <label>Entfernung bis (km)<input class="zahl" type="number" id="f-dmax" min="0" step="100" placeholder="egal"></label>
     </div>
-  </section>
-
-  <section class="fgruppe">
-    <h3 class="fg-titel">⭐ Meine Liste</h3>
+    <h4 class="fg-unter">👁 Anzeigen</h4>
     <div class="fgrid">
-      <label class="breit">Anzeigen
+      <label class="breit">Welche Autos
         <select id="f-status">
           <option value="online">Nur online</option>
           <option value="offline">Nur nicht mehr online</option>
@@ -1315,18 +1322,13 @@ try {
           <option value="vergleich">⚖ Nur meine Vergleichsliste</option>
           <option value="gesehen">👁 Nur schon angeschaute</option>
         </select></label>
+      <label class="breit">Fotos
+        <select id="f-fotos" title="Autos ohne Fotos bzw. mit nicht erreichbarem Bildserver">
+          <option value="mit" selected>📷 Nur Autos mit Fotos</option>
+          <option value="alle">Auch Autos ohne Fotos zeigen</option>
+        </select></label>
     </div>
-  </section>
-
-  <section class="fgruppe" id="ausst-gruppe">
-    <h3 class="fg-titel">🧰 Ausstattung</h3>
-    <div class="fgrid">
-      <div class="mw-feld" id="ausst-box-feld"><span class="mw-titel">Muss haben <small class="fg-hinweis">(alle angehakten)</small></span>
-        <details class="mw" id="ausst-box"><summary><span id="ausst-text">egal</span></summary>
-          <div class="mw-panel"><div class="mw-liste" id="f-ausst"></div><button type="button" class="mw-fertig">Fertig</button></div>
-        </details></div>
-    </div>
-  </section>
+  </details>
   <span id="mehr-aktiv" hidden></span>
   <button class="leer" id="f-reset">↺ Alle Filter zurücksetzen</button>
 </div>
@@ -1336,17 +1338,18 @@ try {
   <span class="klein">Gemerkte Autos (⭐ auf dem Foto) meldet der PC immer, wenn sie billiger werden oder verschwinden.
     Nach dem Merken einmal hier klicken – die Datei landet im Download-Ordner.</span>
 </div>
-<details class="suchlinks markt" id="markt"></details>
-<details class="suchlinks">
-  <summary>🔎 Weitere Seiten, Auktionen, Makler &amp; Preisarchive (zum selbst Nachschauen)</summary>
-  <p>Diese Seiten lassen keine automatische Suche zu. Tipp: Dort einmal ein kostenloses Konto anlegen
-     und einen <b>E-Mail-Suchauftrag</b> für dein Auto speichern – dann meldet sich die Seite bei dir.</p>
-  <div class="links">__SUCHLINKS__</div>
-</details>
+<details class="suchlinks markt" id="markt" style="display:none"></details>
+<div class="aktive-filter" id="aktive-filter"></div>
 <div class="info" id="info"></div>
 <button class="nach-oben" id="nach-oben">⬆ Filter</button>
 <main id="liste"></main>
 <section class="empf" id="empf" style="display:none"></section>
+<details class="suchlinks weitere-seiten">
+  <summary>🔎 Weitere Seiten zum selbst Nachschauen</summary>
+  <p>Diese Seiten lassen keine automatische Suche zu. Tipp: Dort einmal ein kostenloses Konto anlegen
+     und einen <b>E-Mail-Suchauftrag</b> für dein Auto speichern – dann meldet sich die Seite bei dir.</p>
+  <div class="links">__SUCHLINKS__</div>
+</details>
 
 <div id="detail"><div class="d-fenster">
   <button id="d-zu" aria-label="Schließen">×</button>
@@ -1640,7 +1643,10 @@ var AUSGEBLENDET = {};
 // Fotos: in der Cloud geprüft (a.fk) + im Browser nicht geladen (FOTO_KAPUTT, wird bei jedem Besuch neu getestet)
 var FOTO_KAPUTT = {};
 try { FOTO_KAPUTT = JSON.parse(localStorage.getItem("foto-kaputt") || "{}"); } catch (e) {}
-function hatFotos(a) { return !!a.img && !a.fk && !FOTO_KAPUTT[a.k]; }
+var FOTO_HOST_KAPUTT = {}, FOTO_HOST_FEHLER = {};
+try { FOTO_HOST_KAPUTT = JSON.parse(localStorage.getItem("foto-host-kaputt") || "{}"); } catch (e) {}
+function fotoHost(u) { const m = /^https?:\/\/([^\/?#]+)/.exec(u || ""); return m ? m[1] : ""; }
+function hatFotos(a) { return !!a.img && !a.fk && !FOTO_KAPUTT[a.k] && !FOTO_HOST_KAPUTT[fotoHost(a.img)]; }
 function NUR_MIT_FOTOS() { const f = document.getElementById("f-fotos"); return !f || f.value !== "alle"; }
 try { AUSGEBLENDET = JSON.parse(localStorage.getItem("ausgeblendet-" + PROF) || "{}"); } catch (e) {}
 function ausgeblendetSichern() { try { localStorage.setItem("ausgeblendet-" + PROF, JSON.stringify(AUSGEBLENDET)); } catch (e) {} }
@@ -1858,6 +1864,7 @@ function zeigen() {
   karteBeobachten();
   besuchHinweis();
   GEFILTERT = liste;
+  aktiveFilter();
   if (ANSICHT && ANSICHT !== "liste") empfZeichnen();
 }
 
@@ -2120,6 +2127,17 @@ function fotoFehler(img) {
   const bild = img.closest && img.closest(".bild");
   if (bild && bild.dataset.k && !bild.closest("#d-info")) {
     FOTO_KAPUTT[bild.dataset.k] = Date.now();
+    // Bildserver, die aus Europa nicht antworten: ab 2 Fehlern alle Autos dieses Servers verstecken
+    const host = fotoHost(img.getAttribute("src"));
+    if (host) {
+      FOTO_HOST_FEHLER[host] = (FOTO_HOST_FEHLER[host] || 0) + 1;
+      if (FOTO_HOST_FEHLER[host] >= 2 && !FOTO_HOST_KAPUTT[host]) {
+        FOTO_HOST_KAPUTT[host] = Date.now();
+        try { localStorage.setItem("foto-host-kaputt", JSON.stringify(FOTO_HOST_KAPUTT)); } catch (e) {}
+        clearTimeout(fotoFehler.t);
+        fotoFehler.t = setTimeout(() => { if (NUR_MIT_FOTOS()) zeigen(); }, 1500);
+      }
+    }
     try { localStorage.setItem("foto-kaputt", JSON.stringify(FOTO_KAPUTT)); } catch (e) {}
     const art = bild.closest("article");
     if (art && NUR_MIT_FOTOS() && !art.querySelector(".reiter-leiste")) { art.classList.add("verschwindet"); setTimeout(() => art.remove(), 400); return; }
@@ -2129,6 +2147,22 @@ function fotoFehler(img) {
 }
 // Bei jedem Besuch: Laden die Fotos der versteckten Autos inzwischen wieder?
 setTimeout(() => {
+  // Gesperrte Bildserver: je ein Foto neu testen – antwortet er wieder, sind seine Autos zurück
+  Object.keys(FOTO_HOST_KAPUTT).forEach(host => {
+    const a = (typeof AUTOS !== "undefined") && AUTOS.find(x => x.on && fotoHost(x.img) === host);
+    if (!a) { delete FOTO_HOST_KAPUTT[host]; return; }
+    const test = new Image();
+    test.referrerPolicy = "no-referrer";
+    test.onload = () => {
+      if (test.naturalWidth <= 60) return;
+      delete FOTO_HOST_KAPUTT[host];
+      try { localStorage.setItem("foto-host-kaputt", JSON.stringify(FOTO_HOST_KAPUTT)); } catch (e) {}
+      if (typeof meldung === "function") meldung("📷 Ein Bildserver antwortet wieder – seine Autos sind zurück");
+      zeigen();
+    };
+    test.src = a.img;
+  });
+  try { localStorage.setItem("foto-host-kaputt", JSON.stringify(FOTO_HOST_KAPUTT)); } catch (e) {}
   const pruefen = Object.keys(FOTO_KAPUTT).slice(0, 150);
   let offen = pruefen.length, wieder = 0;
   pruefen.forEach(k => {
@@ -2376,7 +2410,6 @@ document.addEventListener("click", e => {
   const s = e.target.closest("[data-teilen]");
   if (s) { e.stopPropagation(); const a = AUTOS.find(x => x.k === s.dataset.teilen); if (a) teilen(a); }
 });
-topSchnaeppchen();
 vglLeiste();
 
 // ================= Empfehlungen & wieder eingestellte Autos =================
@@ -2922,7 +2955,7 @@ function marktAnsicht() {
     <h3>Preis nach Baujahr</h3>
     <div class="legende"><span><i style="background:#2563eb"></i>Europa</span><span><i style="background:#dc2626"></i>USA/Kanada fertig in DE</span><span class="klein">(Anzahl Angebote)</span></div>
     ${balken}
-  </div>${verkauftAnsicht()}`;
+  </div><div class="empf-kopf"><details class="markt" open>${$("markt").innerHTML}</details></div>${verkauftAnsicht()}`;
 }
 function verkauftAnsicht() {
   const weg = AUTOS.filter(a => !a.on && a.off && !a.wn && !AUSGEBLENDET[a.k]).sort((x, y) => (y.off || "").localeCompare(x.off || ""));
@@ -3028,6 +3061,56 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTAL
   };
 })();
 
+// ================= Aktive Filter als Kästchen mit ✕ =================
+function filterStandard(f) {
+  return {"f-sort": "preis-auf", "f-status": "online", "f-pbasis": "e", "f-fotos": "mit"}[f] || "";
+}
+const FILTER_NAMEN = {"f-suche": "Suche", "f-pmax": "Preis bis", "f-pmin": "Preis ab", "f-kmmax": "km bis", "f-jvon": "Baujahr ab",
+  "f-jbis": "Baujahr bis", "f-auktion": "Auktionen", "f-pbasis": "Preis", "f-deal": "Markt", "f-c5": "Modell", "f-umbau": "Umbauten",
+  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-paket": "Paket", "f-punkte": "Punkte ab"};
+function aktiveFilter() {
+  const box = document.getElementById("aktive-filter");
+  if (!box || !box.insertAdjacentHTML) return;
+  const teile = [];
+  FELDER.forEach(f => {
+    if (f === "f-sort" || !$(f) || $(f).value === filterStandard(f) || $(f).value == null) return;
+    const el = $(f);
+    let wert = el.tagName === "SELECT" && el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : el.value;
+    if (/pmax|pmin/.test(f)) wert = zahl(+el.value) + " €"; else if (/kmmax|dmax/.test(f)) wert = zahl(+el.value) + " km";
+    teile.push({art: "feld", id: f, text: `${FILTER_NAMEN[f] || f}: ${wert}`});
+  });
+  document.querySelectorAll("details.mw.aktiv").forEach(d => {
+    const titel = d.parentElement && d.parentElement.querySelector(".mw-titel");
+    const sum = d.querySelector("summary");
+    teile.push({art: "mw", id: d.id, text: `${titel ? titel.childNodes[0].textContent.trim() : ""}: ${sum ? sum.textContent.trim() : ""}`});
+  });
+  const mehr = document.getElementById("mehr-filter");
+  if (mehr) {
+    const n = [...mehr.querySelectorAll("select, input, details.mw")].filter(x =>
+      x.classList && x.classList.contains("mw") ? x.classList.contains("aktiv") : x.id && x.value !== filterStandard(x.id) && x.type !== "checkbox").length;
+    const z = document.getElementById("mehr-zahl");
+    if (z) z.textContent = n ? `(${n} aktiv)` : "";
+  }
+  box.innerHTML = teile.length ? `<span class="af-titel">Aktive Filter:</span>` + teile.map(x =>
+    `<button type="button" class="af" data-af-art="${x.art}" data-af="${x.id}">${esc(x.text)} <b>✕</b></button>`).join("") +
+    `<button type="button" class="af af-alle" data-af-art="alle">alle zurücksetzen</button>` : "";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-af-art]");
+  if (!b) return;
+  const art = b.dataset.afArt, id = b.dataset.af;
+  if (art === "alle") { $("f-reset").click(); return; }
+  if (art === "feld") $(id).value = filterStandard(id);
+  if (art === "mw") {
+    const d = $(id);
+    if (id === "zustand-box") d.querySelectorAll(".chip[data-z]").forEach(c => c.classList.add("an"));
+    else d.querySelectorAll(".chip.an").forEach(c => c.classList.remove("an"));
+    if (typeof landText === "function") landText();
+    if (typeof quelleText === "function") quelleText();
+  }
+  zeigen();
+});
+
 // ---- Detailansicht: alle Fotos groß + alle Infos ----
 let dFotos = [], dNr = 0, dAuto = null;
 function detailOeffnen(a) {
@@ -3124,7 +3207,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.mw[open]").forEach(d => d.open = false); });
 $("f-reset").onclick = () => {
-  FELDER.forEach(f => $(f).value = f === "f-sort" ? "preis-auf" : f === "f-status" ? "online" : f === "f-pbasis" ? "e" : "");
+  FELDER.forEach(f => $(f).value = filterStandard(f));
   document.querySelectorAll(".chip[data-z]").forEach(c => c.classList.add("an"));
   document.querySelectorAll(".chip[data-a]").forEach(c => c.classList.remove("an"));
   document.querySelectorAll(".chip[data-l]").forEach(c => c.classList.remove("an"));
