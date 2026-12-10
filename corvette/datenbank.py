@@ -90,7 +90,7 @@ def koordinaten_setzen(db, schluessel, lat, lon):
 
 
 def speichern(db: sqlite3.Connection, quelle: str, fahrzeuge: list[Fahrzeug],
-              vollstaendig: bool) -> dict:
+              vollstaendig: bool, profile_ids=None) -> dict:
     """Trägt die Funde einer Webseite ein. Gibt eine kleine Statistik zurück."""
     zeit = jetzt()
     statistik = {"neu": 0, "bekannt": 0, "preis_geaendert": 0, "verschwunden": 0, "wieder_da": 0,
@@ -130,8 +130,14 @@ def speichern(db: sqlite3.Connection, quelle: str, fahrzeuge: list[Fahrzeug],
 
     if vollstaendig:
         # Alles von dieser Quelle, was jetzt fehlt, ist nicht mehr online.
-        noch_online = db.execute("SELECT schluessel FROM fahrzeuge WHERE quelle=? AND online=1",
-                                 (quelle,)).fetchall()
+        # Nur Autos der gerade durchsuchten Fahrzeugfamilie (sonst würde die Mustang-Suche alle Corvettes "verlieren")
+        if profile_ids:
+            noch_online = db.execute(
+                f"SELECT schluessel FROM fahrzeuge WHERE quelle=? AND online=1 AND COALESCE(profil,'c5') IN ({','.join('?' * len(profile_ids))})",
+                (quelle, *profile_ids)).fetchall()
+        else:
+            noch_online = db.execute("SELECT schluessel FROM fahrzeuge WHERE quelle=? AND online=1",
+                                     (quelle,)).fetchall()
         for zeile in noch_online:
             if zeile["schluessel"] not in gesehen:
                 statistik["verschwunden"] += 1

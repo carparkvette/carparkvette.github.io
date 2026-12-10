@@ -28,7 +28,7 @@ def _suchen(melde, basis, kuerzel, von, bis):
     funde, gesamt = {}, None
     for seite in range(10):
         anfrage = {"query": ["*"], "page": seite, "size": 100, "filter": {
-            "MAKE": ['lot_make_desc:"CHEVROLET"'], "MODL": ['lot_model_desc:"CORVETTE"'],
+            "MAKE": [f'lot_make_desc:"{profile.F("MARKE")}"'], "MODL": [f'lot_model_desc:"{profile.F("MODELL")}"'],
             "YEAR": [f"lot_year:[{von} TO {bis}]"]}}
         antwort = abrufen(basis + "/public/lots/search-results", daten=json.dumps(anfrage).encode(),
                           kopfzeilen={"Content-Type": "application/json", "Accept": "application/json"})
@@ -93,7 +93,7 @@ def _umwandeln(los: dict, basis: str, kuerzel: str):
         meilen=lauf if echt and not in_km else None, km=lauf if echt and in_km else None,
         ort=f"{(los.get('locCity') or '').title()}, {los.get('locState') or ''}".strip(", "),
         plz=(los.get("zip") or "").split(" ")[0], modelljahr=los.get("lcy"),
-        modell=f"Chevrolet {los.get('lm') or ''}", beschreibung=beschreibung,
+        modell=f"{profile.F('Marke')} {los.get('lm') or ''}", beschreibung=beschreibung,
         fotos=[bild.replace("_thb.", "_ful.")] if bild else [],
         verkaeufer="Copart-Auktion", vin="", lat=los.get("lat"), lon=los.get("long"),
         getriebe=(los.get("tsmn") or "").title(), farbe=(los.get("clr") or "").title(),

@@ -5,18 +5,20 @@ Die Suchseite enthält die Ergebnisse im Next.js-Datenblock (pageProps.searchRes
 """
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import abrufen, json_aus_skript
 
 NAME = "Polovni Automobili"
 KUERZEL = "polovni"
-BASIS = "https://www.polovniautomobili.com/auto-oglasi/pretraga?brand=chevrolet&model%5B%5D=corvette"
+def _basis():
+    return f"https://www.polovniautomobili.com/auto-oglasi/pretraga?brand={profile.F('marke')}&model%5B%5D={profile.F('modell')}"
 
 
 def suchen(melde=print):
     funde, gesamt = {}, 0
     for seite in range(1, 20):
-        daten = json_aus_skript(abrufen(BASIS + (f"&page={seite}" if seite > 1 else "")))
+        daten = json_aus_skript(abrufen(_basis() + (f"&page={seite}" if seite > 1 else "")))
         sr = daten["props"]["pageProps"].get("searchResults") or {}
         gesamt = sr.get("totalItems") or 0
         for r in sr.get("results") or []:

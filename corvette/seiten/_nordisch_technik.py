@@ -9,6 +9,7 @@ import json
 import re
 import urllib.parse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen
 
@@ -18,7 +19,7 @@ EINHEIT_KM = {"SCANDINAVIAN_MILE": 10, "KILOMETER": 1, "MILE": 1.609344}
 def suchen(basis: str, kuerzel: str, land: str, melde=print):
     funde, gelesen, gesamt = {}, 0, None
     for seite in range(1, 60):
-        url = f"{basis}/mobility/search/car?" + urllib.parse.urlencode({"q": "corvette", "page": seite})
+        url = f"{basis}/mobility/search/car?" + urllib.parse.urlencode({"q": profile.F("modell"), "page": seite})
         daten = _ergebnisse(abrufen(url))
         gesamt = ((daten.get("metadata") or {}).get("result_size") or {}).get("match_count", 0)
         docs = daten.get("docs") or []

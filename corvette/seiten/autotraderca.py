@@ -40,8 +40,8 @@ def suchen(melde=print):
 
 
 def _adresse(von, bis, seite):
-    p = {"atype": "C", "cy": "CA", "offer": "N,U", "damaged_listing": "include", "cat": "ma19gr200239",
-         "mmmv": "19|||", "modelyearfrom": von, "modelyearto": bis, "sort": "age", "desc": "1", "page": seite}
+    p = {"atype": "C", "cy": "CA", "offer": "N,U", "damaged_listing": "include", "cat": profile.F("atca_cat"),
+         "mmmv": profile.F("atca_mmmv"), "modelyearfrom": von, "modelyearto": bis, "sort": "age", "desc": "1", "page": seite}
     return f"{BASIS}/lst?" + urllib.parse.urlencode(p, safe="|,")
 
 

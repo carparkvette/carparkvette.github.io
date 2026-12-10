@@ -8,6 +8,7 @@ import html as html_lib
 import json
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen
 
@@ -56,7 +57,7 @@ def _umwandeln(a: dict, kuerzel: str, land: str):
         land_code=land, preis=preis.get("value"), waehrung=preis.get("currencyCode") or "EUR",
         km=int(km) if km and str(km).isdigit() else None,
         ort=", ".join(x for x in (ort.get("cityName"), ort.get("regionName")) if x),
-        erstzulassung=str(p.get("year") or ""), modell=f"Chevrolet {p.get('model') or ''}",
+        erstzulassung=str(p.get("year") or ""), modell=f"{profile.F('Marke')} {p.get('model') or ''}",
         beschreibung=beschreibung, fotos=[f.split(";")[0] + ";s=1280x960" for f in a.get("photos") or []],
         verkaeufer=(a.get("user") or {}).get("company_name") or ("Händler" if a.get("isBusiness") else "Privat"),
         vin=p.get("vin") or "", lat=karte.get("lat"), lon=karte.get("lon"),

@@ -12,8 +12,9 @@ Wichtige japanische Wörter:
 import html as html_lib
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
-from .werkzeug import SeitenFehler, abrufen
+from .werkzeug import SeitenFehler, Uebersprungen, abrufen
 
 NAME = "CarSensor (Japan)"
 KUERZEL = "carsensor"
@@ -40,6 +41,8 @@ def _praefektur(s: str) -> str:
 
 
 def suchen(melde=print):
+    if profile.FAMILIE not in (None, "corvette"):
+        raise Uebersprungen("CarSensor: nur für die Corvette eingerichtet")
     funde, gesamt = {}, None
     for seite in range(1, 30):
         try:

@@ -24,15 +24,17 @@ BASIS = "https://www.iaai.com"
 def suchen(melde=print):
     funde = {}
     jahre = sorted({j for p in profile.aktive() if p.versicherungsauktionen for j in p.modelljahre})
-    for jahr in jahre:
-        html = abrufen(f"{BASIS}/Search?Keyword={jahr}+corvette", zeitlimit=180)
+    # Mustang: nur V8-Versionen suchen (sonst über 100 Treffer pro Jahr durch V6/EcoBoost)
+    begriffe = ["corvette"] if profile.F("modell") == "corvette" else ["mustang+gt", "mustang+shelby", "mustang+boss"]
+    for jahr, begriff in [(j, b) for j in jahre for b in begriffe]:
+        html = abrufen(f"{BASIS}/Search?Keyword={jahr}+{begriff}", zeitlimit=180)
         m = re.search(r'id="ResultCount"[^>]*value="(\d+)"', html)
         if not m:
             raise SeitenFehler("IAAI: Trefferzahl nicht gefunden – Seite umgebaut oder gesperrt?")
         gesamt = int(m.group(1))
         zeilen = html.split('class="table-row table-row-border"')[1:]
         if gesamt > len(zeilen):
-            raise SeitenFehler(f"IAAI {jahr}: {gesamt} Treffer, aber nur {len(zeilen)} lesbar")
+            raise SeitenFehler(f"IAAI {jahr} {begriff}: {gesamt} Treffer, aber nur {len(zeilen)} lesbar")
         for z in zeilen:
             fz = _umwandeln(z, jahr)
             if fz:
@@ -113,7 +115,7 @@ def _umwandeln(z: str, jahr: int):
         meilen=None if "km" in meilen.lower() else meilen_zahl,
         km=meilen_zahl if "km" in meilen.lower() else None,
         ort=filiale.group(1).strip() if filiale else "", modelljahr=jahr,
-        modell="Chevrolet Corvette", beschreibung=" | ".join(t for t in teile if t) + f" | Motor: {motor}",
+        modell=profile.F("voll"), beschreibung=" | ".join(t for t in teile if t) + f" | Motor: {motor}",
         fotos=[html_lib.unescape(bild.group(1)) + "&width=1024&height=768"] if bild else [],
         verkaeufer="IAAI-Auktion", farbe=_wert(z, "Exterior Color"),
         getriebe=_wert(z, "Transmission"), hubraum=5.7 if "5.7" in motor else None,

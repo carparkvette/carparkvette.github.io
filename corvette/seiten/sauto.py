@@ -6,6 +6,7 @@ eigene Webseite benutzt. Sie liefert Baujahr, Erstzulassung, km, Preis (CZK), Or
 import json
 import urllib.parse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen
 
@@ -18,7 +19,7 @@ PRO_SEITE = 100
 def suchen(melde=print):
     funde, gelesen, gesamt = {}, 0, None
     for offset in range(0, 5000, PRO_SEITE):
-        p = {"manufacturer_model_seo": "chevrolet:corvette", "category_id": 838,
+        p = {"manufacturer_model_seo": f"{profile.F('marke')}:{profile.F('modell')}", "category_id": 838,
              "limit": PRO_SEITE, "offset": offset}
         daten = json.loads(abrufen(f"{BASIS}/api/v1/items/search?" + urllib.parse.urlencode(p),
                                    kopfzeilen={"Accept": "application/json"}))
@@ -52,12 +53,12 @@ def _umwandeln(r: dict):
                      + "?fl=exf|res,1024,768,1|wrm,/watermark/sauto.png,10,10|jpg,80,,1")
     return fahrzeug_bauen(
         quelle=KUERZEL, quell_id=r["id"], titel=r.get("name") or "",
-        link=f"{BASIS}/osobni/detail/chevrolet/corvette/{r['id']}", land_code="CZ",
+        link=f"{BASIS}/osobni/detail/{profile.F('marke')}/{profile.F('modell')}/{r['id']}", land_code="CZ",
         preis=r.get("price"), online_seit=r.get("create_date"), waehrung="CZK", km=r.get("tachometer"),
         ort=", ".join(x for x in (ort.get("municipality"), ort.get("district")) if x),
         plz=ort.get("zip") or "",
         erstzulassung=_datum(r.get("in_operation_date") or r.get("manufacturing_date")),
-        modell="Chevrolet Corvette", fotos=fotos,
+        modell=profile.F("voll"), fotos=fotos,
         getriebe=(r.get("gearbox_cb") or {}).get("name") or "",
         art="Verhandlungsbasis" if r.get("price_by_agreement") else "Festpreis",
     )

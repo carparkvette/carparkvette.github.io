@@ -33,6 +33,10 @@ TEILSUCHEN = {
         ("16380|||", 2014, None, 330, None),         # später zugelassen, max. 330 kW (C6 ohne Z06/ZR1; C7 hat 343+)
         ("19|1689||", 2014, None, 330, None),
     ],
+    "s197": [  # Ford Mustang: 5,0-l-GT ab 290 kW (V6 und 4,6 l liegen darunter); ab EZ 2015 nur bis 312 kW (S550 GT hat 310+)
+        ("29|2149||", 2010, 2014, None, 290),
+        ("29|2149||", 2015, None, 312, 290),
+    ],
     "c7z06": [  # Z06: 478 kW – ab 440 kW bleiben nur Z06/ZR1/C8 übrig, die Erkennung sortiert
         ("16380|||", 2014, None, None, 440),
         ("19|1689||", 2014, None, None, 440),

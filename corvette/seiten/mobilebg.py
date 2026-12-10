@@ -7,12 +7,14 @@ Text und Ort. Weitere Seiten: …/corvette/p-2, p-3 …
 import html as html_lib
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import abrufen
 
 NAME = "Mobile.bg"
 KUERZEL = "mobilebg"
-BASIS = "https://www.mobile.bg/obiavi/avtomobili-dzhipove/chevrolet/corvette"
+def _basis():
+    return f"https://www.mobile.bg/obiavi/avtomobili-dzhipove/{profile.F('marke')}/{profile.F('modell')}"
 
 FARBEN = {"Червен": "Rot", "Черен": "Schwarz", "Бял": "Weiß", "Сребърен": "Silber", "Сив": "Grau",
           "Тъмно сив": "Grau", "Син": "Blau", "Тъмно син": "Blau", "Жълт": "Gelb", "Зелен": "Grün",
@@ -27,7 +29,7 @@ def _text(s: str) -> str:
 def suchen(melde=print):
     funde, gesamt = {}, None
     for seite in range(1, 20):
-        url = BASIS if seite == 1 else f"{BASIS}/p-{seite}"
+        url = _basis() if seite == 1 else f"{_basis()}/p-{seite}"
         code = abrufen(url, als_text=False).decode("cp1251", errors="replace")
         if gesamt is None:
             m = re.search(r"»\s*(\d+)\s*«\s*предложения", code)
@@ -81,10 +83,10 @@ def _umwandeln(fz_id: str, teil: str):
     land = "CA" if "Канада" in ort_text else ("US" if "САЩ" in ort_text else "BG")
     foto_url = ("https:" + foto.group(1)) if foto and foto.group(1).startswith("//") else (foto.group(1) if foto else "")
     return fahrzeug_bauen(
-        quelle=KUERZEL, quell_id=fz_id, titel=_text(titel.group(1)) if titel else "Chevrolet Corvette",
-        link="https:" + link.group(1) if link else BASIS, land_code=land,
+        quelle=KUERZEL, quell_id=fz_id, titel=_text(titel.group(1)) if titel else profile.F("voll"),
+        link="https:" + link.group(1) if link else _basis(), land_code=land,
         preis=preis, waehrung=waehrung, km=km, ort=ort_text.replace("Намира се в ", "steht noch in ").replace("Канада", "Kanada (Import über Bulgarien)").replace("САЩ", "USA (Import über Bulgarien)"),
-        erstzulassung=jahr or "", modell="Chevrolet Corvette",
+        erstzulassung=jahr or "", modell=profile.F("voll"),
         beschreibung=(" · ".join(params) + " · " + _text(info.group(1))) if info else " · ".join(params),
         fotos=[foto_url] if foto_url else [], verkaeufer=_text(name.group(1)) if name else "",
         ps=ps, getriebe=getriebe, farbe=farbe,

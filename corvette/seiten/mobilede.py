@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from email.header import decode_header
 from urllib.parse import parse_qs, unquote, urlparse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, Uebersprungen
 
@@ -69,7 +70,7 @@ def autos_aus_mail(html: str, datum: str) -> list[dict]:
         block = html[pos:ende]
         text = _text(block)
         zeilen = [z.strip() for z in text.split("\n") if z.strip()]
-        titel = next((z for z in zeilen if re.search(r"corvette|chevrolet", z, re.I)), "")
+        titel = next((z for z in zeilen if re.search(profile.F("titel") + "|" + profile.F("marke"), z, re.I)), "")
         bild = re.search(r'<img[^>]+src="(https://[^"]+)"', block, re.I)
         preis = re.search(r"(\d{1,3}(?:[.\s]\d{3})+|\d{4,6})\s*(?:€|EUR)", text)
         ez = re.search(r"(?:EZ|Erstzulassung)\s*:?\s*(\d{1,2}/\d{4}|\d{4})", text)
@@ -133,10 +134,10 @@ def suchen(melde=print):
     funde = []
     for a in autos.values():
         fz = fahrzeug_bauen(
-            quelle=KUERZEL, quell_id=a["id"], titel=a["titel"] or "Chevrolet Corvette",
+            quelle=KUERZEL, quell_id=a["id"], titel=a["titel"] or profile.F("voll"),
             link=f"https://suchen.mobile.de/fahrzeuge/details.html?id={a['id']}", land_code="DE",
             preis=a["preis"], waehrung="EUR", km=a["km"], ort=a["ort"], plz=a["plz"],
-            erstzulassung=a["ez"], modell="Chevrolet Corvette",
+            erstzulassung=a["ez"], modell=profile.F("voll"),
             beschreibung=f"Aus mobile.de-Suchauftrag vom {a['datum'][:10]}: {a['text']}",
             fotos=[a["bild"]] if a["bild"] else [], ps=a["ps"],
             schaden="laut E-Mail Unfall/Schaden" if a["unfall"] else "")

@@ -8,6 +8,7 @@ import json
 import re
 from datetime import datetime, timezone
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen
 
@@ -27,7 +28,7 @@ def suchen(melde=print):
     funde = []
     for a in auktionen:
         titel = a.get("title") or ""
-        if "corvette" not in titel.lower():
+        if not re.search(profile.F("titel"), titel, re.I):
             continue
         jahr = re.search(r"\b(19\d\d|20\d\d)\b", titel)
         meilen = re.search(r"([\d,.]+)(k?)-Mile", titel)

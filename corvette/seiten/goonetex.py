@@ -8,20 +8,22 @@ Die Jahreszahl ist die japanische Erstzulassung (Jahr.Monat).
 import html as html_lib
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen
 
 NAME = "Goo-net Exchange (Japan)"
 KUERZEL = "goonetex"
 BASIS = "https://www.goo-net-exchange.com"
-LISTE = BASIS + "/usedcars/CHEVROLET/CORVETTE/"
+def _liste():
+    return BASIS + f"/usedcars/{profile.F('MARKE')}/{profile.F('MODELL')}/"
 
 
 def suchen(melde=print):
     funde, gelesen = {}, 0
     for seite in range(1, 30):
         try:
-            t = abrufen(LISTE if seite == 1 else f"{LISTE}index-{seite}.html")
+            t = abrufen(_liste() if seite == 1 else f"{_liste()}index-{seite}.html")
         except SeitenFehler:
             if seite == 1:
                 raise
@@ -29,7 +31,7 @@ def suchen(melde=print):
         bloecke = t.split('class="spread_link_new_tab"')[1:]
         neu = 0
         for b in bloecke:
-            nr = re.search(r'/usedcars/CHEVROLET/CHEVROLET_CORVETTE/(\d{10,})/', b)
+            nr = re.search(r'/usedcars/' + profile.F('MARKE') + '/(?:' + profile.F('MARKE') + '_)?' + profile.F('MODELL') + r'/(\d{10,})/', b)
             if not nr or nr.group(1) in funde:
                 continue
             funde[nr.group(1)] = _umwandeln(nr.group(1), b)
@@ -48,7 +50,7 @@ def _text(muster, b):
 
 def _umwandeln(nr: str, b: str):
     b = b[:6000]
-    titel = _text(r'class="title">(.*?)</h3>', b).replace("CHEVROLET CHEVROLET", "CHEVROLET")
+    titel = _text(r'class="title">(.*?)</h3>', b).replace(profile.F("MARKE") + " " + profile.F("MARKE"), profile.F("MARKE"))
     ort = _text(r'class="location">(.*?)</p>', b)
     preis_text = _text(r'class="car-price-frame car-price">(.*?)</', b) or _text(r'Car Price \(FOB\)(.*?)Estimated', b)
     zahl = re.sub(r"[^\d]", "", preis_text)
@@ -61,7 +63,7 @@ def _umwandeln(nr: str, b: str):
     bild = re.search(r'data-src="(https://picture\d*\.goo-net\.com/[^"]+)"', b)
     titel = titel.title()   # Jahr NICHT in den Titel: es ist die japanische Erstzulassung, kein Modelljahr
     return fahrzeug_bauen(
-        quelle=KUERZEL, quell_id=nr, titel=titel, link=f"{BASIS}/usedcars/CHEVROLET/CHEVROLET_CORVETTE/{nr}/",
+        quelle=KUERZEL, quell_id=nr, titel=titel, link=f"{BASIS}/usedcars/{profile.F('MARKE')}/{'CHEVROLET_' if profile.F('MARKE') == 'CHEVROLET' else ''}{profile.F('MODELL')}/{nr}/",
         land_code="JP", preis=int(zahl) if zahl and waehrung else None, waehrung=waehrung or "JPY",
         km=int(km.group(1).replace(",", "")) if km else None,
         erstzulassung=(f"{ez.group(2)}/{ez.group(1)}" if ez.group(2) else ez.group(1)) if ez else "", ort=ort.replace(" Japan", ""),

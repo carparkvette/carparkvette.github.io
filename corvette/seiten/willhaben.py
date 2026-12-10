@@ -5,6 +5,7 @@ PLZ/Ort, Leistung, Hubraum, alle Fotos, Zustand ("Unfallfahrzeug", "defekt" ...)
 """
 import urllib.parse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, json_aus_skript
 
@@ -18,7 +19,7 @@ PRO_SEITE = 100
 def suchen(melde=print):
     funde, gelesen, gesamt = {}, 0, None
     for seite in range(1, 30):
-        p = {"keyword": "corvette", "rows": PRO_SEITE, "page": seite}
+        p = {"keyword": profile.F("modell"), "rows": PRO_SEITE, "page": seite}
         url = f"{BASIS}/iad/gebrauchtwagen/auto/gebrauchtwagenboerse?" + urllib.parse.urlencode(p)
         ergebnis = json_aus_skript(abrufen(url))["props"]["pageProps"].get("searchResult")
         if not ergebnis:

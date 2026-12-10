@@ -10,13 +10,13 @@ bei diesem Lauf übersprungen – die Sperre wird bewusst NICHT umgangen.
 import html as html_lib
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, Teilergebnis, abrufen, zahl_aus_text
 
 NAME = "Hasznaltauto.hu"
 KUERZEL = "hasznaltauto"
 BASIS = "https://www.hasznaltauto.hu"
-SUCHE = "/szemelyauto/chevrolet/corvette"
 # Zustandsangaben der Seite, die einen Schaden bedeuten
 SCHADEN = {"sérült": "beschädigt (laut Anzeige)", "motorhibás": "Motorschaden (laut Anzeige)",
            "hiányos": "unvollständig (laut Anzeige)", "hibás": "defekt (laut Anzeige)",
@@ -27,7 +27,7 @@ def suchen(melde=print):
     funde, gelesen, gesamt = {}, 0, None
     for seite in range(1, 40):
         try:
-            html = abrufen(BASIS + SUCHE + (f"/page{seite}" if seite > 1 else ""))
+            html = abrufen(BASIS + f"/szemelyauto/{profile.F('marke')}/{profile.F('modell')}" + (f"/page{seite}" if seite > 1 else ""))
         except SeitenFehler as f:
             if seite == 1:
                 raise

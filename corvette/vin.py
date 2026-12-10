@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from .seiten.werkzeug import PROGRAMM_KENNUNG, abrufen
 
 VIN_ADRESSE = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVINValuesBatch/"
-RUECKRUF_ADRESSE = "https://api.nhtsa.gov/recalls/recallsByVehicle?make=chevrolet&model=corvette&modelYear={jahr}"
+RUECKRUF_ADRESSE = "https://api.nhtsa.gov/recalls/recallsByVehicle?make={marke}&model={modell}&modelYear={jahr}"
 FELDER = ("ModelYear", "Make", "Model", "Trim", "Series", "BodyClass", "DisplacementL", "EngineModel",
           "PlantCity", "ErrorCode")
 
@@ -54,12 +54,15 @@ def ergaenzen(db):
         db.commit()
     grenze = (datetime.now() - timedelta(days=30)).isoformat()
     from . import profile
-    for jahr in sorted({j for p in profile.aktive() for j in p.modelljahre}):
-        z = db.execute("SELECT abgerufen FROM rueckrufe WHERE jahr=?", (jahr,)).fetchone()
+    # Schlüssel: Jahr (Corvette) bzw. "mustang:2012" (andere Familien)
+    for fam, jahr in sorted({(p.familie, j) for p in profile.aktive() for j in p.modelljahre}):
+        schl = jahr if fam == "corvette" else f"{fam}:{jahr}"
+        marke, modell = profile.FAMILIEN[fam]["marke"], profile.FAMILIEN[fam]["modell"]
+        z = db.execute("SELECT abgerufen FROM rueckrufe WHERE jahr=?", (schl,)).fetchone()
         if z and z[0] > grenze:
             continue
         try:
-            antwort = json.loads(abrufen(RUECKRUF_ADRESSE.format(jahr=jahr), kennung=PROGRAMM_KENNUNG,
+            antwort = json.loads(abrufen(RUECKRUF_ADRESSE.format(marke=marke, modell=modell, jahr=jahr), kennung=PROGRAMM_KENNUNG,
                                          versuche=2, zeitlimit=60, pause=1))
         except Exception as f:  # noqa: BLE001
             print(f"  Rückruf-Abfrage ging nicht: {f}")
@@ -70,7 +73,7 @@ def ergaenzen(db):
                   "abhilfe": r.get("Remedy")}
                  for r in antwort.get("results", []) if "V" in (r.get("NHTSACampaignNumber") or "")]
         db.execute("INSERT OR REPLACE INTO rueckrufe VALUES (?,?,?)",
-                   (jahr, json.dumps(liste), datetime.now().isoformat(timespec="seconds")))
+                   (schl, json.dumps(liste), datetime.now().isoformat(timespec="seconds")))
         db.commit()
 
 
@@ -93,7 +96,14 @@ def pruefen(vin: str, info: dict | None, baujahr, profil: str = "c5") -> dict | 
              ("Werk " + info.get("PlantCity", "").title()) if info.get("PlantCity") else ""]
     text = " · ".join(t for t in teile if t)
     warnung = ""
-    if "corvette" not in (info.get("Model") or "").lower():
+    if profil == "s197":
+        if "mustang" not in (info.get("Model") or "").lower():
+            warnung = "VIN gehört zu keinem Mustang!"
+        elif info.get("DisplacementL") and not 4.9 <= float(info["DisplacementL"] or 0) <= 5.9:
+            warnung = f"VIN sagt {info['DisplacementL']} l Motor – kein 5,0-l-V8!"
+        elif baujahr and info.get("ModelYear") and str(baujahr) != info["ModelYear"]:
+            warnung = f"Inserat sagt {baujahr}, VIN sagt Modelljahr {info['ModelYear']}"
+    elif "corvette" not in (info.get("Model") or "").lower():
         warnung = "VIN gehört zu keiner Corvette!"
     elif profil == "c7z06" and info.get("Trim") and "Z06" not in info["Trim"].upper():
         warnung = f"VIN gehört zu einer {info['Trim']} – keine Z06!"

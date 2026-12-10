@@ -29,7 +29,7 @@ def suchen(melde=print):
 def _suchen(von, bis, melde):
     funde, gelesen, gesamt = {}, 0, None
     for seite in range(1, 60):
-        html = abrufen(f"{BASIS}/listings/find/{von}-{bis}/chevrolet/corvette" + (f"?p={seite}" if seite > 1 else ""))
+        html = abrufen(f"{BASIS}/listings/find/{von}-{bis}/{profile.F('marke')}/{profile.F('modell')}" + (f"?p={seite}" if seite > 1 else ""))
         if gesamt is None:
             m = re.search(r"([\d,]+)\s+vehicles matched", html)
             gesamt = int(m.group(1).replace(",", "")) if m else 0
@@ -75,6 +75,6 @@ def _umwandeln(b: str):
         meilen=int(meilen.group(1).replace(",", "")) if meilen else None,
         ort=html_lib.unescape(ort.group(1)) if ort else "", plz=plz.group(1) if plz else "",
         modelljahr=int(d["modelDate"]) if str(d.get("modelDate") or "").isdigit() else None,
-        modell=f"Chevrolet {d.get('model') or ''}", beschreibung=beschreibung,
+        modell=f"{profile.F('Marke')} {d.get('model') or ''}", beschreibung=beschreibung,
         fotos=[bild] if bild else [], verkaeufer="Händler/Privat (ClassicCars.com)",
     )

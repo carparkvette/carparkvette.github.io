@@ -5,12 +5,14 @@ Die Suchseite enthält die Inserate als JSON-Objekte direkt im Seitencode
 """
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, objekte_mit
 
 NAME = "Autobazar.eu"
 KUERZEL = "autobazar"
-BASIS = "https://www.autobazar.eu/vysledky/osobne-vozidla/chevrolet/corvette/"
+def _basis():
+    return f"https://www.autobazar.eu/vysledky/osobne-vozidla/{profile.F('marke')}/{profile.F('modell')}/"
 LAND = {"Slovensko": "SK", "Česko": "CZ", "Česká republika": "CZ", "Maďarsko": "HU",
         "Rakúsko": "AT", "Nemecko": "DE", "Poľsko": "PL"}
 
@@ -18,7 +20,7 @@ LAND = {"Slovensko": "SK", "Česko": "CZ", "Česká republika": "CZ", "Maďarsko
 def suchen(melde=print):
     funde, gesamt = {}, None
     for seite in range(1, 20):
-        html = abrufen(BASIS + (f"?page={seite}" if seite > 1 else ""))
+        html = abrufen(_basis() + (f"?page={seite}" if seite > 1 else ""))
         if gesamt is None:
             m = re.search(r"(\d+)\s+inzerátov", html)
             gesamt = int(m.group(1)) if m else None

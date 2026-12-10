@@ -1,11 +1,12 @@
 """Seiten-Modul für Autovit.ro (Rumänien). Gehört zur selben Firma wie Otomoto,
 die Seite ist gleich aufgebaut – deshalb wird einfach die Otomoto-Technik benutzt."""
+from .. import profile
 from . import otomoto
 
 NAME = "Autovit"
 KUERZEL = "autovit"
-BASIS = "https://www.autovit.ro/autoturisme/chevrolet/corvette"
+BASIS = "https://www.autovit.ro/autoturisme"
 
 
 def suchen(melde=print):
-    return otomoto.suchen(melde, basis=BASIS, kuerzel=KUERZEL, land="RO", name=NAME)
+    return otomoto.suchen(melde, basis=f"{BASIS}/{profile.F('marke')}/{profile.F('modell')}", kuerzel=KUERZEL, land="RO", name=NAME)

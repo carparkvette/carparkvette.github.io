@@ -20,6 +20,19 @@ QUELLEN_NAMEN = {s.KUERZEL: s.NAME for s in SEITEN}
 
 # Seiten, die Programme sperren – hier nur als Link zum selbst Nachschauen.
 # Tipp: Auf diesen Seiten einen kostenlosen E-Mail-Suchauftrag anlegen.
+SUCHLINKS_S197 = [
+    "Für den Mustang S197 5.0 (selbst nachschauen / Suchauftrag anlegen)",
+    ("🇩🇪", "mobile.de – Ford Mustang", "https://suchen.mobile.de/auto/ford-mustang.html", "s197"),
+    ("🇺🇸", "cars.com – Mustang GT 2011–2014", "https://www.cars.com/shopping/results/?makes[]=ford&models[]=ford-mustang&year_min=2011&year_max=2014", "s197"),
+    ("🇺🇸", "AutoTrader.com – Mustang 2011–2014", "https://www.autotrader.com/cars-for-sale/ford/mustang?startYear=2011&endYear=2014", "s197"),
+    ("🇺🇸", "CarGurus – Mustang", "https://www.cargurus.com/Cars/l-Used-Ford-Mustang-d2", "s197"),
+    ("🇺🇸", "AutoTempest – Mustang 2011–2014", "https://www.autotempest.com/results?make=ford&model=mustang&minyear=2011&maxyear=2014", "s197"),
+    ("🇺🇸", "Cars & Bids – Mustang", "https://carsandbids.com/search?q=mustang", "s197"),
+    ("🇨🇭", "AutoScout24.ch – Mustang", "https://www.autoscout24.ch/de/s/mo-mustang/mk-ford", "s197"),
+    ("🌐", "Facebook Marketplace – Mustang GT", "https://www.facebook.com/marketplace/search/?query=mustang%20gt%205.0", "s197"),
+    ("📊", "Bring a Trailer – verkaufte Mustang 2011–2014", "https://bringatrailer.com/ford/mustang/", "s197"),
+]
+
 SUCHLINKS_C7 = [
     "Für die C7 Z06 (selbst nachschauen / Suchauftrag anlegen)",
     ("🇩🇪", "mobile.de – Corvette ab 2015, ab 440 kW", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1700%3B6%3B%3B&fr=2015%3A&pw=440%3A&dam=false", "c7z06"),
@@ -324,7 +337,7 @@ def wieder_eingestellt(autos: list[dict]) -> None:
 
 
 # Unter diesen Preisen ist es kein echter Preis, sondern ein Platzhalter (1 €, 100 €, 999 € …)
-PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000}
+PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000}
 
 
 def platzhalter_preise(autos: list[dict]) -> None:
@@ -492,7 +505,7 @@ def erzeugen(db) -> str:
             "ko": [round(z["lat"], 3), round(z["lon"], 3)] if z["lat"] is not None and z["lon"] is not None else None,
             "fa": ausstattung.farbe(z["farbe"], z["titel"], text),
             "ge": ausstattung.getriebe(z["getriebe"], z["titel"], text, z["variante"]),
-            "au": ausstattung.ausstattung(z["titel"], text),
+            "au": ausstattung.ausstattung(z["titel"], text, z["profil"] or "c5"),
             "ak": ausstattung.angebotsart(z["art"]),
             "um": umbau(z["titel"] or "", text, z["profil"] or "c5"),
             "imp": bewertung.import_kosten(z["land"], z["preis_eur"], z["quelle"], z["baujahr"]),
@@ -500,6 +513,8 @@ def erzeugen(db) -> str:
             "pr": z["profil"] or "c5",
         })
         a = autos[-1]
+        if a["pr"] == "s197" and "GT500" in (a["va"] or ""):
+            a["au"] = [x for x in a["au"] if x != "Kompressor/Turbo"]   # beim GT500 ab Werk – kein Umbau
         if a["pr"] == "c7z06":
             # Z06-Ausstattung: Paket (aus VIN oder Inserat), Z07, Keramik, Comp-Sitze …
             trim = (vins.get(_vin(z["vin"])) or {}).get("Trim", "")
@@ -547,9 +562,9 @@ def erzeugen(db) -> str:
             if isinstance(e, str) and not e.startswith("Japan"):
                 break
             japan_c6.append(e.replace("Exportbörsen", "Exportbörsen für die C6") if isinstance(e, str) else tuple(e[:3]) + ("c6",))
-    for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7:
+    for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7 + SUCHLINKS_S197:
         if isinstance(eintrag, str):
-            pr = "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
+            pr = "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
             links += f'<h4 data-pr="{pr}">{eintrag}</h4>'
         else:
             f, n, u = eintrag[:3]
@@ -2142,7 +2157,7 @@ function karte(a, inGruppe) {
   }
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
-  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es eine ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
+  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es ${PROF === "s197" ? "ein" : "eine"} ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
   const inChf = eur => IN_CH ? ` <small>(≈ ${zahl(chf(eur))} CHF)</small>` : "";
@@ -2161,7 +2176,7 @@ function karte(a, inGruppe) {
     `${a.ab <= -3 ? "−" + (-a.ab) + " %" : a.ab >= 3 ? "+" + a.ab + " %" : "fair"}<small>${a.ab <= -SCHN ? "Schnäppchen" : "zum Markt"}</small></span>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
-  const rr = RUECKRUFE[rjahr] || [];
+  const rr = RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
   const vinText = a.vc ? `<br><b>VIN-Check (US-Behörde):</b> <span class="${a.vc.ok ? "vin-ok" : "vin-warn"}">${a.vc.ok ? "✔" : "⚠"} ${esc(a.vc.text)}${a.vc.warnung ? " – " + esc(a.vc.warnung) : ""}</span>` : "";
   const rueckText = rr.length ? `<details class="rueck"><summary>🔧 ${rr.length} Rückruf${rr.length > 1 ? "e" : ""} für Modelljahr ${rjahr} – beim Kauf nachfragen, ob erledigt</summary><ul>` +
     rr.map(r => `<li><b>${esc(r.teil)}</b> (${esc(r.nr)}): ${esc(r.text)}</li>`).join("") + `</ul></details>` : "";
@@ -2216,7 +2231,7 @@ function karte(a, inGruppe) {
       <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Verhandlung · Checkliste</span></summary>
         ${dealText}
         ${imp}
-        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
+        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${PROF === "s197" ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${fakten.length ? `<b>Daten:</b> ${fakten.join(" · ")}<br>` : ""}${a.v ? `<b>Verkäufer:</b> ${esc(a.v)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${mkText}
         ${rueckText}
@@ -2765,6 +2780,19 @@ const BEGEHRT_ALLE = {
     "Carbon-Dach": [2, "Carbon-Dach"],
     "Navigation": [1, ""],
   },
+  s197: {
+    "Brembo / Track-Paket": [9, "Brembo-Bremsen / Track-Paket (u. a. 3.73-Achse, bessere Kühlung) – sehr gesucht"],
+    "Recaro-Sitze": [8, "Recaro-Sitze – eines der begehrtesten Mustang-Extras"],
+    "Performance Package": [8, "Performance Package (2013–14: Brembo, Torsen, Fahrwerk) – sehr gesucht"],
+    "Laguna Seca": [8, "Boss 302 Laguna Seca – extrem selten (rund 750 Stück pro Jahr)"],
+    "Sperrdifferenzial / 3.73": [4, "Kürzere 3.73-Achse / Sperrdifferenzial – spürbar mehr Durchzug"],
+    "Shaker-Soundsystem": [2, "Shaker-Soundsystem"],
+    "Xenon/HID": [2, "Xenon-Scheinwerfer (HID)"],
+    "Leder (Premium)": [2, "Premium-Ausstattung mit Leder"],
+    "Originalzustand/Sammler": [5, "Originalzustand / erste Hand – für Liebhaber wichtig"],
+    "Glasdach": [1, "Glasdach"],
+    "Navigation": [1, ""],
+  },
 };
 const UMBAU_MINUS = {
   "Kompressor/Turbo": [-4, "Kompressor/Turbo nachgerüstet – nicht original, Haltbarkeit und Abnahme (TÜV/MFK) unklar"],
@@ -2837,12 +2865,17 @@ function empfehlung(a) {
   }
   a.au.filter(n => UMBAU_MINUS[n]).forEach(n => grund(UMBAU_MINUS[n][0], `🔩 ${UMBAU_MINUS[n][1]}`));
   // Getriebe: Handschalter sind deutlich gefragter
-  if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei Corvette-Fans deutlich gefragter als Automatik` +
+  if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei ${PROF === "s197" ? "Mustang" : "Corvette"}-Fans deutlich gefragter als Automatik` +
     (anteil("_schalter") < 0.35 ? ` (nur ${Math.round(anteil("_schalter") * 100)} % der Angebote)` : ""));
   else if (/auto/i.test(a.ge || "")) grund(-2, "Automatik – weniger gefragt als Schaltgetriebe");
   // Modell-Besonderheiten
   if (PROF === "c6" && a.j >= 2008 && !/z06|zr1/i.test(a.va || "")) grund(5, "🔥 Ab 2008 mit LS3-Motor (437 PS) – deutlich gefragter als die LS2-Jahre 2005–2007");
   if (PROF === "c6" && /grand sport/i.test(a.va || "")) grund(4, "🏁 Grand Sport – breite Karosserie und Z06-Bremsen, sehr beliebt");
+  if (PROF === "s197" && a.j >= 2013) grund(6, "✨ Facelift 2013–2014: neue Front, Xenon/LED-Leuchten, 420 PS – gefragter als 2011–2012");
+  else if (PROF === "s197" && a.j && a.j <= 2012) grund(-2, "Vor-Facelift (2011–2012)");
+  if (PROF === "s197" && /boss 302/i.test(a.va || "")) grund(10, "🏁 Boss 302 – limitiertes Sondermodell mit 444 PS, sehr wertstabil");
+  if (PROF === "s197" && /gt500/i.test(a.va || "")) grund(5, "🐍 Shelby GT500 – Kompressor-V8, Topmodell");
+  if (PROF === "s197" && /california special/i.test(a.va || "")) grund(3, "California Special – Sonderedition");
   if (PROF === "c7z06" && a.zx && a.zx.pk === "3LZ") grund(6, "💎 3LZ – höchste Ausstattungslinie (Napa, Memory, PDR …)");
   else if (PROF === "c7z06" && a.zx && a.zx.pk === "2LZ") grund(3, "2LZ – gute Ausstattungslinie");
 
@@ -2872,7 +2905,7 @@ function empfehlung(a) {
   if (a.wd && a.wd.e && a.e && a.e < a.wd.e) grund(4, `🔁 Wurde neu eingestellt und ist jetzt ${zahl(a.wd.e - a.e)} € günstiger als vorher`);
   const seit = a.os || a.gef, tage = (Date.now() - new Date(seit)) / 864e5;
   if (tage > 60) grund(3, `⏳ Seit ${vorText(seit).replace("vor ", "")} online – Spielraum zum Verhandeln`);
-  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es eine ${KURZ} ist – im Inserat prüfen`);
+  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es ${PROF === "s197" ? "ein" : "eine"} ${KURZ} ist – im Inserat prüfen`);
   if (a.vc && a.vc.warnung) grund(-8, `⚠️ VIN-Prüfung: ${esc(a.vc.warnung)}`);
   herkunft(a).g.forEach(([pk, text]) => grund(pk, text));
   if (a.d != null && a.d < 300) grund(4, `📍 Nur ca. ${zahl(a.d)} km von dir – leicht anzuschauen`);
@@ -2996,7 +3029,7 @@ function empfZeichnen() {
   box.innerHTML = `<div class="empf-kopf"><h2>🏆 Meine Empfehlungen</h2>
     <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (${EMPF_MIT_FILTER ? "nur die, die zu deinen Filtern passen" : "alle, die gerade online sind"} – ohne Auktionen und Totalschäden).
     Jedes Auto startet bei 50 Punkten und bekommt Plus- oder Minuspunkte für: <b>Preis im Vergleich zum Markt</b> (zählt am meisten),
-    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>,
+    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : PROF === "s197" ? "Recaro, Brembo/Track-Paket, Boss 302" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>,
     <b>Herkunft</b> (Schnee-/Salzregion = Rostgefahr, Sonnenstaat und Nähe zum Hafen = Plus), Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
     Preissenkungen und wie lange es schon online ist. Unter jedem Auto steht genau, <b>warum</b>.</p>
     <p class="klein">Das ist eine Rechenhilfe, keine Garantie – Zustand, Papiere und Historie immer selbst prüfen bzw. prüfen lassen.</p>
@@ -3466,6 +3499,18 @@ const CHECK_MODELL = {
     ["Antrieb", "Brummen beim Rollen kann vom Kardanrohr (Torque Tube) kommen"],
     ["Auspuff", "Klappenauspuff (NPP): öffnen die Klappen? (Unterdruckschläuche)", "Klappen"],
   ],
+  s197: [
+    ["Getriebe", "Schalter (MT82): Gänge 1–2 und 3–4 hakelig oder kratzend, vor allem kalt? Bekannte Schwäche", "Schalt"],
+    ["Getriebe", "Kupplung/Hydraulik: Pedal bleibt nicht hängen, kein Rutschen bei Vollgas", "Schalt"],
+    ["Getriebe", "Automatik (6R80): schaltet weich, kein Ruckeln", "Autom"],
+    ["Motor", "Coyote-Motor: Tickern im Leerlauf ist meist harmlos – lautes Klopfen nicht; Ölverbrauch fragen"],
+    ["Motor", "Undichte Stelle am Thermostatgehäuse / Wasserpumpe (Kühlmittelgeruch, Flecken)?"],
+    ["Antrieb", "Hinterachse: Heulen oder Klacken beim Gaswechsel (Differenzial, Gelenkwelle)"],
+    ["Karosserie", "Rost an Kofferraumklappe-Unterkante, Radläufen und unter den Türen"],
+    ["Elektrik", "Blinker-/Lichtschalter, Fensterheber und Klimabedienteil funktionieren"],
+    ["Innenraum", "Sitzwange Fahrersitz und Lenkrad abgenutzt? (Hinweis auf echte km)"],
+    ["Tuning", "Software/Tuning (z. B. Tuner, Krümmer, Kompressor)? Für TÜV und Versicherung eintragungspflichtig"],
+  ],
   c7z06: [
     ["Felgen", "Felgen auf Risse prüfen (innen!) – bei der C7 Z06 bekanntes Problem"],
     ["Motor", "Überhitzung auf der Rennstrecke (vor allem 2015–2016): Rennstrecken-Einsatz fragen, Kühlung nachgerüstet?"],
@@ -3532,6 +3577,7 @@ const REP_KOSTEN = {
 };
 const REP_MODELL = {
   c6: {"Kupplung": [1800, 3000], "Reifen": [900, 1700]},
+  s197: {"Kupplung": [1200, 2200], "Reifen": [700, 1300], "Wasserpumpe": [400, 800]},
   c7z06: {"Kupplung": [2000, 3500], "Reifen": [1400, 2400], "Bremsen": [800, 2000], "Wasserpumpe": [600, 1200]},
 };
 const REP_RISIKO = {"Salvage/Rebuilt-Titel": "Wertabschlag ca. 20–40 % beim Weiterverkauf", "Kilometerstand unklar": "Wert schwer einzuschätzen – Nachweise verlangen"};
@@ -3578,7 +3624,9 @@ const CHECK_KOSTEN = [
   [/Felgen auf Risse/, "500–1.200 € je Felge"], [/Überhitzung/, "500–1.500 € (Kühlung nachrüsten), Motorschaden deutlich mehr"],
   [/8L90/, "300–500 € (Ölspülung nach GM-Vorgabe)"], [/Magnetic-Ride/, "600–1.200 € je Dämpfer"],
   [/Carbon-Keramik/, "5.000–15.000 €"], [/Frontsplitter/, "300–1.500 €"], [/Reifen \(DOT/, PROF === "c7z06" ? "1.400–2.400 €" : "800–1.700 €"],
-  [/Rahmen \(Längsträger\)/, "500–5.000 €"], [/Ölverbrauch/, "0–4.000 € (je nach Ursache)"],
+  [/Rahmen \(Längsträger\)/, "500–5.000 €"], [/MT82/, "300–2.500 € (Getriebeöl bis Synchronringe)"],
+  [/Kupplung\/Hydraulik/, "1.200–2.200 €"], [/6R80/, "300–2.000 €"], [/Coyote-Motor/, "0–1.500 €"],
+  [/Thermostatgehäuse/, "250–700 €"], [/Hinterachse: Heulen/, "400–2.000 €"], [/Kofferraumklappe-Unterkante/, "300–1.500 €"], [/Ölverbrauch/, "0–4.000 € (je nach Ursache)"],
 ];
 function checkKosten(text) { const t = CHECK_KOSTEN.find(x => x[0].test(text)); return t ? t[1] : ""; }
 

@@ -5,15 +5,17 @@ Die Suchseite /osobowe/chevrolet/corvette enthält die Ergebnisse im Next.js-Dat
 """
 import json
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, json_aus_skript
 
 NAME = "Otomoto"
 KUERZEL = "otomoto"
-BASIS = "https://www.otomoto.pl/osobowe/chevrolet/corvette"
+BASIS = "https://www.otomoto.pl/osobowe"
 
 
-def suchen(melde=print, basis=BASIS, kuerzel=KUERZEL, land="PL", name=NAME):
+def suchen(melde=print, basis=None, kuerzel=KUERZEL, land="PL", name=NAME):
+    basis = basis or f"{BASIS}/{profile.F('marke')}/{profile.F('modell')}"
     funde, gelesen, gesamt = {}, 0, None
     for seite in range(1, 40):
         suche = _suchergebnis(abrufen(f"{basis}?page={seite}" if seite > 1 else basis))

@@ -24,7 +24,7 @@ def suchen(melde=print):
         von, bis = p.such_jahre
         gelesen = 0
         for seite in range(1, 20):
-            url = f"{BASIS}/used_car/chevrolet/corvette/?fid={von}&jid={bis}" + (f"&pn={seite}" if seite > 1 else "")
+            url = f"{BASIS}/used_car/{profile.F('marke')}/{profile.F('modell')}/?fid={von}&jid={bis}" + (f"&pn={seite}" if seite > 1 else "")
             try:
                 t = abrufen(url)
             except SeitenFehler:
@@ -57,11 +57,11 @@ def _box(titel, b):
 
 
 def _umwandeln(b: str):
-    nr = re.search(r'/used_car/chevrolet/corvette/(\d+)/', b)
+    nr = re.search(r'/used_car/' + profile.F('marke') + '/' + profile.F('modell') + r'/(\d+)/', b)
     if not nr:
         return None
     jahr = _text(r'title__title-year">(.*?)</span>', b) or _text(r'title__year">(.*?)</span>', b)
-    modell = _text(r'title__title-model">(.*?)</span>', b) or "Corvette"
+    modell = _text(r'title__title-model">(.*?)</span>', b) or profile.F("Modell")
     zusatz = _text(r'title-wrap__sub">(.*?)</div>', b)
     grade = _text(r'grade-wrap__grade">(.*?)</p>', b).replace("グランスポーツ", "Grand Sport")
     preis_text = _box("FOB Price", b)
@@ -73,12 +73,12 @@ def _umwandeln(b: str):
     bild = re.search(r'src="(https://www\.tc-v\.com/cdn/trade/[^"?]+)', b)
     flagge = re.search(r'symbol-flags[^"]*#(\d{3})"', b)
     land = FLAGGEN.get(flagge.group(1), "JP") if flagge else "JP"
-    titel = f"{jahr} Chevrolet {modell}".strip()
+    titel = f"{jahr} {profile.F('Marke')} {modell}".strip()
     return fahrzeug_bauen(
-        quelle=KUERZEL, quell_id=nr.group(1), titel=titel, link=f"{BASIS}/used_car/chevrolet/corvette/{nr.group(1)}/",
+        quelle=KUERZEL, quell_id=nr.group(1), titel=titel, link=f"{BASIS}/used_car/{profile.F('marke')}/{profile.F('modell')}/{nr.group(1)}/",
         land_code=land, preis=int(preis) if preis else None, waehrung="USD",
         km=int(km) if km else None, erstzulassung=jahr if jahr.isdigit() else "",
-        modell=f"Chevrolet {modell} {grade} {zusatz}", hubraum=round(int(ccm) / 1000, 1) if ccm else None,
+        modell=f"{profile.F('Marke')} {modell} {grade} {zusatz}", hubraum=round(int(ccm) / 1000, 1) if ccm else None,
         beschreibung=" ".join(tags), fotos=[bild.group(1)] if bild else [], getriebe=getriebe,
         verkaeufer=(_text(r'dealer-name">(.*?)<', b) or "Exporthändler") + " (Japan-Export, Preis ab Hafen)",
     )

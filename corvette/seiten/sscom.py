@@ -7,18 +7,20 @@ Weitere Seiten heißen page2.html, page3.html …
 import html as html_lib
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import abrufen
 
 NAME = "ss.com"
 KUERZEL = "sscom"
-BASIS = "https://www.ss.com/lv/transport/cars/chevrolet/corvette/"
+def _basis():
+    return f"https://www.ss.com/lv/transport/cars/{profile.F('marke')}/{profile.F('modell')}/"
 
 
 def suchen(melde=print):
     funde = {}
     for seite in range(1, 15):
-        url = BASIS if seite == 1 else f"{BASIS}page{seite}.html"
+        url = _basis() if seite == 1 else f"{_basis()}page{seite}.html"
         seitencode = abrufen(url)
         neu = 0
         for zeile in re.findall(r'<tr id="tr_\d+".*?</tr>', seitencode, re.S):
@@ -58,9 +60,9 @@ def _umwandeln(zeile: str):
     hubraum = zellen[1] if len(zellen) > 1 else ""
     return m_id.group(1), fahrzeug_bauen(
         quelle=KUERZEL, quell_id=m_id.group(1),
-        titel=f"Chevrolet Corvette {jahr} {hubraum}".strip(),
+        titel=f"{profile.F('voll')} {jahr} {hubraum}".strip(),
         link="https://www.ss.com" + m_link.group(1), land_code="LV",
         preis=preis, waehrung="EUR", km=km, ort="Lettland",
-        erstzulassung=jahr, modell="Chevrolet Corvette", beschreibung=text,
+        erstzulassung=jahr, modell=profile.F("voll"), beschreibung=text,
         fotos=[foto] if foto else [],
     )

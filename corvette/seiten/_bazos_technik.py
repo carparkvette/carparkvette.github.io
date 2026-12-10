@@ -8,6 +8,7 @@ import html as html_lib
 import re
 import urllib.parse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, zahl_aus_text
 
@@ -16,7 +17,7 @@ def suchen(basis: str, kuerzel: str, land: str, waehrung: str, melde=print):
     funde, gelesen, gesamt = {}, 0, None
     offset = 0
     while offset < 2000:
-        p = {"hledat": "corvette", "rubriky": "auto", "hlokalita": "", "humkreis": "25",
+        p = {"hledat": profile.F("modell"), "rubriky": "auto", "hlokalita": "", "humkreis": "25",
              "cenaod": "", "cenado": "", "Submit": "Hledat", "order": "", "crp": offset or "", "kitx": "ne"}
         html = abrufen(f"{basis}/?" + urllib.parse.urlencode(p))
         if gesamt is None:

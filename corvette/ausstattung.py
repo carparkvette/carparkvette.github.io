@@ -50,7 +50,21 @@ AUSSTATTUNG = [
                      r"wide ?body|tuned|tuning|modified|umbau"),
     ("Originalzustand/Sammler", r"all original|unrestored|original paint|originallack|survivor|one owner|1\. hand|erstbesitz"),
 ]
+AUSSTATTUNG_S197 = [
+    # Ford Mustang S197
+    ("Recaro-Sitze", r"recaro"),
+    ("Brembo / Track-Paket", r"brembo|track pa(?:ck|ckage|ket)|\btrack pack\b"),
+    ("Performance Package", r"performance pa(?:ck|ckage|ket)"),
+    ("Shaker-Soundsystem", r"shaker"),
+    ("Xenon/HID", r"\bhid\b|xenon"),
+    ("Leder (Premium)", r"\bpremium\b|leather|leder|ledersitze"),
+    ("Laguna Seca", r"laguna seca"),
+    ("Sperrdifferenzial / 3.73", r"3[.,]73|torsen|limited slip|sperrdiff\w*"),
+]
+# Für den Mustang nur diese Corvette-Begriffe mitprüfen (Z51, HUD … gibt es dort nicht)
+GEMEINSAM = {"Kompressor/Turbo", "Glasdach", "Navigation", "Klappenauspuff (NPP)", "Umbau/Tuning", "Originalzustand/Sammler"}
 _AUSST_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG]
+_S197_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_S197] + [x for x in _AUSST_MUSTER if x[0] in GEMEINSAM]
 
 
 def farbe(feld: str, titel: str, beschreibung: str) -> str:
@@ -83,9 +97,10 @@ def getriebe(feld: str, titel: str, beschreibung: str, variante: str) -> str:
     return ""
 
 
-def ausstattung(titel: str, beschreibung: str) -> list[str]:
+def ausstattung(titel: str, beschreibung: str, profil: str = "c5") -> list[str]:
     text = f"{titel or ''}\n{(beschreibung or '')[:6000]}"
-    return [name for name, muster in _AUSST_MUSTER if muster.search(text)]
+    liste = _S197_MUSTER if profil == "s197" else _AUSST_MUSTER
+    return [name for name, muster in liste if muster.search(text)]
 
 
 def angebotsart(art: str) -> str:

@@ -11,6 +11,7 @@ import re
 import urllib.parse
 
 from .. import profile
+from .baukasten import mustang_variante
 from ..c5 import vin_im_text
 from ..fahrzeug import Fahrzeug
 from ..waehrung import in_euro
@@ -66,7 +67,7 @@ def suchen(melde=print) -> list[Fahrzeug]:
 
 def _such_adresse(land: str, seite: int, von: int, bis: int) -> str:
     parameter = {
-        "make": "Chevrolet", "model": "Corvette",
+        "make": profile.F("Marke"), "model": profile.F("Modell"),
         "year_from": von, "year_to": bis,
         "country": land, "negotiated": "false",
         "show": PRO_SEITE, "page": seite, "sort": "new_first",
@@ -140,13 +141,13 @@ def _umwandeln(c: dict, links: dict) -> Fahrzeug | None:
         verkaeufer = (verkaeufer + " (privat)").strip()
 
     return Fahrzeug(
-        quelle=KUERZEL, quell_id=c["id"], titel=titel or f"{baujahr} Chevrolet Corvette",
+        quelle=KUERZEL, quell_id=c["id"], titel=titel or f"{baujahr} {profile.F('voll')}",
         link=BASIS + pfad, baujahr=baujahr, preis=preis, waehrung=waehrung,
         preis_eur=in_euro(preis, waehrung), lat=_zahl(haendler.get("latitude")),
         lon=_zahl(haendler.get("longitude")), plz=haendler.get("zip") or "",
         km=km, land=LAENDER.get(land_code.lower(), land_code), standort=ort,
         verkaeufer=verkaeufer, zustand=zustand, zustand_details=grund, vin=vin,
-        variante=_variante(titel, build), farbe=c.get("base_ext_color") or c.get("exterior_color") or "",
+        variante=mustang_variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s197" else _variante(titel, build), farbe=c.get("base_ext_color") or c.get("exterior_color") or "",
         getriebe={"Automatic": "Automatik", "Manual": "Schaltgetriebe"}.get(build.get("transmission"), build.get("transmission") or ""),
         beschreibung=beschreibung, fotos=_fotos(c), haendler_link=c.get("vdp_url") or "",
         c5_sicherheit=sicherheit, c5_grund=c5_grund, profil=profil.id,

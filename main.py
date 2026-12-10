@@ -16,7 +16,7 @@ import threading
 import time
 import webbrowser
 
-from corvette import bericht, datenbank, entfernung, melden, vin, inserat_text
+from corvette import bericht, datenbank, entfernung, melden, profile, vin, inserat_text
 from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
 from corvette.seiten import SCHNELL, SEITEN
 from corvette.seiten.werkzeug import SeitenFehler, Teilergebnis, Uebersprungen, abrufen
@@ -27,10 +27,26 @@ BILD_ANFAENGE = (b"\xff\xd8", b"\x89PNG", b"RIFF", b"GIF8")
 def alle_seiten_durchsuchen(db, nur=None):
     """Durchsucht die Seiten. Gibt (neue Autos, billigere Autos) für die Benachrichtigung zurück."""
     neue, billiger, weg = [], [], []
+    try:
+        for familie in profile.familien():
+            profile.FAMILIE = familie
+            n, b, w = _seiten_durchsuchen(db, nur)
+            neue += n
+            billiger += b
+            weg += w
+    finally:
+        profile.FAMILIE = None
+    return neue, billiger, weg
+
+
+def _seiten_durchsuchen(db, nur=None):
+    """Alle Seiten für die gerade eingestellte Fahrzeugfamilie (profile.FAMILIE)."""
+    neue, billiger, weg = [], [], []
+    ids = [p.id for p in profile.aktive()]
     for seite in SEITEN:
         if nur and seite.KUERZEL not in nur:
             continue
-        print(f"\n=== {seite.NAME} ===")
+        print(f"\n=== {seite.NAME}{'' if profile.FAMILIE == 'corvette' else ' · ' + profile.F('Modell')} ===")
         start = datenbank.jetzt()
         try:
             funde = seite.suchen(print)
@@ -51,7 +67,7 @@ def alle_seiten_durchsuchen(db, nur=None):
         # Beim allerersten Durchsuchen einer Seite ist alles "neu" – das wird nicht gemeldet.
         schon_mal = db.execute("SELECT 1 FROM suchlaeufe WHERE quelle=? AND gefunden>0 LIMIT 1",
                                (seite.KUERZEL,)).fetchone()
-        stat = datenbank.speichern(db, seite.KUERZEL, funde, vollstaendig)
+        stat = datenbank.speichern(db, seite.KUERZEL, funde, vollstaendig, ids)
         if schon_mal:
             neue += stat["neue_liste"]
             billiger += stat["billiger_liste"]

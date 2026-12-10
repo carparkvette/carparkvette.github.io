@@ -8,6 +8,7 @@ import html as html_lib
 import json
 import re
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, zahl_aus_text
 
@@ -16,13 +17,14 @@ KUERZEL = "kleinanzeigen"
 BASIS = "https://www.kleinanzeigen.de"
 MAX_SEITEN = 50
 
-SUCHE = "/s-autos/{seite}corvette/k0c216+autos.ez_i:1997%2C"
-SUCHE_SCHADEN = "/s-autos/{seite}corvette/k0c216+autos.ez_i:1997%2C+autos.schaden_s:ja"
+def _suche(schaden=False):
+    ez = min(p.such_jahre[0] for p in profile.aktive())
+    return "/s-autos/{seite}" + profile.F("modell") + f"/k0c216+autos.ez_i:{ez}%2C" + ("+autos.schaden_s:ja" if schaden else "")
 
 
 def suchen(melde=print):
-    beschaedigt = {a["id"] for a in _alle_anzeigen(SUCHE_SCHADEN)}
-    anzeigen = _alle_anzeigen(SUCHE)
+    beschaedigt = {a["id"] for a in _alle_anzeigen(_suche(True))}
+    anzeigen = _alle_anzeigen(_suche())
     melde(f"  {len(anzeigen)} Corvette-Anzeigen ab EZ 1997 gelesen ({len(beschaedigt)} als beschädigt markiert)")
     funde = []
     for a in anzeigen:

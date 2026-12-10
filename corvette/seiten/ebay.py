@@ -14,6 +14,7 @@ import json
 import time
 import urllib.parse
 
+from .. import profile
 from ..einstellungen import PROJEKT_ORDNER
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, Uebersprungen, abrufen
@@ -70,7 +71,7 @@ def suchen(melde=print):
         gelesen, gesamt, offset = 0, None, 0
         while offset < 2000:
             url = ("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(
-                {"q": "corvette", "category_ids": kategorie, "limit": 200, "offset": offset}))
+                {"q": profile.F("modell"), "category_ids": kategorie, "limit": 200, "offset": offset}))
             d = json.loads(abrufen(url, kopfzeilen={
                 "Authorization": "Bearer " + _token_holen(), "X-EBAY-C-MARKETPLACE-ID": markt,
                 "Accept": "application/json"}))

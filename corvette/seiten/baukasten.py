@@ -57,7 +57,7 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
     titel = re.sub(r"\s+", " ", str(titel or "")).strip()
     beschreibung = str(beschreibung or "").strip()
     # Stichwortsuchen finden auch andere Autos, die "Corvette" nur in der Beschreibung erwähnen
-    if not re.search(r"corvette|\bc[5-7]\b|\bz06\b", f"{modell} {titel}", re.I):
+    if not re.search(profile.F("titel"), f"{modell} {titel}", re.I):
         return None
     # Ersatzteil- und Zubehör-Anzeigen aussortieren (nur wenn weder km noch Erstzulassung da sind,
     # damit ein ganzes Bastlerauto "zum Ausschlachten" nicht verloren geht)
@@ -95,7 +95,9 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
     zustand, zustand_grund = bestimme_zustand(f"{titel}\n{beschreibung}", clean_title, schaden)
     if zustand in profil.ohne_zustaende:
         return None  # z. B. Totalschäden bei der C7 Z06 nicht aufnehmen
-    if profil.id == "c7z06":
+    if profil.id == "s197":
+        karosserie = mustang_variante(alles)
+    elif profil.id == "c7z06":
         karosserie = variante(re.sub(r"z[\s-]?0?6", "", alles, flags=re.I))
     else:
         karosserie = variante(alles)
@@ -123,6 +125,19 @@ def _jahr_im_titel(titel: str, profil) -> int | None:
 def _c5_jahr_im_titel(titel: str) -> int | None:
     jahr = jahr_aus_text(titel)
     return jahr if jahr and 1997 <= jahr <= 2004 else None
+
+
+def mustang_variante(text: str) -> str:
+    """Mustang S197: Sondermodelle zuerst, sonst GT Coupé / GT Cabrio."""
+    t = text.lower()
+    cabrio = re.search(r"convertible|cabrio|roadster|décapotable|kabriolet|\bconv\b", t)
+    if re.search(r"boss ?302", t):
+        return "Boss 302" + (" Laguna Seca" if "laguna seca" in t else "")
+    if re.search(r"gt ?500|shelby", t):
+        return "Shelby GT500" + (" Cabrio" if cabrio else "")
+    if re.search(r"california special|\bgt/?cs\b", t):
+        return "GT California Special" + (" Cabrio" if cabrio else "")
+    return "GT Cabrio" if cabrio else "GT Coupé"
 
 
 def variante(text: str) -> str:

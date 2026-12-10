@@ -6,6 +6,7 @@ eigene Webseite benutzt. Kategorie 91 = Autos (ohne Ersatzteile und Modellautos)
 import json
 import urllib.parse
 
+from .. import profile
 from .baukasten import fahrzeug_bauen
 from .werkzeug import SeitenFehler, abrufen, zahl_aus_text
 
@@ -19,7 +20,7 @@ LAND = {"Nederland": "NL", "België": "BE", "Belgique": "BE", "Duitsland": "DE",
 def suchen(basis: str, kuerzel: str, heimatland: str, melde=print):
     funde, gelesen, gesamt = {}, 0, None
     for offset in range(0, 3000, PRO_SEITE):
-        p = {"query": "corvette", "l1CategoryId": 91, "limit": PRO_SEITE, "offset": offset}
+        p = {"query": profile.F("modell"), "l1CategoryId": 91, "limit": PRO_SEITE, "offset": offset}
         daten = json.loads(abrufen(f"{basis}/lrp/api/search?" + urllib.parse.urlencode(p),
                                    kopfzeilen={"Accept": "application/json"}))
         gesamt = daten.get("totalResultCount", 0)
