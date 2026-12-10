@@ -278,6 +278,51 @@ def gruppen_bilden(autos: list[dict]) -> None:
         a["gs"] = groesse[a["gr"]] > 1 and i in sicher
 
 
+def wieder_eingestellt(autos: list[dict]) -> None:
+    """Findet Autos, die offline gingen und später als NEUES Inserat wieder auftauchten
+    (z. B. vom Verkäufer gelöscht und neu eingestellt, oft mit anderem Preis).
+
+    Sicher:     gleiche vollständige VIN.
+    Vermutlich: gleiche Suche, gleiches Baujahr, gleiches Land, km gleich oder etwas höher
+                (höchstens +3.000, keine runde Zahl), gleiche Farbe und gleicher Ort/Seite/Verkäufer.
+    Ergebnis: neu["wd"] = Angaben zum alten Inserat, alt["wn"] = Schlüssel des neuen.
+    """
+    weg = [a for a in autos if not a["on"] and a.get("off")]
+    online = [a for a in autos if a["on"]]
+    for alt in weg:
+        va = _vin(alt["vin"])
+        bester, bester_abstand, sicher = None, None, False
+        for n in online:
+            # erst NACHDEM das alte verschwand gefunden – sonst ist es nur dasselbe Auto auf zwei Seiten
+            if n["pr"] != alt["pr"] or n["k"] == alt["k"] or (n["gef"] or "") < (alt["off"] or ""):
+                continue
+            if va and _vin(n["vin"]) == va:
+                bester, bester_abstand, sicher = n, -1, True
+                break
+            if not (n["j"] and n["j"] == alt["j"] and n["la"] == alt["la"] and n["km"] and alt["km"]
+                    and alt["km"] >= 1000):
+                continue
+            mehr = n["km"] - alt["km"]
+            if not (0 <= mehr <= 3000) or (alt["km"] % 1000 == 0 and mehr != 0):
+                continue
+            if alt.get("fa") and n.get("fa") and alt["fa"] != n["fa"]:
+                continue
+            if not ((_ort(alt) and _ort(alt) == _ort(n)) or alt["qk"] == n["qk"] or (alt["v"] and alt["v"] == n["v"])):
+                continue
+            if alt["e"] and n["e"] and abs(alt["e"] - n["e"]) > 0.4 * max(alt["e"], n["e"]):
+                continue
+            if bester_abstand is None or mehr < bester_abstand:
+                bester, bester_abstand = n, mehr
+        if bester is None:
+            continue
+        frueher = bester.get("wd")
+        if frueher and (frueher["off"] or "") > (alt["off"] or ""):
+            continue  # es gibt ein noch jüngeres altes Inserat
+        bester["wd"] = {"k": alt["k"], "p": alt["p"], "w": alt["w"], "e": alt["e"], "q": alt["q"],
+                        "l": alt["l"], "gef": alt["gef"], "off": alt["off"], "km": alt["km"], "s": sicher}
+        alt["wn"] = bester["k"]
+
+
 SCHWERE = {"Totalschaden / Salvage": 0, "Unfall / Schaden": 1, "Defekt / Bastlerfahrzeug": 2,
            "Gebraucht": 3, "Gebraucht – Clean Title": 4}
 
@@ -313,6 +358,7 @@ def utc(zeit):
 
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
+    pausen = datenbank.pausen(db)
     vins, rueckrufe = vin.alle(db)
     texte = inserat_text.alle(db)
     km_extra = inserat_text.km_alle(db)
@@ -349,7 +395,8 @@ def erzeugen(db) -> str:
             "fx": z["foto_lokal"] == "-" and bool(fotos),
             "q": QUELLEN_NAMEN.get(z["quelle"], z["quelle"]), "qk": z["quelle"],
             "gef": utc(z["gefunden_am"]), "zg": utc(z["zuletzt_gesehen"]), "on": bool(z["online"]),
-            "off": z["offline_seit"], "pv": verlauf.get(z["schluessel"], []),
+            "off": utc(z["offline_seit"]), "pv": verlauf.get(z["schluessel"], []),
+            "ub": [[utc(w), utc(d)] for w, d in pausen.get(z["schluessel"], [])],
             "ez": z["erstzulassung"] or "", "c5": z["c5_sicherheit"] or "sicher",
             "c5g": z["c5_grund"] or "", "art": z["art"] or "", "ae": z["auktion_ende"] or "", "os": z["online_seit"] or "", "ps": z["ps"],
             "d": luftlinie_km(z["lat"], z["lon"]),
@@ -379,8 +426,11 @@ def erzeugen(db) -> str:
              for p in profile.aktive()}
     profil_namen = {p.id: p.name for p in profile.aktive()}
     gruppen_bilden(autos)
+    wieder_eingestellt(autos)
     for a in autos:
         del a["qk"]
+        if not a["ub"]:
+            del a["ub"]
     anzahl = {p.id: sum(1 for a in autos if a["pr"] == p.id and a["on"]) for p in profile.aktive()}
     version = datetime.now().strftime("%Y%m%d%H%M")
     if E.CLOUD:
@@ -825,6 +875,52 @@ VORLAGE = r"""<!DOCTYPE html>
   .zeiten { display: flex; flex-direction: column; gap: 1px; font-size: .8rem; color: var(--leise); }
   .zeiten b { color: var(--text); font-weight: 600; }
   .zeiten .klein { font-size: .74rem; }
+  .ansicht { display: flex; gap: 6px; margin: 12px 20px 4px; padding: 4px; border-radius: 14px; background: #e5e7eb; overflow-x: auto; }
+  .ansicht button { flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 9px 10px; font-weight: 700; font-size: .9rem;
+                    cursor: pointer; white-space: nowrap; color: #4b5563; font-family: inherit; }
+  .ansicht button.an { background: #fff; color: #111827; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .empf { margin: 0 20px 30px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+  .empf-kopf, .empf-zwischen { grid-column: 1 / -1; }
+  .empf-kopf { background: var(--karte, #fff); border-radius: 16px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .empf-kopf h2 { margin: 0 0 6px; }
+  .empf-kopf p { margin: 6px 0; line-height: 1.45; font-size: .92rem; }
+  .empf-ausst table { border-collapse: collapse; margin-top: 6px; font-size: .88rem; }
+  .empf-ausst td { padding: 4px 10px 4px 0; border-top: 1px solid rgba(0,0,0,.06); }
+  .empf-ausst summary { cursor: pointer; font-weight: 700; margin-top: 6px; }
+  .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
+  .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
+  .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
+  .empf-bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .empf-bild .anzahl { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 8px; padding: 2px 7px; font-size: .78rem; }
+  .empf-platz { position: absolute; left: 10px; top: 10px; background: #111827; color: #fff; font-weight: 800; border-radius: 999px; padding: 4px 11px; font-size: .95rem; }
+  .empf-inhalt { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .empf-punkte { display: flex; align-items: center; gap: 8px; }
+  .empf-punkte b { font-size: 1.3rem; } .empf-punkte small { color: var(--leise); }
+  .empf-balken { flex: 1; height: 9px; border-radius: 99px; background: #e5e7eb; overflow: hidden; }
+  .empf-balken i { display: block; height: 100%; border-radius: 99px; }
+  .empf-warum { font-weight: 800; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); margin-top: 4px; }
+  .empf-gruende { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .86rem; line-height: 1.35; }
+  .empf-gruende li { display: flex; gap: 8px; align-items: flex-start; }
+  .empf-gruende li > span { flex: 0 0 34px; text-align: center; border-radius: 6px; font-weight: 800; font-size: .76rem; padding: 2px 0; background: #f3f4f6; color: #6b7280; }
+  .empf-gruende li.plus > span { background: #dcfce7; color: #166534; }
+  .empf-gruende li.minus > span { background: #fee2e2; color: #991b1b; }
+  .k3-link { text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+  .wieder-hinweis { font-size: .82rem; background: #eef2ff; color: #3730a3; border-radius: 8px; padding: 4px 8px; align-self: flex-start; }
+  .wieder-zeitleiste { display: flex; align-items: stretch; gap: 8px; }
+  .wieder-zeitleiste > div:not(.pfeil) { flex: 1; background: #f3f4f6; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: .82rem; }
+  .wieder-zeitleiste small { font-weight: 800; color: var(--leise); letter-spacing: .05em; }
+  .wieder-zeitleiste b { font-size: 1.05rem; }
+  .wieder-zeitleiste .pfeil { align-self: center; font-size: 1.4rem; color: var(--leise); }
+  html.dunkel .ansicht { background: #1f2430; } html.dunkel .ansicht button { color: #9ca3af; }
+  html.dunkel .ansicht button.an { background: #374151; color: #fff; }
+  html.dunkel .empf-kopf, html.dunkel .empf-karte { background: #171b24; }
+  html.dunkel .empf-balken, html.dunkel .empf-bild { background: #262b36; }
+  html.dunkel .empf-gruende li > span, html.dunkel .wieder-zeitleiste > div:not(.pfeil) { background: #262b36; color: #d1d5db; }
+  html.dunkel .empf-gruende li.plus > span { background: #052e16; color: #86efac; }
+  html.dunkel .empf-gruende li.minus > span { background: #450a0a; color: #fca5a5; }
+  html.dunkel .wieder-hinweis { background: #1e1b4b; color: #c7d2fe; }
+  html.dunkel .gruen { color: #4ade80; } html.dunkel .rot { color: #f87171; }
+  @media (max-width: 700px) { .ansicht, .empf { margin-left: 10px; margin-right: 10px; } .empf { grid-template-columns: 1fr; } }
   .knoepfe2 { display: flex; gap: 8px; margin-top: 6px; }
   .k3 { flex: 1; border: 1px solid #d1d5db; background: transparent; color: inherit; border-radius: 10px; padding: 7px 8px;
         font-size: .84rem; cursor: pointer; font-family: inherit; }
@@ -993,6 +1089,12 @@ try {
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 
+<nav class="ansicht" id="ansicht">
+  <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
+  <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
+  <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+</nav>
+
 <div class="filter zu" id="filter">
   <button class="filter-knopf" id="filter-knopf">Filter &amp; Sortierung ▾</button>
   <div class="z06-box" id="z06-box" hidden>
@@ -1156,6 +1258,7 @@ try {
 <div class="info" id="info"></div>
 <button class="nach-oben" id="nach-oben">⬆ Filter</button>
 <main id="liste"></main>
+<section class="empf" id="empf" style="display:none"></section>
 
 <div id="detail"><div class="d-fenster">
   <button id="d-zu" aria-label="Schließen">×</button>
@@ -1628,6 +1731,8 @@ function zeigen() {
     `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`;
   karteBeobachten();
   besuchHinweis();
+  GEFILTERT = liste;
+  if (ANSICHT && ANSICHT !== "liste") empfZeichnen();
 }
 
 // ---- Karten in Portionen: die nächsten kommen, sobald man in die Nähe des Listenendes scrollt ----
@@ -1748,7 +1853,7 @@ function karte(a, inGruppe) {
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
-      <div class="preis">${preis}</div>${preisHinweis(a)}${artText}${imp}${dealText}${merkText}
+      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${artText}${imp}${dealText}${merkText}
       <div class="titel">${esc(a.t)}</div>
       <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
       <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}
@@ -2091,6 +2196,229 @@ document.addEventListener("click", e => {
 });
 topSchnaeppchen();
 vglLeiste();
+
+// ================= Empfehlungen & wieder eingestellte Autos =================
+var ANSICHT = "liste", GEFILTERT = [];
+try { ANSICHT = localStorage.getItem("ansicht-" + PROF) || "liste"; } catch (e) {}
+const median = w => {
+  if (!w.length) return null;
+  const s = [...w].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Hinweis auf der Karte: dieses Auto war schon einmal inseriert
+function wiederHinweis(a) {
+  let t = "";
+  if (a.wd) {
+    const w = a.wd, gleich = w.w === a.w && w.p && a.p;
+    const diff = gleich ? a.p - w.p : (a.e && w.e ? a.e - w.e : null), wae = gleich ? a.w : "€";
+    t += `<div class="wieder-hinweis" title="${w.s ? "Gleiche Fahrgestellnummer (VIN)" : "Gleiches Baujahr, gleicher km-Stand, gleiche Farbe und gleicher Ort/Verkäufer"}">🔁 ${w.s ? "Schon mal inseriert" : "Vermutlich schon mal inseriert"}: ` +
+      `vorher <b>${w.p ? zahl(w.p) + " " + esc(w.w) : "?"}</b> auf ${esc(w.q)} (bis ${datum(w.off)})` +
+      (diff ? ` · jetzt <b class="${diff < 0 ? "gruen" : "rot"}">${diff < 0 ? "−" : "+"}${zahl(Math.abs(diff))} ${esc(wae)}</b>` : diff === 0 ? " · gleicher Preis" : "") + `</div>`;
+  }
+  if (a.ub && a.ub.length) {
+    const [weg, wieder] = a.ub[a.ub.length - 1];
+    t += `<div class="wieder-hinweis">⏸ War zwischendurch offline (${datum(weg) || "?"} – ${datum(wieder)}) und ist wieder da</div>`;
+  }
+  return t;
+}
+
+// Was ist eine Ausstattung am Markt wert? Abweichung zum Marktwert MIT vs. OHNE diese Ausstattung
+let AUSST_WERT = null;
+function ausstWert() {
+  if (AUSST_WERT) return AUSST_WERT;
+  const basis = AUTOS.filter(a => a.on && a.ab != null);
+  const namen = [...new Set(basis.flatMap(a => a.au))].filter(n => n !== "Umbau/Tuning");
+  AUSST_WERT = namen.map(n => {
+    const mit = basis.filter(a => a.au.includes(n)), ohne = basis.filter(a => !a.au.includes(n));
+    const gesenkt = AUTOS.filter(a => a.on && a.au.includes(n) && (preisAenderung(a) || {}).diff < 0).length;
+    return {n, anzahl: mit.length, gesenkt,
+            wert: mit.length >= 5 && ohne.length >= 5 ? Math.round(median(mit.map(a => a.ab)) - median(ohne.map(a => a.ab))) : null};
+  }).filter(x => x.wert != null).sort((x, y) => y.wert - x.wert);
+  return AUSST_WERT;
+}
+let KM_JAHR = null;
+function kmUeblich(j) {
+  if (!KM_JAHR) {
+    KM_JAHR = {};
+    const proJahr = {};
+    AUTOS.forEach(a => { if (a.on && a.j && a.km) (proJahr[a.j] = proJahr[a.j] || []).push(a.km); });
+    Object.keys(proJahr).forEach(j => { if (proJahr[j].length >= 5) KM_JAHR[j] = median(proJahr[j]); });
+  }
+  return KM_JAHR[j];
+}
+
+// Bewertet ein Auto: startet bei 50 Punkten, jeder Grund gibt Plus- oder Minuspunkte
+function empfehlung(a) {
+  const g = [];
+  let p = 0;
+  const grund = (pkt, text) => { p += pkt; g.push([pkt, text]); };
+  if (a.ab != null) {
+    const pk = Math.max(-30, Math.min(40, -a.ab * 1.5));
+    grund(pk, a.ab <= -3
+      ? `💰 <b>${-a.ab} % unter dem Marktwert</b>: ${a.vn} ähnliche Autos (Baujahr ±1, ähnliche km, gleicher Zustand) kosten fertig in Deutschland im Mittel ${zahl(a.mw)} €`
+      : a.ab >= 3 ? `💸 ${a.ab} % über dem Marktwert (ähnliche Autos: ${zahl(a.mw)} €)`
+      : `⚖ Preis liegt im Marktdurchschnitt (ähnliche Autos: ${zahl(a.mw)} €)`);
+  } else g.push([0, "❔ Kein Marktvergleich möglich – zu wenige ähnliche Autos online"]);
+
+  const wm = new Map(ausstWert().map(x => [x.n, x]));
+  const gute = a.au.map(n => wm.get(n)).filter(x => x && x.wert >= 2);
+  if (gute.length) {
+    const summe = Math.min(15, gute.reduce((s, x) => s + x.wert, 0));
+    grund(Math.round(summe * 0.8), `✨ Gefragte Ausstattung: ${gute.map(x => `${esc(x.n)} (+${x.wert} %)`).join(", ")} – Autos damit werden sonst teurer angeboten` +
+      (a.ab != null && a.ab <= 0 ? ", dieses ist trotzdem nicht teurer als der Markt" : ""));
+  }
+
+  if (a.z === "Gebraucht – Clean Title") grund(8, "✅ Clean Title – kein Unfall-/Salvage-Eintrag in den USA");
+  else if (a.z === "Gebraucht") grund(4, "✅ Kein Unfall oder Schaden angegeben");
+  else grund({"Unfall / Schaden": -15, "Defekt / Bastlerfahrzeug": -20}[a.z] || -10, `⚠️ Zustand: ${esc(a.z)}${a.zd ? " – " + esc(a.zd) : ""}`);
+  if (a.ab != null && a.ab <= -25) grund(-5, "🕵️ Auffällig günstig – genau hinschauen (Papiere, versteckte Mängel, bei Vorkasse Betrugsgefahr)");
+  if (a.um) grund(-5, `⚙️ Umbau / nicht original („${esc(a.um)}“)`);
+
+  const mk = a.mk || {};
+  if ((mk.pl || []).length) grund(Math.min(9, mk.pl.length * 3), `👍 Laut Inserat: ${mk.pl.map(x => esc(x[0])).join(", ")}`);
+  if ((mk.re || []).length) grund(Math.min(6, Math.round(mk.re.length * 1.5)), `🔧 Schon erneuert/repariert: ${mk.re.map(x => esc(x[0])).join(", ")}`);
+  if ((mk.ma || []).length) grund(-Math.min(16, mk.ma.length * 4), `⚠️ Mängel laut Inserat: ${mk.ma.map(x => esc(x[0])).join(", ")}`);
+
+  const km0 = kmUeblich(a.j);
+  if (a.km == null) grund(-3, "❔ Kilometerstand unbekannt");
+  else if (km0 && a.km < km0 * 0.6) grund(6, `🛣 Wenig gelaufen: ${zahl(a.km)} km (üblich für ${a.j}: ca. ${zahl(km0)} km)`);
+  else if (km0 && a.km > km0 * 1.5) grund(-6, `🛣 Viel gelaufen: ${zahl(a.km)} km (üblich für ${a.j}: ca. ${zahl(km0)} km)`);
+
+  const nf = (a.fo || []).length;
+  if (nf >= 15) grund(4, `📷 ${nf} Fotos – gut zu beurteilen`);
+  else if (nf <= 2) grund(-6, `📷 Nur ${nf} Foto${nf === 1 ? "" : "s"} – schwer zu beurteilen`);
+
+  const pa = preisAenderung(a);
+  if (pa && pa.diff < 0) grund(Math.min(8, 2 + Math.abs(pa.prozent)), `📉 Preis schon um ${-pa.prozent} % gesenkt (${datum(pa.seit)}) – der Verkäufer will verkaufen`);
+  if (pa && pa.diff > 0) grund(-3, `📈 Preis wurde erhöht (+${pa.prozent} %)`);
+  if (a.wd && a.wd.e && a.e && a.e < a.wd.e) grund(4, `🔁 Wurde neu eingestellt und ist jetzt ${zahl(a.wd.e - a.e)} € günstiger als vorher`);
+  const seit = a.os || a.gef, tage = (Date.now() - new Date(seit)) / 864e5;
+  if (tage > 60) grund(3, `⏳ Seit ${vorText(seit).replace("vor ", "")} online – Spielraum zum Verhandeln`);
+  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es eine ${KURZ} ist – im Inserat prüfen`);
+  if (a.vc && a.vc.warnung) grund(-8, `⚠️ VIN-Prüfung: ${esc(a.vc.warnung)}`);
+  if (a.d != null && a.d < 300) grund(4, `📍 Nur ca. ${zahl(a.d)} km von dir – leicht anzuschauen`);
+
+  g.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]));
+  // 50 + Summe, weich auf 0–100 gebracht (so landen nicht alle guten Autos bei 100)
+  return {punkte: Math.round(100 / (1 + Math.exp(-p / 28))), roh: p, gruende: g};
+}
+
+function empfKarte(r, platz) {
+  const a = r.a, pk = r.punkte;
+  const urteil = pk >= 80 ? "Top-Kandidat" : pk >= 68 ? "Sehr interessant" : pk >= 58 ? "Interessant" : "Solide";
+  const farbe = pk >= 80 ? "#16a34a" : pk >= 68 ? "#65a30d" : pk >= 58 ? "#ca8a04" : "#9ca3af";
+  return `<article class="empf-karte">
+    <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
+      ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}
+      <span class="empf-platz">#${platz}</span>${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
+    </button>
+    <div class="empf-inhalt">
+      <div class="empf-punkte"><div class="empf-balken"><i style="width:${pk}%;background:${farbe}"></i></div>
+        <b style="color:${farbe}">${pk}</b><small>/100 · ${urteil}</small></div>
+      <div class="preis">${a.p ? zahl(a.p) + " " + esc(a.w) : "Preis auf Anfrage"}${a.w !== "EUR" && a.e ? ` <small>≈ ${zahl(a.e)} €</small>` : ""}</div>
+      ${a.dp && a.dp !== a.e ? `<div class="klein">fertig ${IN_CH ? "in der Schweiz" : "in Deutschland"} ≈ ${zahl(a.dp)} €${IN_CH ? ` (≈ ${zahl(chf(a.dp))} CHF)` : ""}</div>` : ""}
+      <div class="titel">${esc(a.t)}</div>
+      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.va, a.ge, a.fa, `${FLAGGE[a.la] || ""} ${esc(a.la)}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+      <div class="empf-warum">Warum?</div>
+      <ul class="empf-gruende">${r.gruende.map(([p, text]) =>
+        `<li class="${p > 0 ? "plus" : p < 0 ? "minus" : ""}"><span>${p > 0 ? "+" + Math.round(p) : p < 0 ? Math.round(p) : "±0"}</span><div>${text}</div></li>`).join("")}</ul>
+      <div class="knoepfe2">
+        <button type="button" class="k3" data-empf-detail="${esc(a.k)}">🔍 Fotos & Details</button>
+        <a class="k3 k3-link" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
+        <button type="button" class="k3${VGL.includes(a.k) ? " an" : ""}" data-vgl="${esc(a.k)}">${VGL.includes(a.k) ? "✓ Im Vergleich" : "⚖ Vergleichen"}</button>
+      </div>
+    </div></article>`;
+}
+
+function wiederKarte(a) {
+  const w = a.wd, gleich = w.w === a.w && w.p && a.p;
+  const diff = gleich ? a.p - w.p : (a.e && w.e ? a.e - w.e : null), wae = gleich ? a.w : "€";
+  const vorher = gleich ? w.p : w.e;
+  return `<article class="empf-karte">
+    <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
+      ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}
+      ${diff ? `<span class="empf-platz" style="background:${diff < 0 ? "#16a34a" : "#dc2626"}">${diff < 0 ? "−" : "+"}${Math.abs(Math.round(diff / vorher * 100))} %</span>` : ""}
+    </button>
+    <div class="empf-inhalt">
+      <div class="titel">${esc(a.t)}</div>
+      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.fa, `${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+      <div class="wieder-zeitleiste">
+        <div><small>VORHER</small><b>${w.p ? zahl(w.p) + " " + esc(w.w) : "?"}</b><span>${esc(w.q)} · ${datum(w.gef)} – ${datum(w.off)}${w.km != null ? " · " + zahl(w.km) + " km" : ""}</span>
+          ${w.l ? `<a href="${esc(w.l)}" target="_blank" rel="noopener noreferrer">altes Inserat</a>` : ""}</div>
+        <div class="pfeil">→</div>
+        <div><small>JETZT</small><b>${a.p ? zahl(a.p) + " " + esc(a.w) : "?"}</b><span>${esc(a.q)} · seit ${datum(a.os || a.gef)}</span></div>
+      </div>
+      <p class="klein">${diff ? `${diff < 0 ? "📉 Jetzt <b>" + zahl(-diff) + " " + esc(wae) + " günstiger</b>" : "📈 Jetzt <b>" + zahl(diff) + " " + esc(wae) + " teurer</b>"} als beim letzten Mal. ` : "Gleicher Preis wie vorher. "}
+        Erkannt an: ${w.s ? "gleicher Fahrgestellnummer (VIN) – sicher" : "gleichem Baujahr, km-Stand, Farbe und Ort/Verkäufer – vermutlich"}.</p>
+      <div class="knoepfe2">
+        <button type="button" class="k3" data-empf-detail="${esc(a.k)}">🔍 Fotos & Details</button>
+        <a class="k3 k3-link" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
+      </div>
+    </div></article>`;
+}
+
+function empfZeichnen() {
+  const box = $("empf");
+  if (!box) return;
+  if (ANSICHT === "wieder") {
+    const neu = AUTOS.filter(a => a.wd && a.on).sort((x, y) => (y.gef || "").localeCompare(x.gef || ""));
+    const pause = AUTOS.filter(a => a.ub && a.ub.length && a.on && !a.wd);
+    box.innerHTML = `<div class="empf-kopf"><h2>🔁 Wieder eingestellt</h2>
+      <p>Hier landen Autos, die <b>offline gingen und später wieder auftauchten</b> – als neues Inserat (gleiche Fahrgestellnummer,
+      oder gleiches Baujahr + km-Stand + Farbe + Ort/Verkäufer) oder dasselbe Inserat nach einer Pause. Oft hat der Verkäufer dabei den Preis geändert –
+      ein Zeichen, wie dringend er verkaufen will.</p>
+      ${!neu.length && !pause.length ? `<p class="leer-hinweis">Bisher ist noch kein Auto wieder aufgetaucht. Die Suche achtet ab jetzt bei jedem Lauf darauf –
+        je länger sie läuft, desto mehr findet sie hier.</p>` : ""}</div>` +
+      neu.map(wiederKarte).join("") +
+      (pause.length ? `<h3 class="empf-zwischen">⏸ Waren kurz offline und sind wieder da (${pause.length})</h3>` +
+        pause.map(a => { const r = empfehlung(a); return empfKarte({a, ...r}, "⏸").replace("#⏸", "⏸"); }).join("") : "");
+    return;
+  }
+  const kand = (GEFILTERT || []).filter(a => a.on && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
+  const best = new Map();
+  kand.forEach(a => {
+    const r = {a, ...empfehlung(a)}, alt = best.get(a.gr);
+    if (!alt || r.roh > alt.roh) best.set(a.gr, r);
+  });
+  const top = [...best.values()].sort((x, y) => y.roh - x.roh || (x.a.dp || x.a.e) - (y.a.dp || y.a.e)).slice(0, 25);
+  const W = ausstWert();
+  box.innerHTML = `<div class="empf-kopf"><h2>🏆 Meine Empfehlungen</h2>
+    <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (deine Filter oben gelten auch hier – ohne Auktionen und Totalschäden).
+    Jedes Auto startet bei 50 Punkten und bekommt Plus- oder Minuspunkte für: <b>Preis im Vergleich zum Markt</b> (zählt am meisten),
+    gefragte Ausstattung, Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
+    Preissenkungen und wie lange es schon online ist. Unter jedem Auto steht genau, <b>warum</b>.</p>
+    <p class="klein">Das ist eine Rechenhilfe, keine Garantie – Zustand, Papiere und Historie immer selbst prüfen bzw. prüfen lassen.</p>
+    ${W.length ? `<details class="empf-ausst"><summary>📊 Was ist Ausstattung am Markt wert? (${W.length} Ausstattungen)</summary>
+      <p class="klein">Vergleich der Angebote <b>mit</b> und <b>ohne</b> diese Ausstattung, jeweils gegenüber ähnlichen Autos (gleiches Baujahr, km, Zustand).
+      Plus = Autos damit werden teurer angeboten. Die Preisentwicklung über die Zeit wird mit jedem Tag genauer, weil die Suche alle Preise mitschreibt.</p>
+      <table>${W.map(x => `<tr><td>${esc(x.n)}</td><td class="${x.wert > 0 ? "gruen" : x.wert < 0 ? "rot" : ""}">${x.wert > 0 ? "+" : ""}${x.wert} %</td>
+        <td class="klein">${x.anzahl} Autos${x.gesenkt ? ` · ${x.gesenkt}× Preis gesenkt` : ""}</td></tr>`).join("")}</table></details>` : ""}
+    </div>` + (top.length ? top.map((r, i) => empfKarte(r, i + 1)).join("") : `<p class="leer-hinweis">Keine Autos passen zu diesen Filtern.</p>`);
+}
+
+function ansichtSetzen(v) {
+  ANSICHT = v;
+  try { localStorage.setItem("ansicht-" + PROF, v); } catch (e) {}
+  document.querySelectorAll("[data-ansicht]").forEach(b => b.classList.toggle("an", b.dataset.ansicht === v));
+  const liste = v === "liste";
+  [$("liste"), $("info"), document.getElementById("besuch-box"), document.querySelector(".top-box")]
+    .forEach(x => { if (x && x.style) x.style.display = liste ? "" : "none"; });
+  const box = $("empf");
+  if (box && box.style) box.style.display = liste ? "none" : "";
+  if (!liste) empfZeichnen();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ansicht]");
+  if (b) { ansichtSetzen(b.dataset.ansicht); return; }
+  const d = e.target.closest("[data-empf-detail]");
+  if (d) { const a = AUTOS.find(x => x.k === d.dataset.empfDetail); if (a) detailOeffnen(a); }
+});
+(() => {
+  const n = AUTOS.filter(a => a.on && (a.wd || (a.ub && a.ub.length))).length;
+  if (n && $("wieder-zahl")) $("wieder-zahl").textContent = `(${n})`;
+})();
+ansichtSetzen(ANSICHT);
 
 // ---- Detailansicht: alle Fotos groß + alle Infos ----
 let dFotos = [], dNr = 0, dAuto = null;

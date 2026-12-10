@@ -54,6 +54,9 @@ def oeffnen() -> sqlite3.Connection:
             quelle TEXT, start TEXT, ende TEXT, gefunden INTEGER,
             vollstaendig INTEGER, fehler TEXT
         );
+        CREATE TABLE IF NOT EXISTS pausen (   -- Inserat war offline und kam wieder
+            schluessel TEXT, weg TEXT, wieder TEXT
+        );
         CREATE TABLE IF NOT EXISTS orte (   -- gemerkte Koordinaten von Orten
             ort TEXT PRIMARY KEY, lat REAL, lon REAL
         );
@@ -98,7 +101,7 @@ def speichern(db: sqlite3.Connection, quelle: str, fahrzeuge: list[Fahrzeug],
         werte = asdict(fz)
         werte["fotos"] = json.dumps(fz.fotos)
         gesehen.add(fz.schluessel)
-        alt = db.execute("SELECT preis, preis_eur, online FROM fahrzeuge WHERE schluessel=?",
+        alt = db.execute("SELECT preis, preis_eur, online, offline_seit FROM fahrzeuge WHERE schluessel=?",
                          (fz.schluessel,)).fetchone()
         if alt is None:
             statistik["neu"] += 1
@@ -113,6 +116,7 @@ def speichern(db: sqlite3.Connection, quelle: str, fahrzeuge: list[Fahrzeug],
             statistik["bekannt"] += 1
             if not alt["online"]:
                 statistik["wieder_da"] += 1
+                db.execute("INSERT INTO pausen VALUES (?,?,?)", (fz.schluessel, alt["offline_seit"] or "", zeit))
             if alt["preis"] != fz.preis:
                 statistik["preis_geaendert"] += 1
                 if alt["preis_eur"] and fz.preis_eur and fz.preis_eur < alt["preis_eur"]:
@@ -154,6 +158,14 @@ def ohne_lokales_foto(db, auch_fehlgeschlagene: bool = False):
 
 def foto_merken(db, schluessel, dateiname):
     db.execute("UPDATE fahrzeuge SET foto_lokal=? WHERE schluessel=?", (dateiname, schluessel))
+
+
+def pausen(db) -> dict:
+    """Schlüssel -> Liste von [offline seit, wieder da] (dasselbe Inserat war zwischendurch weg)."""
+    erg = {}
+    for z in db.execute("SELECT * FROM pausen ORDER BY wieder"):
+        erg.setdefault(z["schluessel"], []).append([z["weg"], z["wieder"]])
+    return erg
 
 
 def alle(db):
