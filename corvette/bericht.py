@@ -1319,6 +1319,44 @@ VORLAGE = r"""<!DOCTYPE html>
   .zl-preis { font-weight: 800; padding: 6px 8px 0; font-size: .95rem; }
   .zl-titel { padding: 0 8px; font-size: .8rem; color: var(--leise); }
   .zl-weg { padding: 2px 8px 0; font-size: .75rem; color: var(--akzent); font-weight: 700; }
+  /* ===== Einheitliche Auto-Karte ===== */
+  .k-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .k-kopf .preis small { display: block; margin: 0; }
+  .k-markt { flex: none; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 4px 9px;
+    font-weight: 800; font-size: 1rem; line-height: 1.15; }
+  .k-markt small { font-size: .66rem; font-weight: 600; opacity: .85; }
+  .k-markt.top { background: #15803d; color: #fff; } .k-markt.gut { background: #dcfce7; color: #166534; }
+  .k-markt.fair { background: #f1f5f9; color: #475569; } .k-markt.teuer { background: #fee2e2; color: #991b1b; }
+  .k-fertig { font-size: .9rem; margin-top: -4px; }
+  .titel { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .k-fakten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--linie); border-radius: 10px; overflow: hidden; }
+  .k-fakten span { background: var(--bg); padding: 6px 4px; text-align: center; display: flex; flex-direction: column; min-width: 0; }
+  .k-fakten small { font-size: .68rem; color: var(--leise); }
+  .k-fakten b { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .auto .ort { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hinweise { display: flex; flex-wrap: wrap; gap: 5px; }
+  .hinweise > * { margin: 0 !important; font-size: .78rem !important; font-weight: 600; padding: 3px 9px !important; border-radius: 999px !important;
+    line-height: 1.35; display: inline-block !important; max-width: 100%; }
+  .hinweise > :not(.zustand):not(.preis-hinweis):not(.echt):not(.k-markt) { background: #f1f5f9; color: #334155; }
+  .hinweise .preis-hinweis.runter { background: #dcfce7; color: #166534; } .hinweise .preis-hinweis.hoch { background: #ffedd5; color: #9a3412; }
+  .hinweise .rep-hinweis { background: #fff7ed !important; color: #b45309 !important; }
+  .hinweise .selten { background: #f5f3ff !important; color: #6d28d9 !important; }
+  .hinweise .wieder-hinweis { white-space: normal; }
+  .ausst { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ausst span { font-size: .78rem; padding: 2px 8px; border-radius: 6px; background: #eff6ff; color: #1e40af; }
+  .ausst span.mehr { background: transparent; color: var(--leise); }
+  .k-details > summary { color: var(--text); padding: 8px 0 2px; }
+  .k-details > summary .klein { font-weight: 400; display: block; }
+  .k-text { font-size: .88rem; color: var(--leise); }
+  .zeiten { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .8rem; color: var(--leise); }
+  html.dunkel .k-fakten span { background: #0f141d; }
+  html.dunkel .k-markt.gut { background: #052e16; color: #86efac; } html.dunkel .k-markt.fair { background: #1e293b; color: #cbd5e1; }
+  html.dunkel .k-markt.teuer { background: #450a0a; color: #fca5a5; }
+  html.dunkel .hinweise > :not(.zustand):not(.preis-hinweis):not(.echt) { background: #1e293b; color: #cbd5e1; }
+  html.dunkel .hinweise .preis-hinweis.runter { background: #052e16; color: #86efac; }
+  html.dunkel .hinweise .rep-hinweis { background: #431407 !important; color: #fdba74 !important; }
+  html.dunkel .hinweise .selten { background: #2e1065 !important; color: #c4b5fd !important; }
+  html.dunkel .ausst span { background: #172554; color: #93c5fd; }
   @media (max-width: 700px) { .zuletzt { margin: 8px 10px 0; } .inhalt { padding: 12px 14px 14px; } }
 </style>
 <script>
@@ -2105,7 +2143,6 @@ function karte(a, inGruppe) {
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
   if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es eine ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
-  if (a.ab != null && a.ab <= -SCHN && a.on) marken.push(`<span class="marke m-deal" title="Marktwert ≈ ${zahl(a.mw)} €">💰 ${-a.ab} % unter Marktpreis</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
   const inChf = eur => IN_CH ? ` <small>(≈ ${zahl(chf(eur))} CHF)</small>` : "";
@@ -2120,6 +2157,8 @@ function karte(a, inGruppe) {
   // Marktvergleich
   const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland (Marktvergleich immer auf DE-Basis)">` +
     (a.ab <= -3 ? `💰 ${-a.ab} % unter dem Marktpreis (≈ ${zahl(a.mw)} €)` : a.ab >= 3 ? `${a.ab} % über dem Marktpreis (≈ ${zahl(a.mw)} €)` : `fairer Preis (Markt ≈ ${zahl(a.mw)} €)`) + `</div>`;
+  const marktBadge = a.ab == null ? "" : `<span class="k-markt ${a.ab <= -SCHN ? "top" : a.ab <= -3 ? "gut" : a.ab >= 3 ? "teuer" : "fair"}" title="Verglichen mit ähnlichen Autos – Markt ≈ ${zahl(a.mw)} € (fertig in DE)">` +
+    `${a.ab <= -3 ? "−" + (-a.ab) + " %" : a.ab >= 3 ? "+" + a.ab + " %" : "fair"}<small>${a.ab <= -SCHN ? "Schnäppchen" : "zum Markt"}</small></span>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
   const rr = RUECKRUFE[rjahr] || [];
@@ -2144,7 +2183,8 @@ function karte(a, inGruppe) {
       `<small> ${a.zx.pq === "VIN" ? "laut VIN ✔" : esc(a.zx.pq || "")}</small>` : `<b class="pk">Paket ?</b><small> nicht angegeben</small>`}` +
       ` · <span title="3LZ 3 · 2LZ 1 · Z07 3 · Keramik 2 · Comp-Sitze 2 · Carbon-Aero/-Dach, Lift, PDR, Sondermodell je 1">` +
       `Ausstattung ${"★".repeat(Math.min(5, Math.round((a.zx.pt || 0) / 3)))}${"☆".repeat(5 - Math.min(5, Math.round((a.zx.pt || 0) / 3)))} (${a.zx.pt || 0} P.)</span></div>` : "";
-  const ausstText = paketText + (a.au.length ? `<div class="ausst">${a.au.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : "");
+  const auSort = a.au.slice().sort((x, y) => ((typeof BEGEHRT !== "undefined" && BEGEHRT[y]) || 0) - ((typeof BEGEHRT !== "undefined" && BEGEHRT[x]) || 0));
+  const ausstText = paketText + (a.au.length ? `<div class="ausst">${auSort.slice(0, 6).map(x => `<span>${esc(x)}</span>`).join("")}${auSort.length > 6 ? `<span class="mehr" title="${esc(auSort.slice(6).join(", "))}">+${auSort.length - 6}</span>` : ""}</div>` : "");
   const ersatzBild = esc((a.fo[0] || "").replace(/'/g, "%27"));
   const mkText = merkmalBlock(a);
   const mkKurz = merkmalKurz(a);
@@ -2160,26 +2200,37 @@ function karte(a, inGruppe) {
       ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
-      <div class="preis">${preis}</div>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${artText}${imp}${dealText}${merkText}
+      <div class="k-kopf"><div class="preis">${preis}</div>${marktBadge}</div>
+      ${a.imp ? `<div class="k-fertig">🚢 fertig ${ZIEL} ≈ <b>${zahl(a.imp.gesamt)} €</b>${inChf(a.imp.gesamt)} <span class="klein">inkl. Import</span></div>` : ""}
+      ${artText}
       <div class="titel">${esc(a.t)}</div>
-      <div class="fakten">${fakten.map(x => `<span>${x}</span>`).join("")}</div>${ausstText}
-      <span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${mkKurz}${mkText}${seltenText(a)}
-      <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}${a.v ? " · " + esc(a.v) : ""}${(() => { const h = herkunft(a); return h.kurz ? ` <span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
-      <details><summary>Details</summary>
+      <div class="k-fakten">
+        <span><small>Baujahr</small><b>${a.j || "–"}</b></span>
+        <span><small>Kilometer</small><b>${a.km != null ? zahl(a.km) : "–"}</b></span>
+        <span><small>Getriebe</small><b>${/schalt/i.test(a.ge || a.g || "") ? "Schalter" : /autom/i.test(a.ge || a.g || "") ? "Automatik" : "–"}</b></span>
+        <span><small>Variante</small><b>${esc((a.va || "–").replace("Coupé (Targa)", "Targa"))}</b></span>
+      </div>
+      <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}</div>
+      <div class="hinweise"><span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${mkKurz}${seltenText(a)}${(() => { const h = herkunft(a); return h.kurz ? `<span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
+      ${ausstText}
+      <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Verhandlung · Checkliste</span></summary>
+        ${dealText}
+        ${imp}
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich eine ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
-        `${a.ez ? `<b>Erstzulassung:</b> ${esc(a.ez)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
+        `${fakten.length ? `<b>Daten:</b> ${fakten.join(" · ")}<br>` : ""}${a.v ? `<b>Verkäufer:</b> ${esc(a.v)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
+        ${mkText}
         ${rueckText}
         ${reparaturBox(a)}
         ${verhandlung(a)}
         ${checkliste(a)}
         ${echtDetails(a)}
         ${preisKurve(a)}
-        ${a.b ? `<p>${esc(a.b)}</p>` : ""}
+        ${a.b ? `<p class="k-text">${esc(a.b)}</p>` : ""}
       </details>
-      <div class="zeiten">
-        ${a.os ? `<span title="Datum laut ${esc(a.q)} – bei erneut eingestellten Anzeigen kann es das Datum der Erneuerung sein">📅 Online seit <b>${zeitText(a.os)}</b> <small>(${vorText(a.os)})</small></span>` : ""}
-        <span title="Wann die Suche dieses Inserat zum ersten Mal gefunden hat">🕒 Auf deiner Seite seit <b>${zeitText(a.gef)}</b> <small>(${vorText(a.gef)})</small></span>
-        <span class="klein">zuletzt gesehen ${zeitText(a.zg)}</span>
+      ${merkText}
+      <div class="zeiten" title="zuletzt gesehen ${zeitText(a.zg)}">
+        ${a.os ? `<span title="Datum laut ${esc(a.q)}">📅 online seit <b>${datum(a.os)}</b></span>` : ""}
+        <span title="Wann die Suche dieses Inserat zum ersten Mal gefunden hat – ${zeitText(a.gef)}">🕒 bei dir seit <b>${datum(a.gef)}</b> <small>(${vorText(a.gef)})</small></span>
       </div>
       <div class="knoepfe">
         <a class="k1" data-gs="${esc(a.k)}" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
