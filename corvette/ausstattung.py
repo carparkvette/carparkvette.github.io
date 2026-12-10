@@ -42,6 +42,10 @@ AUSSTATTUNG = [
     ("Fahrwerk F45 (Selective Ride)", r"selective (?:real time )?damping|\bf45\b"),
     ("Glasdach", r"glass roof|glasdach|transparent (?:roof|top)|dual roof"),
     ("Navigation", r"\bnavi\w*|\bgps\b"),
+    ("Sportsitze", r"sports? seats?|sportsitz\w*|sport-sitz\w*|competition seats?|recaro"),
+    ("3LT/4LT-Paket", r"\b[34]\s?lt\b|\b[34]lt\s?(?:paket|package|pkg)"),
+    ("2LT-Paket", r"\b2\s?lt\b"),
+    ("Klappenauspuff (NPP)", r"\bnpp\b|dual[- ]mode exhaust|performance exhaust|klappenauspuff|bi-?mode exhaust"),
     ("Umbau/Tuning", r"\bcam(?:med)?\b|nockenwelle|headers|fächerkrümmer|stroker|ls[237]\s?(?:swap|motor|engine)|"
                      r"wide ?body|tuned|tuning|modified|umbau"),
     ("Originalzustand/Sammler", r"all original|unrestored|original paint|originallack|survivor|one owner|1\. hand|erstbesitz"),

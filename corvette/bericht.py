@@ -887,6 +887,9 @@ VORLAGE = r"""<!DOCTYPE html>
   .empf-ausst table { border-collapse: collapse; margin-top: 6px; font-size: .88rem; }
   .empf-ausst td { padding: 4px 10px 4px 0; border-top: 1px solid rgba(0,0,0,.06); }
   .empf-ausst summary { cursor: pointer; font-weight: 700; margin-top: 6px; }
+  .empf-schalter { display: flex; gap: 8px; align-items: center; font-size: .9rem; margin: 8px 0 2px; cursor: pointer; }
+  .empf-schalter input { width: 18px; height: 18px; }
+  .empf-ausst th { text-align: left; font-size: .75rem; color: var(--leise); padding-right: 10px; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
   .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
@@ -2158,7 +2161,7 @@ function vglZeigen() {
     ["Sicher richtiges Modell?", a => `<td>${a.c5 === "sicher" ? "✔ sicher" : "❔ wahrscheinlich"}</td>`],
     ["🏆 Bewertung", a => zelle(a, `<b>${a._ep}</b>/100`, "_ep", bep)],
     ...(alleAusst.length ? [["<span class='vgl-abschnitt'>✅ Ausstattung</span>", () => `<td></td>`.repeat(1)]] : []),
-    ...alleAusst.map(n => [esc(n) + (wertMap.get(n) >= 2 ? ` <small class="gruen">+${wertMap.get(n)} %</small>` : ""),
+    ...alleAusst.map(n => [esc(n) + ((BEGEHRT[n] || [0])[0] > 0 ? ` <small class="gruen">${"★".repeat(Math.min(5, Math.ceil(BEGEHRT[n][0] / 2)))}</small>` : (BEGEHRT[n] || [0])[0] < 0 ? ` <small class="rot">Umbau</small>` : ""),
       a => a.au.includes(n) ? `<td class="vgl-ja">✔</td>` : `<td class="vgl-nein">–</td>`]),
     ["⚠️ Mängel laut Inserat", a => `<td>${mk(a, "ma").join("<br>") || "<span class='klein'>keine genannt</span>"}</td>`],
     ["🔧 Erneuert", a => `<td>${mk(a, "re").join("<br>") || "–"}</td>`],
@@ -2229,7 +2232,15 @@ topSchnaeppchen();
 vglLeiste();
 
 // ================= Empfehlungen & wieder eingestellte Autos =================
-var ANSICHT = "liste", GEFILTERT = [];
+var ANSICHT = "liste", GEFILTERT = [], EMPF_MIT_FILTER = false;
+try { EMPF_MIT_FILTER = localStorage.getItem("empf-filter") === "1"; } catch (e) {}
+document.addEventListener("change", e => {
+  if (e.target && e.target.id === "empf-filter") {
+    EMPF_MIT_FILTER = e.target.checked;
+    try { localStorage.setItem("empf-filter", EMPF_MIT_FILTER ? "1" : "0"); } catch (x) {}
+    empfZeichnen();
+  }
+});
 try { ANSICHT = localStorage.getItem("ansicht-" + PROF) || "liste"; } catch (e) {}
 const median = w => {
   if (!w.length) return null;
@@ -2252,6 +2263,66 @@ function wiederHinweis(a) {
     t += `<div class="wieder-hinweis">⏸ War zwischendurch offline (${datum(weg) || "?"} – ${datum(wieder)}) und ist wieder da</div>`;
   }
   return t;
+}
+
+// Wie begehrt ist eine Werks-Ausstattung? [Punkte, Erklärung] – Nachrüst-Umbauten geben Minus.
+const BEGEHRT_ALLE = {
+  c5: {
+    "Z51-Paket": [9, "Z51-Sportfahrwerk ab Werk – bei C5-Fans sehr gesucht"],
+    "Head-up-Display": [7, "HUD – eines der beliebtesten C5-Extras"],
+    "Sportsitze": [5, "Sportsitze mit mehr Seitenhalt – gesucht"],
+    "Magnetic Ride (F55)": [5, "Magnetic Ride (F55, ab 2003) – selten und begehrt"],
+    "Commemorative Edition": [6, "Commemorative Edition (2004) – limitiertes Sondermodell"],
+    "50th Anniversary": [4, "50th Anniversary (2003) – Sondermodell"],
+    "Pace Car": [4, "Pace-Car-Edition – Sammlerstück"],
+    "Originalzustand/Sammler": [5, "Originalzustand / erste Hand – für Liebhaber wichtig"],
+    "Glasdach": [2, "Glasdach (Targa) – nett"],
+    "Navigation": [0, ""],
+  },
+  c6: {
+    "Z51-Paket": [10, "Z51-Paket (Fahrwerk, Bremsen, Kühlung, Übersetzung) – bei C6-Käufern extrem gefragt"],
+    "Head-up-Display": [7, "HUD – sehr beliebt"],
+    "Sportsitze": [6, "Sportsitze (2LT/3LT) – gesucht"],
+    "3LT/4LT-Paket": [6, "3LT/4LT – volle Ausstattung (Leder, Memory, HUD, Bose …)"],
+    "2LT-Paket": [3, "2LT – gute Ausstattung"],
+    "Klappenauspuff (NPP)": [6, "Klappenauspuff NPP (ab 2009) – sehr gesucht wegen Sound"],
+    "Magnetic Ride (F55)": [5, "Magnetic Ride (F55) – adaptives Fahrwerk"],
+    "Originalzustand/Sammler": [4, "Originalzustand / erste Hand"],
+    "Glasdach": [2, "Glasdach (Targa)"],
+    "Pace Car": [3, "Pace-Car-Edition"],
+    "Navigation": [1, "Navi – heute kaum noch wichtig"],
+  },
+  c7z06: {
+    "Z07-Paket": [10, "Z07 (Michelin Cup 2, Keramikbremsen, Aero) – das begehrteste Z06-Paket"],
+    "Competition-Sitze": [7, "Competition-Sitze – sehr gefragt"],
+    "Carbon-Keramik-Bremsen": [4, "Carbon-Keramik-Bremsen"],
+    "Carbon-Aero-Paket": [4, "Carbon-Aero (Splitter, Spoiler)"],
+    "Performance Data Recorder": [3, "Performance Data Recorder"],
+    "Napa-Leder": [3, "Napa-Leder (3LZ)"],
+    "Wildleder/Mikrofaser": [3, "Wildleder/Mikrofaser-Innenraum"],
+    "Sondermodell": [5, "Sondermodell (z. B. C7.R Edition)"],
+    "Head-up-Display": [3, "HUD"],
+    "Sitzbelüftung": [2, "Sitzbelüftung"],
+    "Carbon-Dach": [2, "Carbon-Dach"],
+    "Navigation": [1, ""],
+  },
+};
+const UMBAU_MINUS = {
+  "Kompressor/Turbo": [-4, "Kompressor/Turbo nachgerüstet – nicht original, Haltbarkeit und Abnahme (TÜV/MFK) unklar"],
+  "Umbau/Tuning": [-3, "Tuning/Umbau – nicht original, schwer einzuschätzen"],
+};
+const BEGEHRT = Object.assign({}, BEGEHRT_ALLE[PROF] || BEGEHRT_ALLE.c5, UMBAU_MINUS);
+// Wie selten ist eine Ausstattung unter den Angeboten? (Anteil 0–1)
+let ANTEIL = null;
+function anteil(n) {
+  if (!ANTEIL) {
+    const on = AUTOS.filter(a => a.on);
+    ANTEIL = {};
+    on.forEach(a => a.au.forEach(x => ANTEIL[x] = (ANTEIL[x] || 0) + 1));
+    Object.keys(ANTEIL).forEach(x => ANTEIL[x] /= Math.max(1, on.length));
+    ANTEIL._schalter = on.filter(a => /schalt/i.test(a.ge || "")).length / Math.max(1, on.length);
+  }
+  return ANTEIL[n] || 0;
 }
 
 // Was ist eine Ausstattung am Markt wert? Abweichung zum Marktwert MIT vs. OHNE diese Ausstattung
@@ -2293,13 +2364,28 @@ function empfehlung(a) {
   } else if (!a.e) grund(-10, "❔ Kein Preis angegeben – erst beim Verkäufer anfragen");
   else g.push([0, "❔ Kein Marktvergleich möglich – zu wenige ähnliche Autos online"]);
 
-  const wm = new Map(ausstWert().map(x => [x.n, x]));
-  const gute = a.au.map(n => wm.get(n)).filter(x => x && x.wert >= 2);
+  // Begehrte Werks-Ausstattung (seltene Extras zählen etwas mehr)
+  // Bei der Z06 stecken diese Extras schon im 2LZ/3LZ-Paket – nicht doppelt zählen
+  const imPaket = PROF === "c7z06" && a.zx && /[23]LZ/.test(a.zx.pk || "")
+    ? ["Head-up-Display", "Sitzbelüftung", "Navigation", "Napa-Leder", "Performance Data Recorder"] : [];
+  const gute = a.au.filter(n => (BEGEHRT[n] || [0])[0] > 0 && !imPaket.includes(n))
+    .map(n => ({n, pkt: BEGEHRT[n][0] + (anteil(n) < 0.12 ? 1 : 0), text: BEGEHRT[n][1]}))
+    .sort((x, y) => y.pkt - x.pkt);
   if (gute.length) {
-    const summe = Math.min(15, gute.reduce((s, x) => s + x.wert, 0));
-    grund(Math.round(summe * 0.8), `✨ Gefragte Ausstattung: ${gute.map(x => `${esc(x.n)} (+${x.wert} %)`).join(", ")} – Autos damit werden sonst teurer angeboten` +
-      (a.ab != null && a.ab <= 0 ? ", dieses ist trotzdem nicht teurer als der Markt" : ""));
+    const summe = Math.min(24, gute.reduce((s, x) => s + x.pkt, 0));
+    grund(summe, `✨ Begehrte Ausstattung: ${gute.map(x => `<b>${esc(x.n)}</b>${anteil(x.n) < 0.12 ? " (selten – nur " + Math.max(1, Math.round(anteil(x.n) * 100)) + " % der Angebote)" : ""}`).join(", ")}` +
+      (a.ab != null && a.ab <= 0 ? " – und trotzdem nicht teurer als vergleichbare Autos" : ""));
   }
+  a.au.filter(n => UMBAU_MINUS[n]).forEach(n => grund(UMBAU_MINUS[n][0], `🔩 ${UMBAU_MINUS[n][1]}`));
+  // Getriebe: Handschalter sind deutlich gefragter
+  if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei Corvette-Fans deutlich gefragter als Automatik` +
+    (anteil("_schalter") < 0.35 ? ` (nur ${Math.round(anteil("_schalter") * 100)} % der Angebote)` : ""));
+  else if (/auto/i.test(a.ge || "")) grund(-2, "Automatik – weniger gefragt als Schaltgetriebe");
+  // Modell-Besonderheiten
+  if (PROF === "c6" && a.j >= 2008 && !/z06|zr1/i.test(a.va || "")) grund(5, "🔥 Ab 2008 mit LS3-Motor (437 PS) – deutlich gefragter als die LS2-Jahre 2005–2007");
+  if (PROF === "c6" && /grand sport/i.test(a.va || "")) grund(4, "🏁 Grand Sport – breite Karosserie und Z06-Bremsen, sehr beliebt");
+  if (PROF === "c7z06" && a.zx && a.zx.pk === "3LZ") grund(6, "💎 3LZ – höchste Ausstattungslinie (Napa, Memory, PDR …)");
+  else if (PROF === "c7z06" && a.zx && a.zx.pk === "2LZ") grund(3, "2LZ – gute Ausstattungslinie");
 
   if (a.z === "Gebraucht – Clean Title") grund(8, "✅ Clean Title – kein Unfall-/Salvage-Eintrag in den USA");
   else if (a.z === "Gebraucht") grund(4, "✅ Kein Unfall oder Schaden angegeben");
@@ -2407,7 +2493,7 @@ function empfZeichnen() {
         pause.map(a => { const r = empfehlung(a); return empfKarte({a, ...r}, "⏸").replace("#⏸", "⏸"); }).join("") : "");
     return;
   }
-  const kand = (GEFILTERT || []).filter(a => a.on && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
+  const kand = (EMPF_MIT_FILTER ? (GEFILTERT || []) : AUTOS).filter(a => a.on && a.ak !== "Auktion" && a.z !== "Totalschaden / Salvage" && a.e);
   const best = new Map();
   kand.forEach(a => {
     const r = {a, ...empfehlung(a)}, alt = best.get(a.gr);
@@ -2416,16 +2502,22 @@ function empfZeichnen() {
   const top = [...best.values()].sort((x, y) => y.roh - x.roh || (x.a.dp || x.a.e) - (y.a.dp || y.a.e)).slice(0, 25);
   const W = ausstWert();
   box.innerHTML = `<div class="empf-kopf"><h2>🏆 Meine Empfehlungen</h2>
-    <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (deine Filter oben gelten auch hier – ohne Auktionen und Totalschäden).
+    <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (${EMPF_MIT_FILTER ? "nur die, die zu deinen Filtern passen" : "alle, die gerade online sind"} – ohne Auktionen und Totalschäden).
     Jedes Auto startet bei 50 Punkten und bekommt Plus- oder Minuspunkte für: <b>Preis im Vergleich zum Markt</b> (zählt am meisten),
-    gefragte Ausstattung, Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
+    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>, Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
     Preissenkungen und wie lange es schon online ist. Unter jedem Auto steht genau, <b>warum</b>.</p>
     <p class="klein">Das ist eine Rechenhilfe, keine Garantie – Zustand, Papiere und Historie immer selbst prüfen bzw. prüfen lassen.</p>
-    ${W.length ? `<details class="empf-ausst"><summary>📊 Was ist Ausstattung am Markt wert? (${W.length} Ausstattungen)</summary>
-      <p class="klein">Vergleich der Angebote <b>mit</b> und <b>ohne</b> diese Ausstattung, jeweils gegenüber ähnlichen Autos (gleiches Baujahr, km, Zustand).
-      Plus = Autos damit werden teurer angeboten. Die Preisentwicklung über die Zeit wird mit jedem Tag genauer, weil die Suche alle Preise mitschreibt.</p>
-      <table>${W.map(x => `<tr><td>${esc(x.n)}</td><td class="${x.wert > 0 ? "gruen" : x.wert < 0 ? "rot" : ""}">${x.wert > 0 ? "+" : ""}${x.wert} %</td>
-        <td class="klein">${x.anzahl} Autos${x.gesenkt ? ` · ${x.gesenkt}× Preis gesenkt` : ""}</td></tr>`).join("")}</table></details>` : ""}
+    <label class="empf-schalter"><input type="checkbox" id="empf-filter"${EMPF_MIT_FILTER ? " checked" : ""}> Nur Autos, die zu meinen Filtern oben passen</label>
+    ${W.length ? `<details class="empf-ausst"><summary>📊 Welche Ausstattung ist gefragt? (${W.length} Ausstattungen)</summary>
+      <p class="klein"><b>Begehrtheit</b> = wie gefragt die Ausstattung bei Käufern ist (Kennerwissen: Foren, Händler, Auktionen) – das zählt für die Punkte.
+      <b>Aufpreis</b> = wie viel teurer Autos damit gerade angeboten werden als vergleichbare ohne (aus den aktuellen Angeboten; schwankt, solange es wenige Autos sind).
+      Nachgerüstete Umbauten zählen nicht als Plus.</p>
+      <table><tr><th></th><th>Begehrtheit</th><th>Aufpreis</th><th>Wie häufig</th></tr>${[...W].sort((x, y) => ((BEGEHRT[y.n] || [0])[0]) - ((BEGEHRT[x.n] || [0])[0])).map(x => {
+        const b = (BEGEHRT[x.n] || [0])[0];
+        return `<tr><td>${esc(x.n)}</td><td>${b > 0 ? "★".repeat(Math.min(5, Math.ceil(b / 2))) : b < 0 ? "<span class='rot'>Umbau</span>" : "–"}</td>
+        <td class="${x.wert > 0 ? "gruen" : x.wert < 0 ? "rot" : ""}">${x.wert > 0 ? "+" : ""}${x.wert} %</td>
+        <td class="klein">${Math.max(1, Math.round(anteil(x.n) * 100))} % der Autos${x.gesenkt ? ` · ${x.gesenkt}× Preis gesenkt` : ""}</td></tr>`; }).join("")}
+        <tr><td>Schaltgetriebe</td><td>${"★".repeat(PROF === "c7z06" ? 5 : 4)}</td><td></td><td class="klein">${Math.round(anteil("_schalter") * 100)} % der Autos</td></tr></table></details>` : ""}
     </div>` + (top.length ? top.map((r, i) => empfKarte(r, i + 1)).join("") : `<p class="leer-hinweis">Keine Autos passen zu diesen Filtern.</p>`);
 }
 
