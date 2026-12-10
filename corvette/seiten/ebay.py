@@ -11,6 +11,7 @@ Fehlt die Datei, wird eBay einfach übersprungen.
 """
 import base64
 import json
+import os
 import time
 import urllib.parse
 
@@ -34,6 +35,10 @@ _token = {"wert": "", "bis": 0.0}
 
 
 def _zugang():
+    # in der Cloud: aus den geheimen GitHub-Einstellungen (Secrets)
+    app, cert = os.environ.get("EBAY_APP_ID", "").strip(), os.environ.get("EBAY_CERT_ID", "").strip()
+    if app and cert:
+        return app, cert
     if not ZUGANG.exists():
         raise Uebersprungen("kein eBay-Schlüssel (Datei ebay_zugang.txt fehlt – siehe ANLEITUNG.md)")
     werte = {}

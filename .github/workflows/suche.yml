@@ -38,6 +38,8 @@ jobs:
       GMAIL_ADRESSE: ${{ secrets.GMAIL_ADRESSE }}
       GMAIL_APP_PASSWORT: ${{ secrets.GMAIL_APP_PASSWORT }}
       MAIL_AN: ${{ secrets.MAIL_AN }}
+      EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+      EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}
     steps:
       - uses: actions/checkout@v7
 
