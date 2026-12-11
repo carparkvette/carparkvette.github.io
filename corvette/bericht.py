@@ -1680,14 +1680,15 @@ html.dunkel .aktion.teile { background: #e6edf7; }
 @media (max-width: 700px) {
   html.filter-offen, html.filter-offen body { overflow: hidden; }
   .filter:not(.zu) { position: fixed !important; inset: 0; z-index: 1000; margin: 0 !important; border-radius: 0 !important;
-                     overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 96px !important; animation: hochfahren .25s ease; }
+                     overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 96px !important; animation: hochfahren .25s ease;
+                     align-content: flex-start; align-items: flex-start; }
   .filter:not(.zu) > .filter-knopf { position: sticky; top: 0; z-index: 2; margin: 0 -14px 10px; width: calc(100% + 28px);
                                      border-radius: 0 !important; padding-top: max(12px, env(safe-area-inset-top)) !important; }
   .filter:not(.zu) .filter-fertig { display: block; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
                     z-index: 3; padding: 15px; border: 0; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.05rem;
                     color: #fff; background: linear-gradient(135deg, var(--orange), var(--orange2)); box-shadow: 0 10px 30px rgba(255,106,19,.45); }
 }
-@keyframes hochfahren { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hochfahren { from { transform: translateY(30px); } to { transform: none; } }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
