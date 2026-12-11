@@ -83,9 +83,31 @@ AUSSTATTUNG_BMW = [
     ("Scheckheft / Service lückenlos", r"scheckheft|lückenlos|full service history|serwisowan|servisní knížka|servicebok"),
     ("Unfallfrei", r"unfallfrei|accident[- ]free|bezwypadkow|nehavarovan|olycksfri"),
 ]
+AUSSTATTUNG_AUDI = [
+    # Audi S4 / S5 / S6
+    ("Sportdifferenzial", r"sport\s?differen|sport diff|sportdiff"),
+    ("S-Sportsitze / Schalensitze", r"schalensitz|super ?sport ?sitz|s[- ]sportsitz|sport ?seats? plus|recaro|bucket seats?"),
+    ("Bang & Olufsen", r"bang\s?(?:&|und|and)?\s?olufsen|\bb\s?&\s?o\b"),
+    ("Matrix-LED", r"matrix"),
+    ("Virtual Cockpit", r"virtual cockpit|virtuelles cockpit"),
+    ("Head-up-Display", r"head[- ]?up|\bhud\b"),
+    ("Luftfahrwerk / adaptiv", r"luftfahrwerk|luftfederung|air suspension|adaptive air|dynamic ride control|\bdrc\b|adaptive dämpfer|magnetic ride|s[- ]?sportfahrwerk plus"),
+    ("Keramikbremse", r"keramik|ceramic|carbon[- ]?ceramic"),
+    ("Dynamiklenkung", r"dynamiklenkung|dynamic steering"),
+    ("Panoramadach / Schiebedach", r"panorama|schiebedach|glasdach|sunroof|moonroof|szyberdach"),
+    ("Standheizung", r"standheiz|webasto|parking heater|standvärme|värmare"),
+    ("Abstandstempomat (ACC)", r"\bacc\b|abstandstempomat|adaptive cruise|abstandsregel"),
+    ("Nachtsicht", r"night ?vision|nachtsicht"),
+    ("Carbon-Paket", r"carbon"),
+    ("Black Edition / Competition", r"black edition|competition|exclusive|\bplus\b"),
+    ("Anhängerkupplung", r"anhängerkupplung|\bahk\b|towbar|hak holowniczy|tažné|\bdrag\b"),
+    ("Scheckheft / Service lückenlos", r"scheckheft|lückenlos|full service history|serwisowan|servisní knížka|servicebok"),
+    ("Unfallfrei", r"unfallfrei|accident[- ]free|bezwypadkow|nehavarovan|olycksfri"),
+]
 # Für den Mustang nur diese Corvette-Begriffe mitprüfen (Z51, HUD … gibt es dort nicht)
 GEMEINSAM = {"Kompressor/Turbo", "Glasdach", "Navigation", "Klappenauspuff (NPP)", "Umbau/Tuning", "Originalzustand/Sammler"}
 _AUSST_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG]
+_AUDI_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_AUDI] + [x for x in _AUSST_MUSTER if x[0] == "Umbau/Tuning"]
 _BMW_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_BMW] + [x for x in _AUSST_MUSTER if x[0] == "Umbau/Tuning"]
 _S197_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_S197] + [x for x in _AUSST_MUSTER if x[0] in GEMEINSAM]
 
@@ -122,7 +144,8 @@ def getriebe(feld: str, titel: str, beschreibung: str, variante: str) -> str:
 
 def ausstattung(titel: str, beschreibung: str, profil: str = "c5") -> list[str]:
     text = f"{titel or ''}\n{(beschreibung or '')[:6000]}"
-    liste = _S197_MUSTER if profil == "s197" else _BMW_MUSTER if (profil or "").startswith("bmw") else _AUSST_MUSTER
+    liste = _S197_MUSTER if profil == "s197" else _BMW_MUSTER if (profil or "").startswith("bmw") \
+        else _AUDI_MUSTER if (profil or "")[:2] in ("s4", "s5", "s6") else _AUSST_MUSTER
     return [name for name, muster in liste if muster.search(text)]
 
 

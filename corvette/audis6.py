@@ -9,7 +9,8 @@ SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2012, 2019)
 
-S6 = re.compile(r"(?<![a-z0-9])s\s?6(?![0-9])", re.I)
+S6 = re.compile(r"(?<![a-z0-9])s\s?6(?![0-9a-z]|-t[üu]r)", re.I)
+FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|\bbmw\b|samsung|galaxy|porsche|ankauf|wir kaufen|kaufe\b", re.I)
 RS6 = re.compile(r"\brs\s?6\b|\brs6\b", re.I)
 FALSCH = re.compile(r"\bv10\b|5[.,]2\s?(?:l|fsi)?\b|\bc6\b|\b4f\b|\bc8\b|\b4k\b|\btdi\b|diesel|\bc5\b|\bs6\s?plus\b|"
                     r"\b4[.,]2\b|\bc4\b|\ba6\s+(?!.*\bs6\b)", re.I)
@@ -35,6 +36,8 @@ def einstufen(titel="", text="", modell="", vin="", modelljahr=None, erstzulassu
     kopf = f"{modell} {titel}"
     if not S6.search(kopf):
         return None, "kein S6 im Titel"
+    if FREMD.search(kopf):
+        return None, "andere Marke / Ankauf"
     if RS6.search(kopf) and not re.search(r"(?<!r)\bs6\b", kopf, re.I):
         return None, "RS6 – nicht gesucht"
     f = FALSCH.search(kopf)

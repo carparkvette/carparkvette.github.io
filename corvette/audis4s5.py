@@ -1,0 +1,126 @@
+"""Prüft, ob ein Inserat ein gesuchter Audi S4 oder S5 ist:
+
+  s4b8  – S4 B8 (Typ 8K, 2009–2012, Vorfacelift) und B8.5 (Facelift, 2012–2016): 3.0 TFSI V6, 333 PS
+  s4b9  – S4 B9 (Typ 8W, ab 2016): 3.0 TFSI V6 354 PS (USA/EU bis 2019) bzw. 3.0 TDI 347 PS (EU ab 2019)
+  s5_8t – S5 8T (2007–2016): Coupé 2007–2011 mit 4.2 V8 (354 PS), Cabrio/Sportback und alle ab
+          dem Facelift 2012 mit 3.0 TFSI V6 (333 PS)
+  s5b9  – S5 B9 (Typ F5, ab 2016): wie S4 B9
+
+Die Variante enthält Karosserie, Motor (V6/V8, TFSI/TDI) und Vorfacelift/Facelift – danach kann man filtern.
+NICHT gesucht: S4 B5/B6/B7 (2.7 Biturbo / 4.2 V8 bis 2008), RS4, RS5, A4/A5.
+"""
+import re
+
+SICHER = "sicher"
+VERMUTLICH = "vermutlich"
+
+S4 = re.compile(r"(?<![a-z0-9])s\s?4(?![0-9a-z]|-t[üu]r)", re.I)
+S5 = re.compile(r"(?<![a-z0-9])s\s?5(?![0-9a-z]|-t[üu]r)", re.I)
+FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|cooper|\bbmw\b|samsung|galaxy|porsche|skoda|seat|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b", re.I)
+RS = re.compile(r"\brs\s?[45]\b", re.I)
+B9 = re.compile(r"\bb9\b|\b8w\b|\bf5\b|\b354\s?(?:ps|hp|cv|k)\b|\b260\s?kw|\b347\s?(?:ps|hp|cv|k)\b|\b255\s?kw|\btdi\b|diesel|mild[- ]?hybrid", re.I)
+B8 = re.compile(r"\bb8(?:\.5)?\b|\b8k\b|\b8t\b|\b8f\b|\b333\s?(?:ps|hp|cv|k)\b|\b245\s?kw", re.I)
+ALT = re.compile(r"\bb[5-7]\b|\b8e\b|\b8h\b|\b2[.,]7\s?(?:t|biturbo|bi-?turbo)|\bbiturbo\b|\b4[.,]2\b(?=.*\bs4\b)", re.I)
+V8 = re.compile(r"\bv8\b|4[.,]2\s?(?:l|fsi|v8)?\b|\b354\s?(?:ps|hp)\b", re.I)
+LCI = re.compile(r"facelift|\bfl\b|\bb8[.,]5\b|modellpflege|\blift\b|restyl", re.I)
+AVANT = re.compile(r"avant|kombi|combi|estate|wagon|\bsw\b|break|karavan|universal", re.I)
+CABRIO = re.compile(r"cabrio|convertible|roadster|kabrio|décapotable|spider", re.I)
+SPORTBACK = re.compile(r"sportback", re.I)
+
+
+def jahr_aus_vin(vin: str) -> int | None:
+    vin = (vin or "").strip().upper()
+    if len(vin) == 17 and vin[:3] in ("WAU", "WUA", "WA1"):
+        return {"7": 2007, "8": 2008, "9": 2009, "A": 2010, "B": 2011, "C": 2012, "D": 2013, "E": 2014, "F": 2015,
+                "G": 2016, "H": 2017, "J": 2018, "K": 2019, "L": 2020, "M": 2021, "N": 2022, "P": 2023, "R": 2024}.get(vin[9])
+    return None
+
+
+def variante(text: str, profil_id: str = "") -> str:
+    t = text or ""
+    if profil_id.startswith("s4"):
+        art = "S4 Avant" if AVANT.search(t) else "S4 Limousine"
+    else:
+        art = "S5 Cabrio" if CABRIO.search(t) else "S5 Sportback" if SPORTBACK.search(t) else "S5 Coupé"
+    if profil_id in ("s4b9", "s5b9"):
+        motor = "V6 TDI" if re.search(r"\btdi\b|diesel|347\s?(?:ps|hp)|255\s?kw", t, re.I) else "V6 TFSI"
+        return f"{art} · {motor}"
+    jahr = re.search(r"\b(20[01]\d)\b", t)
+    fl = bool(LCI.search(t)) or bool(jahr and int(jahr.group(1)) >= 2013)
+    if profil_id == "s5_8t" and V8.search(t) and not re.search(r"3[.,]0\s?(?:l\s?)?t?fsi|\bv6\b", t, re.I):
+        motor = "V8"
+        fl = False
+    else:
+        motor = "V6"
+    return f"{art} · {motor} · {'Facelift' if fl else 'Vorfacelift'}"
+
+
+def _jahr(modelljahr, vin, erstzulassung):
+    vj = jahr_aus_vin(vin)
+    if modelljahr:
+        return modelljahr, "Modelljahr"
+    if vj:
+        return vj, "VIN"
+    if erstzulassung:
+        return erstzulassung, "Erstzulassung"
+    return None, ""
+
+
+def _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erstzulassung, hubraum_l, ps):
+    kopf = f"{modell} {titel}"
+    name = "S4" if modell_re is S4 else "S5"
+    if not modell_re.search(kopf):
+        return None, f"kein {name} im Titel"
+    if FREMD.search(kopf):
+        return None, "andere Marke / Ankauf"
+    if len(set(m.lower() for m in re.findall(r"\b(?:a[1-8]|q[2-8]|tt|s[1-8]|rs[3-7])\b", kopf, re.I))) >= 4:
+        return None, "nennt viele Modelle – Ankauf/Teile"
+    if not re.search(r"audi", f"{kopf} {(text or '')[:500]}", re.I) and not re.search(r"\b(?:s4|s5)\b", kopf, re.I):
+        return None, "kein Audi erkennbar"
+    if RS.search(kopf) and not re.search(r"(?<![r])\bs\s?[45]\b", re.sub(r"\brs\s?[45]\b", "", kopf, flags=re.I), re.I):
+        return None, "RS-Modell – nicht gesucht"
+    if ALT.search(kopf):
+        return None, "ältere Generation (B5–B7)"
+    if hubraum_l is not None and not (2.9 <= hubraum_l <= 3.1 or (name == "S5" and 4.1 <= hubraum_l <= 4.3)):
+        return None, f"Hubraum {hubraum_l} l passt nicht"
+    jahr, quelle = _jahr(modelljahr, vin, erstzulassung)
+    alles = f"{kopf} {(text or '')[:2500]}"
+    ist_b9 = bool(B9.search(kopf)) or (ps is not None and ps >= 345 and not (name == "S5" and V8.search(alles)))
+    ist_b8 = bool(B8.search(kopf)) or (ps is not None and 325 <= ps <= 340)
+    if not jahr:
+        if generation == "b9" and ist_b9:
+            return VERMUTLICH, f"{name} B9 laut Text, aber kein Baujahr"
+        if generation == "b8" and ist_b8:
+            return VERMUTLICH, f"{name} B8 laut Text, aber kein Baujahr"
+        return None, "kein Baujahr"
+    if generation == "b8":
+        von, bis = (2009, 2016) if name == "S4" else (2007, 2016)
+        if jahr < von or jahr > bis + (1 if not ist_b9 else 0):
+            return None, f"{quelle} {jahr} – kein {name} B8"
+        if jahr >= 2016 and (ist_b9 or not ist_b8):
+            return (None, f"{quelle} {jahr}: eher B9") if ist_b9 else (VERMUTLICH, f"{quelle} {jahr}: B8 oder schon B9? Bitte prüfen")
+        if ist_b9 and B9.search(kopf):
+            return None, "B9-Hinweis im Titel"
+        return SICHER, f"{name} B8, {quelle} {jahr}"
+    # B9
+    if jahr < 2016:
+        return None, f"{quelle} {jahr} – noch B8"
+    if jahr > 2024 or (name == "S5" and re.search(r"avant|limousine", kopf, re.I) and jahr >= 2024):
+        return None, f"{quelle} {jahr} – Nachfolger (B10)"
+    if ist_b8 and B8.search(kopf):
+        return None, "B8-Hinweis im Titel"
+    if jahr == 2016 and not ist_b9:
+        return VERMUTLICH, f"{quelle} 2016: B8 oder schon B9? Bitte prüfen"
+    return SICHER, f"{name} B9, {quelle} {jahr}"
+
+
+def _macher(modell_re, generation):
+    def einstufen(titel="", text="", modell="", vin="", modelljahr=None, erstzulassung=None, hubraum_l=None, ps=None):
+        return _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erstzulassung, hubraum_l, ps)
+    return einstufen
+
+
+einstufen_s4b8 = _macher(S4, "b8")
+einstufen_s4b9 = _macher(S4, "b9")
+einstufen_s5_8t = _macher(S5, "b8")
+einstufen_s5b9 = _macher(S5, "b9")

@@ -32,6 +32,18 @@ SUCHLINKS_S197 = [
     ("🌐", "Facebook Marketplace – Mustang GT", "https://www.facebook.com/marketplace/search/?query=mustang%20gt%205.0", "s197"),
     ("📊", "Bring a Trailer – verkaufte Mustang 2011–2014", "https://bringatrailer.com/ford/mustang/", "s197"),
 ]
+SUCHLINKS_AUDI = [
+    "Für Audi S4 / S5 / S6 (selbst nachschauen / Suchauftrag anlegen)",
+    ("🇩🇪", "mobile.de – Audi S4", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B47%3B%3B&fr=2009%3A", "s4b8 s4b9"),
+    ("🇩🇪", "mobile.de – Audi S5", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B48%3B%3B&fr=2007%3A", "s5_8t s5b9"),
+    ("🇩🇪", "mobile.de – Audi S6", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B14%3B%3B&fr=2012%3A&frn=2018", "s6c7"),
+    ("🇨🇭", "AutoScout24.ch – Audi S4", "https://www.autoscout24.ch/de/s/mo-s4/mk-audi", "s4b8 s4b9"),
+    ("🇨🇭", "AutoScout24.ch – Audi S5", "https://www.autoscout24.ch/de/s/mo-s5/mk-audi", "s5_8t s5b9"),
+    ("🇨🇭", "AutoScout24.ch – Audi S6", "https://www.autoscout24.ch/de/s/mo-s6/mk-audi", "s6c7"),
+    ("🌐", "Facebook Marketplace – Audi S4", "https://www.facebook.com/marketplace/search/?query=audi%20s4", "s4b8 s4b9"),
+    ("🌐", "Facebook Marketplace – Audi S5", "https://www.facebook.com/marketplace/search/?query=audi%20s5", "s5_8t s5b9"),
+    ("🌐", "Facebook Marketplace – Audi S6", "https://www.facebook.com/marketplace/search/?query=audi%20s6", "s6c7"),
+]
 SUCHLINKS_BMW = [
     "Für den BMW 535i / 540i (selbst nachschauen / Suchauftrag anlegen)",
     ("🇩🇪", "mobile.de – BMW 535i (EZ ab 2013)", "https://suchen.mobile.de/fahrzeuge/search.html?ms=3500%3B36%3B%3B&fr=2013%3A&ft=PETROL", "bmw5f"),
@@ -348,7 +360,7 @@ def wieder_eingestellt(autos: list[dict]) -> None:
 
 
 # Unter diesen Preisen ist es kein echter Preis, sondern ein Platzhalter (1 €, 100 €, 999 € …)
-PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000}
+PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000}
 
 
 def platzhalter_preise(autos: list[dict]) -> None:
@@ -597,9 +609,9 @@ def erzeugen(db) -> str:
             if isinstance(e, str) and not e.startswith("Japan"):
                 break
             japan_c6.append(e.replace("Exportbörsen", "Exportbörsen für die C6") if isinstance(e, str) else tuple(e[:3]) + ("c6",))
-    for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7 + SUCHLINKS_S197 + SUCHLINKS_BMW:
+    for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7 + SUCHLINKS_S197 + SUCHLINKS_BMW + SUCHLINKS_AUDI:
         if isinstance(eintrag, str):
-            pr = "bmw5f bmw5g" if "BMW" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
+            pr = "s4b8 s4b9 s5_8t s5b9 s6c7" if "Audi" in eintrag else "bmw5f bmw5g" if "BMW" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
             links += f'<h4 data-pr="{pr}">{eintrag}</h4>'
         else:
             f, n, u = eintrag[:3]
@@ -2225,7 +2237,7 @@ function karte(a, inGruppe) {
   }
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
-  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es ${PROF === "s197" || PROF.startsWith("bmw") ? "ein" : "eine"} ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
+  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
   const inChf = eur => IN_CH ? ` <small>(≈ ${zahl(chf(eur))} CHF)</small>` : "";
@@ -2244,7 +2256,7 @@ function karte(a, inGruppe) {
     `${a.ab <= -3 ? "−" + (-a.ab) + " %" : a.ab >= 3 ? "+" + a.ab + " %" : "fair"}<small>${a.ab <= -SCHN ? "Schnäppchen" : "zum Markt"}</small></span>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
-  const rr = PROF.startsWith("bmw") ? [] : RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
+  const rr = /^(bmw|s4|s5|s6)/.test(PROF) ? [] : RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
   const vinText = a.vc ? `<br><b>VIN-Check (US-Behörde):</b> <span class="${a.vc.ok ? "vin-ok" : "vin-warn"}">${a.vc.ok ? "✔" : "⚠"} ${esc(a.vc.text)}${a.vc.warnung ? " – " + esc(a.vc.warnung) : ""}</span>` : "";
   const rueckText = rr.length ? `<details class="rueck"><summary>🔧 ${rr.length} Rückruf${rr.length > 1 ? "e" : ""} für Modelljahr ${rjahr} – beim Kauf nachfragen, ob erledigt</summary><ul>` +
     rr.map(r => `<li><b>${esc(r.teil)}</b> (${esc(r.nr)}): ${esc(r.text)}</li>`).join("") + `</ul></details>` : "";
@@ -2299,7 +2311,7 @@ function karte(a, inGruppe) {
       <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Verhandlung · Checkliste</span></summary>
         ${dealText}
         ${imp}
-        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${PROF === "s197" || PROF.startsWith("bmw") ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
+        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${fakten.length ? `<b>Daten:</b> ${fakten.join(" · ")}<br>` : ""}${a.v ? `<b>Verkäufer:</b> ${esc(a.v)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${mkText}
         ${rueckText}
@@ -2389,6 +2401,13 @@ const C6_CHECK = [
   ["Dach", /Verdeck|Targa|Glasdach/, "Targa-Dach/Verdeck dicht, Dichtungen ok? Elektrisches Verdeck (Cabrio) funktioniert?"],
   ["Fahrwerk", /Fahrwerk|Stoßdämpfer/, "Magnetic Ride (falls vorhanden): Warnmeldung? Dämpfer sehr teuer."],
 ];
+const AUDI_CHECK = [
+  ["Steuerkette / Kette", /Kette|Motor/, "Rasseln beim Kaltstart? (S5 4.2 V8: Steuerkette hinten – teuer)"],
+  ["Ölverbrauch", /Öl/, "Ölverbrauch fragen (4.0 TFSI / 4.2 V8 / 3.0 TFSI)?"],
+  ["Getriebe", /Getriebe|Kupplung/, "S tronic (DSG): Ruckeln beim Anfahren? Mechatronik/Ölwechsel nachweisbar?"],
+  ["Wasserpumpe/Thermostat", /Kühl|Wasser/, "3.0 TFSI: Wasserpumpe/Thermostat schon getauscht?"],
+  ["Fahrwerk", /Fahrwerk|Luft/, "Luftfahrwerk (S6) steht nachts? Adaptive Dämpfer Warnung?"],
+];
 const BMW_CHECK = [
   ["Kühlung", /Kühl|Wasserpumpe|Thermostat/, "Elektrische Wasserpumpe/Thermostat schon getauscht? (typisch ab ca. 100.000 km)"],
   ["Öl", /Undicht|Öl/, "Ölfiltergehäuse- und Ventildeckeldichtung dicht? (Ölgeruch, Flecken unten)"],
@@ -2423,7 +2442,7 @@ function merkmalBlock(a) {
   }
   if (a.al && a.al.length) h += `<details class="mk-seite"><summary>Ausstattungsliste der Seite (${a.al.length})${a.alu ? " · 🌐 übersetzt" : ""}</summary>${(a.alu || a.al).map(esc).join(" · ")}${a.alu ? `<details class="orig"><summary>Original</summary>${a.al.map(esc).join(" · ")}</details>` : ""}</details>`;
   const alles = JSON.stringify(mk);
-  const check = (PROF.startsWith("bmw") ? BMW_CHECK : PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
+  const check = (PROF.startsWith("bmw") ? BMW_CHECK : /^s[456]/.test(PROF) ? AUDI_CHECK : PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
   let hinweis;
   if (!a.tx) hinweis = "Der Inseratstext wird gerade nach und nach eingelesen (bei jedem Suchlauf ein Stück, nachts viel). Schau später nochmal – oder öffne das Inserat.";
   else if (!h) hinweis = /IAAI|Copart/.test(a.q) ? "Versicherungsauktion: Es gibt keinen Verkäufertext – die Schadensangaben der Auktion stehen oben beim Zustand." : "Im Inserat steht nichts Auswertbares zu Ausstattung, Mängeln oder Reparaturen.";
@@ -2855,6 +2874,106 @@ const BEGEHRT_ALLE = {
     "Carbon-Dach": [2, "Carbon-Dach"],
     "Navigation": [1, ""],
   },
+  s6c7: {
+    "Sportdifferenzial": [6, "Sportdifferenzial – beim S4/S5 sehr gesucht"],
+    "S-Sportsitze / Schalensitze": [5, "Schalen-/S-Sportsitze"],
+    "Bang & Olufsen": [4, "Bang & Olufsen Soundsystem"],
+    "Matrix-LED": [3, "Matrix-LED-Scheinwerfer"],
+    "Virtual Cockpit": [3, "Virtual Cockpit"],
+    "Head-up-Display": [3, "Head-up-Display"],
+    "Luftfahrwerk / adaptiv": [3, "Adaptives Fahrwerk / Luftfahrwerk"],
+    "Keramikbremse": [6, "Keramikbremse – selten"],
+    "Dynamiklenkung": [2, "Dynamiklenkung"],
+    "Panoramadach / Schiebedach": [3, "Glas-/Schiebedach"],
+    "Standheizung": [4, "Standheizung"],
+    "Abstandstempomat (ACC)": [2, "Abstandstempomat (ACC)"],
+    "Nachtsicht": [2, "Nachtsicht-Assistent"],
+    "Carbon-Paket": [2, "Carbon-Teile"],
+    "Black Edition / Competition": [3, "Sondermodell (Black Edition / Competition / Plus)"],
+    "Anhängerkupplung": [1, "Anhängerkupplung"],
+    "Scheckheft / Service lückenlos": [5, "Scheckheftgepflegt"],
+    "Unfallfrei": [3, "Unfallfrei laut Inserat"],
+  },
+  s4b8: {
+    "Sportdifferenzial": [6, "Sportdifferenzial – beim S4/S5 sehr gesucht"],
+    "S-Sportsitze / Schalensitze": [5, "Schalen-/S-Sportsitze"],
+    "Bang & Olufsen": [4, "Bang & Olufsen Soundsystem"],
+    "Matrix-LED": [3, "Matrix-LED-Scheinwerfer"],
+    "Virtual Cockpit": [3, "Virtual Cockpit"],
+    "Head-up-Display": [3, "Head-up-Display"],
+    "Luftfahrwerk / adaptiv": [3, "Adaptives Fahrwerk / Luftfahrwerk"],
+    "Keramikbremse": [6, "Keramikbremse – selten"],
+    "Dynamiklenkung": [2, "Dynamiklenkung"],
+    "Panoramadach / Schiebedach": [3, "Glas-/Schiebedach"],
+    "Standheizung": [4, "Standheizung"],
+    "Abstandstempomat (ACC)": [2, "Abstandstempomat (ACC)"],
+    "Nachtsicht": [2, "Nachtsicht-Assistent"],
+    "Carbon-Paket": [2, "Carbon-Teile"],
+    "Black Edition / Competition": [3, "Sondermodell (Black Edition / Competition / Plus)"],
+    "Anhängerkupplung": [1, "Anhängerkupplung"],
+    "Scheckheft / Service lückenlos": [5, "Scheckheftgepflegt"],
+    "Unfallfrei": [3, "Unfallfrei laut Inserat"],
+  },
+  s4b9: {
+    "Sportdifferenzial": [6, "Sportdifferenzial – beim S4/S5 sehr gesucht"],
+    "S-Sportsitze / Schalensitze": [5, "Schalen-/S-Sportsitze"],
+    "Bang & Olufsen": [4, "Bang & Olufsen Soundsystem"],
+    "Matrix-LED": [3, "Matrix-LED-Scheinwerfer"],
+    "Virtual Cockpit": [3, "Virtual Cockpit"],
+    "Head-up-Display": [3, "Head-up-Display"],
+    "Luftfahrwerk / adaptiv": [3, "Adaptives Fahrwerk / Luftfahrwerk"],
+    "Keramikbremse": [6, "Keramikbremse – selten"],
+    "Dynamiklenkung": [2, "Dynamiklenkung"],
+    "Panoramadach / Schiebedach": [3, "Glas-/Schiebedach"],
+    "Standheizung": [4, "Standheizung"],
+    "Abstandstempomat (ACC)": [2, "Abstandstempomat (ACC)"],
+    "Nachtsicht": [2, "Nachtsicht-Assistent"],
+    "Carbon-Paket": [2, "Carbon-Teile"],
+    "Black Edition / Competition": [3, "Sondermodell (Black Edition / Competition / Plus)"],
+    "Anhängerkupplung": [1, "Anhängerkupplung"],
+    "Scheckheft / Service lückenlos": [5, "Scheckheftgepflegt"],
+    "Unfallfrei": [3, "Unfallfrei laut Inserat"],
+  },
+  s5_8t: {
+    "Sportdifferenzial": [6, "Sportdifferenzial – beim S4/S5 sehr gesucht"],
+    "S-Sportsitze / Schalensitze": [5, "Schalen-/S-Sportsitze"],
+    "Bang & Olufsen": [4, "Bang & Olufsen Soundsystem"],
+    "Matrix-LED": [3, "Matrix-LED-Scheinwerfer"],
+    "Virtual Cockpit": [3, "Virtual Cockpit"],
+    "Head-up-Display": [3, "Head-up-Display"],
+    "Luftfahrwerk / adaptiv": [3, "Adaptives Fahrwerk / Luftfahrwerk"],
+    "Keramikbremse": [6, "Keramikbremse – selten"],
+    "Dynamiklenkung": [2, "Dynamiklenkung"],
+    "Panoramadach / Schiebedach": [3, "Glas-/Schiebedach"],
+    "Standheizung": [4, "Standheizung"],
+    "Abstandstempomat (ACC)": [2, "Abstandstempomat (ACC)"],
+    "Nachtsicht": [2, "Nachtsicht-Assistent"],
+    "Carbon-Paket": [2, "Carbon-Teile"],
+    "Black Edition / Competition": [3, "Sondermodell (Black Edition / Competition / Plus)"],
+    "Anhängerkupplung": [1, "Anhängerkupplung"],
+    "Scheckheft / Service lückenlos": [5, "Scheckheftgepflegt"],
+    "Unfallfrei": [3, "Unfallfrei laut Inserat"],
+  },
+  s5b9: {
+    "Sportdifferenzial": [6, "Sportdifferenzial – beim S4/S5 sehr gesucht"],
+    "S-Sportsitze / Schalensitze": [5, "Schalen-/S-Sportsitze"],
+    "Bang & Olufsen": [4, "Bang & Olufsen Soundsystem"],
+    "Matrix-LED": [3, "Matrix-LED-Scheinwerfer"],
+    "Virtual Cockpit": [3, "Virtual Cockpit"],
+    "Head-up-Display": [3, "Head-up-Display"],
+    "Luftfahrwerk / adaptiv": [3, "Adaptives Fahrwerk / Luftfahrwerk"],
+    "Keramikbremse": [6, "Keramikbremse – selten"],
+    "Dynamiklenkung": [2, "Dynamiklenkung"],
+    "Panoramadach / Schiebedach": [3, "Glas-/Schiebedach"],
+    "Standheizung": [4, "Standheizung"],
+    "Abstandstempomat (ACC)": [2, "Abstandstempomat (ACC)"],
+    "Nachtsicht": [2, "Nachtsicht-Assistent"],
+    "Carbon-Paket": [2, "Carbon-Teile"],
+    "Black Edition / Competition": [3, "Sondermodell (Black Edition / Competition / Plus)"],
+    "Anhängerkupplung": [1, "Anhängerkupplung"],
+    "Scheckheft / Service lückenlos": [5, "Scheckheftgepflegt"],
+    "Unfallfrei": [3, "Unfallfrei laut Inserat"],
+  },
   bmw5f: {
     "M Sportpaket": [8, "M Sportpaket – beim 5er mit Abstand am gefragtesten"],
     "M Performance": [3, "M-Performance-Teile"],
@@ -2979,11 +3098,17 @@ function empfehlung(a) {
   }
   a.au.filter(n => UMBAU_MINUS[n]).forEach(n => grund(UMBAU_MINUS[n][0], `🔩 ${UMBAU_MINUS[n][1]}`));
   // Getriebe: Handschalter sind deutlich gefragter
-  if (PROF.startsWith("bmw")) {}
+  if (PROF.startsWith("bmw") || /^s[46]/.test(PROF) && !/schalt/i.test(a.ge || "")) {}
   else if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei ${PROF === "s197" ? "Mustang" : "Corvette"}-Fans deutlich gefragter als Automatik` +
     (anteil("_schalter") < 0.35 ? ` (nur ${Math.round(anteil("_schalter") * 100)} % der Angebote)` : ""));
   else if (/auto/i.test(a.ge || "")) grund(-2, "Automatik – weniger gefragt als Schaltgetriebe");
   // Modell-Besonderheiten
+  if (/^s[45]/.test(PROF) && /facelift/i.test(a.va || "") && !/vorfacelift/i.test(a.va || "")) grund(4, "✨ Facelift (ab 2012) – überarbeitete Technik und Optik");
+  if (PROF === "s5_8t" && /v8/i.test(a.va || "")) grund(5, "🔊 S5 mit 4.2-V8-Saugmotor – Kult-Sound");
+  if (/^s[45]b9/.test(PROF) && /tdi/i.test(a.va || "")) grund(-3, "Diesel (TDI) – weniger emotional als der V6-Benziner");
+  if (/^s[45]/.test(PROF) && /schalt/i.test(a.ge || "")) grund(3, "Handschalter – beim S4/S5 selten");
+  if (PROF === "s6c7" && /avant/i.test(a.va || "")) grund(2, "S6 Avant – gefragter als die Limousine");
+  if (PROF === "s6c7" && a.j >= 2015) grund(4, "✨ Facelift (ab 2015): 450 PS, Matrix-LED möglich");
   if (PROF === "bmw5f" && /xdrive/i.test(a.va || "")) grund(2, "xDrive – Allrad, im Winter angenehm");
   if (PROF === "bmw5f" && /touring/i.test(a.va || "")) grund(2, "Touring (Kombi) – als 535i selten");
   if (PROF === "bmw5f" && a.c5 !== "sicher" && a.j === 2013) grund(-3, "EZ 2013: ob schon Facelift (ab 07/2013), im Inserat prüfen (LED-Rückleuchten, Blinker im Spiegel)");
@@ -3025,7 +3150,7 @@ function empfehlung(a) {
   if (a.wd && a.wd.e && a.e && a.e < a.wd.e) grund(4, `🔁 Wurde neu eingestellt und ist jetzt ${zahl(a.wd.e - a.e)} € günstiger als vorher`);
   const seit = a.os || a.gef, tage = (Date.now() - new Date(seit)) / 864e5;
   if (tage > 60) grund(3, `⏳ Seit ${vorText(seit).replace("vor ", "")} online – Spielraum zum Verhandeln`);
-  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es ${PROF === "s197" || PROF.startsWith("bmw") ? "ein" : "eine"} ${KURZ} ist – im Inserat prüfen`);
+  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist – im Inserat prüfen`);
   if (a.vc && a.vc.warnung) grund(-8, `⚠️ VIN-Prüfung: ${esc(a.vc.warnung)}`);
   herkunft(a).g.forEach(([pk, text]) => grund(pk, text));
   if (a.d != null && a.d < 300) grund(4, `📍 Nur ca. ${zahl(a.d)} km von dir – leicht anzuschauen`);
@@ -3150,7 +3275,7 @@ function empfZeichnen() {
   box.innerHTML = `<div class="empf-kopf"><h2>🏆 Meine Empfehlungen</h2>
     <p>Ich habe <b>${zahl(best.size)} Autos</b> bewertet (${EMPF_MIT_FILTER ? "nur die, die zu deinen Filtern passen" : "alle, die gerade online sind"} – ohne Auktionen und Totalschäden).
     Jedes Auto startet bei 50 Punkten und bekommt Plus- oder Minuspunkte für: <b>Preis im Vergleich zum Markt</b> (zählt am meisten),
-    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : PROF === "s197" ? "Recaro, Brembo/Track-Paket, Boss 302" : PROF.startsWith("bmw") ? "M Sportpaket, Head-up, Bowers & Wilkins, Standheizung" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>,
+    <b>begehrte Werks-Ausstattung</b> (z. B. ${PROF === "c7z06" ? "Z07, Competition-Sitze, 3LZ" : PROF === "s197" ? "Recaro, Brembo/Track-Paket, Boss 302" : PROF.startsWith("bmw") ? "M Sportpaket, Head-up, Bowers & Wilkins, Standheizung" : /^s[456]/.test(PROF) ? "Sportdifferenzial, Schalensitze, B&O, Keramikbremse" : "Z51, HUD, Sportsitze"}) und <b>Schaltgetriebe</b>,
     <b>Herkunft</b> (Schnee-/Salzregion = Rostgefahr, Sonnenstaat und Nähe zum Hafen = Plus), Zustand, Kilometer, was im Inseratstext steht (Mängel, erneuerte Teile, Pluspunkte), Anzahl Fotos,
     Preissenkungen und wie lange es schon online ist. Unter jedem Auto steht genau, <b>warum</b>.</p>
     <p class="klein">Das ist eine Rechenhilfe, keine Garantie – Zustand, Papiere und Historie immer selbst prüfen bzw. prüfen lassen.</p>
@@ -3187,7 +3312,7 @@ const WEG_GRUENDE = [["modell", "🚗 Anderes Modell"], ["angaben", "✏️ Fals
   ["zustand", "💥 Zustand / Unfall"], ["preis", "💶 Zu teuer"], ["mag", "👎 Gefällt mir nicht"]];
 const WEG_GRUND_NAME = Object.fromEntries(WEG_GRUENDE);
 const LERN_GRUENDE = new Set(["modell", "angaben", "kein"]);
-const SMART_STOP = new Set(["chevrolet", "chevy", "corvette", "ford", "mustang", "bmw", "5er", "535i", "540i", "xdrive", "touring", "limousine", "the", "and", "for", "mit", "und", "der", "die", "das",
+const SMART_STOP = new Set(["chevrolet", "chevy", "corvette", "ford", "mustang", "bmw", "5er", "535i", "540i", "xdrive", "touring", "limousine", "audi", "avant", "quattro", "tfsi", "sportback", "the", "and", "for", "mit", "und", "der", "die", "das",
   "coupe", "coupé", "convertible", "cabrio", "auto", "car", "sale", "verkauf", "verkaufe", "zum", "von", "with"]);
 // Vorwissen (gilt sofort, auch ohne Lernen): typische Nicht-Autos
 const SMART_VORWISSEN = [
@@ -3710,6 +3835,56 @@ const CHECK_ALLG = [
   ["Probefahrt", "Kalt starten lassen; Geräusche beim Gasgeben/Bremsen; geradeaus fahren lassen"],
 ];
 const CHECK_MODELL = {
+  s6c7: [
+    ["Motor", "Ölverbrauch fragen (bekannte Schwäche bei TFSI-Motoren) – Ölstand und Rauch beim Start ansehen"],
+    ["Motor", "Wasserpumpe/Thermostat (3.0 TFSI) bzw. Turbolader-Ölleitungen (4.0 TFSI) schon gemacht?"],
+    ["Motor", "Kaltstart: Rasseln = Steuerkette (beim S5 4.2 V8 teuer, Motor muss raus)"],
+    ["Getriebe", "S tronic: ruckt beim Anfahren/Rangieren? Mechatronik & Getriebeöl-Service (alle 60.000 km) nachweisen lassen", "Autom"],
+    ["Getriebe", "Schalter: Zweimassenschwungrad – Rasseln im Leerlauf, Kupplung rutscht?", "Schalt"],
+    ["Antrieb", "Sportdifferenzial (falls vorhanden): Heulen/Knacken in Kurven? Ölwechsel nachweisbar?"],
+    ["Fahrwerk", "Querlenker vorne (Klappern auf Kopfsteinpflaster) – typisch bei Audi"],
+    ["Elektrik", "MMI, Kameras, Matrix-LED, Virtual Cockpit durchprobieren"],
+  ],
+  s4b8: [
+    ["Motor", "Ölverbrauch fragen (bekannte Schwäche bei TFSI-Motoren) – Ölstand und Rauch beim Start ansehen"],
+    ["Motor", "Wasserpumpe/Thermostat (3.0 TFSI) bzw. Turbolader-Ölleitungen (4.0 TFSI) schon gemacht?"],
+    ["Motor", "Kaltstart: Rasseln = Steuerkette (beim S5 4.2 V8 teuer, Motor muss raus)"],
+    ["Getriebe", "S tronic: ruckt beim Anfahren/Rangieren? Mechatronik & Getriebeöl-Service (alle 60.000 km) nachweisen lassen", "Autom"],
+    ["Getriebe", "Schalter: Zweimassenschwungrad – Rasseln im Leerlauf, Kupplung rutscht?", "Schalt"],
+    ["Antrieb", "Sportdifferenzial (falls vorhanden): Heulen/Knacken in Kurven? Ölwechsel nachweisbar?"],
+    ["Fahrwerk", "Querlenker vorne (Klappern auf Kopfsteinpflaster) – typisch bei Audi"],
+    ["Elektrik", "MMI, Kameras, Matrix-LED, Virtual Cockpit durchprobieren"],
+  ],
+  s4b9: [
+    ["Motor", "Ölverbrauch fragen (bekannte Schwäche bei TFSI-Motoren) – Ölstand und Rauch beim Start ansehen"],
+    ["Motor", "Wasserpumpe/Thermostat (3.0 TFSI) bzw. Turbolader-Ölleitungen (4.0 TFSI) schon gemacht?"],
+    ["Motor", "Kaltstart: Rasseln = Steuerkette (beim S5 4.2 V8 teuer, Motor muss raus)"],
+    ["Getriebe", "S tronic: ruckt beim Anfahren/Rangieren? Mechatronik & Getriebeöl-Service (alle 60.000 km) nachweisen lassen", "Autom"],
+    ["Getriebe", "Schalter: Zweimassenschwungrad – Rasseln im Leerlauf, Kupplung rutscht?", "Schalt"],
+    ["Antrieb", "Sportdifferenzial (falls vorhanden): Heulen/Knacken in Kurven? Ölwechsel nachweisbar?"],
+    ["Fahrwerk", "Querlenker vorne (Klappern auf Kopfsteinpflaster) – typisch bei Audi"],
+    ["Elektrik", "MMI, Kameras, Matrix-LED, Virtual Cockpit durchprobieren"],
+  ],
+  s5_8t: [
+    ["Motor", "Ölverbrauch fragen (bekannte Schwäche bei TFSI-Motoren) – Ölstand und Rauch beim Start ansehen"],
+    ["Motor", "Wasserpumpe/Thermostat (3.0 TFSI) bzw. Turbolader-Ölleitungen (4.0 TFSI) schon gemacht?"],
+    ["Motor", "Kaltstart: Rasseln = Steuerkette (beim S5 4.2 V8 teuer, Motor muss raus)"],
+    ["Getriebe", "S tronic: ruckt beim Anfahren/Rangieren? Mechatronik & Getriebeöl-Service (alle 60.000 km) nachweisen lassen", "Autom"],
+    ["Getriebe", "Schalter: Zweimassenschwungrad – Rasseln im Leerlauf, Kupplung rutscht?", "Schalt"],
+    ["Antrieb", "Sportdifferenzial (falls vorhanden): Heulen/Knacken in Kurven? Ölwechsel nachweisbar?"],
+    ["Fahrwerk", "Querlenker vorne (Klappern auf Kopfsteinpflaster) – typisch bei Audi"],
+    ["Elektrik", "MMI, Kameras, Matrix-LED, Virtual Cockpit durchprobieren"],
+  ],
+  s5b9: [
+    ["Motor", "Ölverbrauch fragen (bekannte Schwäche bei TFSI-Motoren) – Ölstand und Rauch beim Start ansehen"],
+    ["Motor", "Wasserpumpe/Thermostat (3.0 TFSI) bzw. Turbolader-Ölleitungen (4.0 TFSI) schon gemacht?"],
+    ["Motor", "Kaltstart: Rasseln = Steuerkette (beim S5 4.2 V8 teuer, Motor muss raus)"],
+    ["Getriebe", "S tronic: ruckt beim Anfahren/Rangieren? Mechatronik & Getriebeöl-Service (alle 60.000 km) nachweisen lassen", "Autom"],
+    ["Getriebe", "Schalter: Zweimassenschwungrad – Rasseln im Leerlauf, Kupplung rutscht?", "Schalt"],
+    ["Antrieb", "Sportdifferenzial (falls vorhanden): Heulen/Knacken in Kurven? Ölwechsel nachweisbar?"],
+    ["Fahrwerk", "Querlenker vorne (Klappern auf Kopfsteinpflaster) – typisch bei Audi"],
+    ["Elektrik", "MMI, Kameras, Matrix-LED, Virtual Cockpit durchprobieren"],
+  ],
   bmw5f: [
     ["Motor", "N55 (535i): Elektrische Wasserpumpe und Thermostat getauscht? Fällt oft ab ca. 100.000 km aus – Rechnung fragen"],
     ["Motor", "Ölfiltergehäuse- und Ventildeckeldichtung: Ölgeruch nach Fahrt, Öl unten am Motor?"],

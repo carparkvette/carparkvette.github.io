@@ -7,6 +7,7 @@ import re
 
 from .. import profile
 from ..c5 import einstufen, vin_im_text
+from ..audis4s5 import variante as s4s5_variante
 from ..audis6 import variante as s6_variante
 from ..bmw5 import bmw_variante
 from ..fahrzeug import LAENDER, Fahrzeug
@@ -103,6 +104,8 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
         karosserie = bmw_variante(alles)
     elif profil.familie == "audis6":
         karosserie = s6_variante(alles)
+    elif profil.familie in ("audis4", "audis5"):
+        karosserie = s4s5_variante(f"{alles} {erstzulassung} {ps or ''} PS", profil.id)
     elif profil.id == "c7z06":
         karosserie = variante(re.sub(r"z[\s-]?0?6", "", alles, flags=re.I))
     else:

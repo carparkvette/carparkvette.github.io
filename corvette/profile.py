@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import sys
 
-from . import audis6, bmw5, c5, c6, c7z06, s197
+from . import audis4s5, audis6, bmw5, c5, c6, c7z06, s197
 
 
 @dataclass
@@ -62,13 +62,33 @@ PROFILE = {
         einstufen=audis6.einstufen, jahr_aus_vin=audis6.jahr_aus_vin, such_jahre=(2012, 2018), kw_min=300,
         versicherungsauktionen=False, familie="audis6",
     ),
+    "s4b8": Profil(
+        id="s4b8", name="Audi S4 B8 / B8.5 Facelift 3.0 TFSI (2009–2016)", kurz="S4 B8", modelljahre=range(2009, 2017),
+        einstufen=audis4s5.einstufen_s4b8, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2009, 2016), kw_min=240,
+        versicherungsauktionen=False, familie="audis4",
+    ),
+    "s4b9": Profil(
+        id="s4b9", name="Audi S4 B9 (ab 2016)", kurz="S4 B9", modelljahre=range(2016, 2026),
+        einstufen=audis4s5.einstufen_s4b9, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2016, 2025), kw_min=240,
+        versicherungsauktionen=False, familie="audis4",
+    ),
+    "s5_8t": Profil(
+        id="s5_8t", name="Audi S5 8T V8/V6 + Facelift (2007–2016)", kurz="S5 8T", modelljahre=range(2007, 2017),
+        einstufen=audis4s5.einstufen_s5_8t, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2007, 2016), kw_min=240,
+        versicherungsauktionen=False, familie="audis5",
+    ),
+    "s5b9": Profil(
+        id="s5b9", name="Audi S5 B9 (ab 2016)", kurz="S5 B9", modelljahre=range(2016, 2026),
+        einstufen=audis4s5.einstufen_s5b9, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2016, 2025), kw_min=240,
+        versicherungsauktionen=False, familie="audis5",
+    ),
 }
 
 # Fahrzeugfamilien: Jede Suchseite läuft einmal pro Familie (Corvette, Mustang).
 FAMILIEN = {
     "corvette": {"marke": "chevrolet", "modell": "corvette", "Marke": "Chevrolet", "Modell": "Corvette",
                  "MARKE": "CHEVROLET", "MODELL": "CORVETTE", "voll": "Chevrolet Corvette",
-                 "titel": r"corvette|\bc[5-7]\b|\bz06\b", "as24": ["16380|||", "19|1689||"],
+                 "titel": r"corvette|\bc[5-7]\b|\bz06\b", "modell@carvago": "", "as24": ["16380|||", "19|1689||"],
                  "atca_mmmv": "19|||", "atca_cat": "ma19gr200239"},
     "mustang": {"marke": "ford", "modell": "mustang", "Marke": "Ford", "Modell": "Mustang",
                 "MARKE": "FORD", "MODELL": "MUSTANG", "voll": "Ford Mustang",
@@ -81,6 +101,18 @@ FAMILIEN = {
                # Nordische Seiten: "s6" allein findet tausende Handys/Teile
                "suchwoerter@finn": ["audi s6"], "suchwoerter@blocket": ["audi s6"], "suchwoerter@dba": ["audi s6"],
                "Modell@uscartrader": "S6"},
+    "audis4": {"marke": "audi", "modell": "s4", "Marke": "Audi", "Modell": "S4", "MARKE": "AUDI", "MODELL": "S4", "voll": "Audi S4",
+               "titel": r"(?<![a-z0-9])s\s?4(?![0-9])",
+               "ohne_seiten": {"tcv", "sbtjapan", "carsensor", "goonetex", "classictrader", "mobilede", "bringatrailer"},
+               "modell@autobazar": "s4", "modell@hasznaltauto": "s4", "modell@gaspedaal": "s4",
+               "suchwoerter@finn": ["audi s4"], "suchwoerter@blocket": ["audi s4"], "suchwoerter@dba": ["audi s4"],
+               "Modell@uscartrader": "S4"},
+    "audis5": {"marke": "audi", "modell": "s5", "Marke": "Audi", "Modell": "S5", "MARKE": "AUDI", "MODELL": "S5", "voll": "Audi S5",
+               "titel": r"(?<![a-z0-9])s\s?5(?![0-9])",
+               "ohne_seiten": {"tcv", "sbtjapan", "carsensor", "goonetex", "classictrader", "mobilede", "bringatrailer"},
+               "modell@autobazar": "s5", "modell@hasznaltauto": "s5", "modell@gaspedaal": "s5",
+               "suchwoerter@finn": ["audi s5"], "suchwoerter@blocket": ["audi s5"], "suchwoerter@dba": ["audi s5"],
+               "Modell@uscartrader": "S5"},
     # BMW 5er: viele Seiten nennen den 5er anders – "modell@<kuerzel>" überschreibt den Wert für eine Seite.
     # Fehlt ein Wert, wird die Seite für BMW übersprungen (siehe F()).
     "bmw5": {"marke": "bmw", "modell": "5er", "Marke": "BMW", "Modell": "5er", "MARKE": "BMW", "voll": "BMW 5er",
@@ -98,7 +130,8 @@ FAMILIEN = {
              "suchwoerter@mobilebg": ["535", "540"], "modell@mobilebg": "{wort}",
              "suchwoerter@polovni": ["535", "540"], "modell@polovni": "{wort}",
              "suchwoerter@sscom": ["535", "540"], "modell@sscom": "{wort}",
-             "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}"},
+             "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}",
+             "suchwoerter@carvago": ["535", "540"], "modell@carvago": "{wort}"},
 }
 FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
 SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann
@@ -152,7 +185,7 @@ def erkennen(**angaben) -> tuple[Profil | None, str | None, str]:
                 return p, sicherheit, grund
             gruende.append(grund)
         return None, None, "; ".join(gruende)
-    if FAMILIE in ("bmw5", "audis6"):
+    if FAMILIE in ("bmw5", "audis6", "audis4", "audis5"):
         for p in aktive():
             sicherheit, grund = p.einstufen(**angaben)
             if sicherheit:

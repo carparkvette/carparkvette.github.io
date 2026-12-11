@@ -11,7 +11,7 @@ import re
 import urllib.parse
 
 from .. import profile
-from .baukasten import bmw_variante, mustang_variante, s6_variante
+from .baukasten import bmw_variante, mustang_variante, s4s5_variante, s6_variante
 from ..c5 import vin_im_text
 from ..fahrzeug import Fahrzeug
 from ..waehrung import in_euro
@@ -149,7 +149,9 @@ def _umwandeln(c: dict, links: dict) -> Fahrzeug | None:
         verkaeufer=verkaeufer, zustand=zustand, zustand_details=grund, vin=vin,
         variante=mustang_variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s197"
         else bmw_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "bmw5"
-        else s6_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "audis6" else _variante(titel, build), farbe=c.get("base_ext_color") or c.get("exterior_color") or "",
+        else s6_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "audis6"
+        else s4s5_variante(f"{titel} {trim} {build.get('body_type') or ''} {build.get('engine') or ''}", profil.id) if profil.familie in ("audis4", "audis5")
+        else _variante(titel, build), farbe=c.get("base_ext_color") or c.get("exterior_color") or "",
         getriebe={"Automatic": "Automatik", "Manual": "Schaltgetriebe"}.get(build.get("transmission"), build.get("transmission") or ""),
         beschreibung=beschreibung, fotos=_fotos(c), haendler_link=c.get("vdp_url") or "",
         c5_sicherheit=sicherheit, c5_grund=c5_grund, profil=profil.id,
