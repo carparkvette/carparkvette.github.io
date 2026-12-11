@@ -1244,7 +1244,8 @@ VORLAGE = r"""<!DOCTYPE html>
   .orange { color: #c2410c; font-size: .82rem; font-weight: 600; }
   html.dunkel .checkliste { background: #292524; border-color: #78350f; }
   .gruen { color: #15803d; font-weight: 700; } .rot { color: #b91c1c; font-weight: 700; }
-  .empf-karte { background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
+  .empf-karte .empf-stern { z-index: 3; }
+  .empf-karte { position: relative; background: var(--karte, #fff); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.1); display: flex; flex-direction: column; }
   .empf-bild { position: relative; border: 0; padding: 0; cursor: pointer; background: #e5e7eb; aspect-ratio: 16 / 10; display: block; width: 100%; }
   .empf-bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .empf-bild .anzahl { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 8px; padding: 2px 7px; font-size: .78rem; }
@@ -3618,11 +3619,30 @@ function empfehlung(a) {
   return {punkte: Math.round(100 / (1 + Math.exp(-p / 28))), roh: p, gruende: g};
 }
 
+function empfStern(a) {
+  const m = MERK[a.k];
+  return `<button type="button" class="stern empf-stern${m ? " an" : ""}" data-merk-e="${esc(a.k)}" title="${m ? "Von der Merkliste nehmen" : "Merken"}">${m ? "★" : "☆"}</button>`;
+}
+// Stern in Empfehlungen / „wieder da“ / überall außerhalb der Hauptliste
+document.addEventListener("click", e => {
+  const s = e.target.closest && e.target.closest("[data-merk-e]");
+  if (!s) return;
+  e.stopPropagation(); e.preventDefault();
+  const k = s.dataset.merkE, a = AUTOS.find(x => x.k === k);
+  if (MERK[k]) delete MERK[k];
+  else MERK[k] = {t: new Date().toISOString(), p: a ? a.e : null, n: ""};
+  merkSichern();
+  const an = !!MERK[k];
+  document.querySelectorAll(`[data-merk-e="${CSS.escape(k)}"], .stern[data-merk="${CSS.escape(k)}"]`).forEach(b => {
+    b.classList.toggle("an", an); b.textContent = an ? "★" : "☆"; b.title = an ? "Von der Merkliste nehmen" : "Merken";
+  });
+  meldung(an ? "⭐ Gemerkt – steht jetzt in der Merkliste" : "Von der Merkliste genommen");
+}, true);
 function empfKarte(r, platz) {
   const a = r.a, pk = r.punkte;
   const urteil = pk >= 80 ? "Top-Kandidat" : pk >= 68 ? "Sehr interessant" : pk >= 58 ? "Interessant" : "Solide";
   const farbe = pk >= 80 ? "#16a34a" : pk >= 68 ? "#65a30d" : pk >= 58 ? "#ca8a04" : "#9ca3af";
-  return `<article class="empf-karte">
+  return `<article class="empf-karte">${empfStern(a)}
     <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
       ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}
       <span class="empf-platz">#${platz}</span>${(a.fz || a.fo.length) > 1 ? `<span class="anzahl">📷 ${a.fz || a.fo.length}</span>` : ""}
@@ -3649,7 +3669,7 @@ function wiederKarte(a) {
   const w = a.wd, gleich = w.w === a.w && w.p && a.p;
   const diff = gleich ? a.p - w.p : (a.e && w.e ? a.e - w.e : null), wae = gleich ? a.w : "€";
   const vorher = gleich ? w.p : w.e;
-  return `<article class="empf-karte">
+  return `<article class="empf-karte">${empfStern(a)}
     <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
       ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}
       ${diff ? `<span class="empf-platz" style="background:${diff < 0 ? "#16a34a" : "#dc2626"}">${diff < 0 ? "−" : "+"}${Math.abs(Math.round(diff / vorher * 100))} %</span>` : ""}
