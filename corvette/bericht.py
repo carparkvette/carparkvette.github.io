@@ -1665,10 +1665,11 @@ html.dunkel .aktion.teile { background: #e6edf7; }
 .filter-fertig { display: none; }
 @media (min-width: 1100px) {
   .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 22px; padding: 0 22px; align-items: start; }
-  .layout > .filter { position: sticky !important; top: 62px; max-height: calc(100vh - 74px); overflow-y: auto; margin: 18px 0 0 !important;
-                      overscroll-behavior: contain; scrollbar-width: thin; }
+  /* kein eigener Scrollbereich: Filter scrollt mit der Seite (Mausrad wirkt immer auf die ganze Seite) */
+  .layout > .filter { position: static !important; max-height: none; overflow: visible; margin: 18px 0 0 !important; }
   .layout > .filter > .filter-knopf { display: none; }
-  .layout > .filter.zu > * { display: revert; }
+  .layout > .filter.zu > *:not([hidden]) { display: revert; }
+  [hidden] { display: none !important; }
   .layout > .filter .fgrid { grid-template-columns: 1fr 1fr !important; }
   .layout > .filter .breit { grid-column: 1 / -1; }
   .spalte main, .spalte .empf { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
