@@ -49,13 +49,15 @@ def katalog(domain: str, max_seiten: int = 60, melde=print):
         try:
             j = json.loads(_hole(f"https://{domain}/products.json?limit=250&page={seite}"))
         except urllib.error.HTTPError as e:
-            if e.code == 429:   # zu schnell -> kurz warten, einmal nochmal
-                time.sleep(20)
+            try:
+                if e.code != 429:
+                    raise
+                time.sleep(20)   # zu schnell -> kurz warten, einmal nochmal
                 j = json.loads(_hole(f"https://{domain}/products.json?limit=250&page={seite}"))
-            elif e.code == 400 and seite > 1:
-                melde(f"    Hinweis: {domain} liefert nur die ersten {len(alle)} Produkte")
-                break
-            else:
+            except urllib.error.HTTPError as e2:
+                if seite > 1:   # bisher Geladenes behalten
+                    melde(f"    Hinweis: {domain} liefert nur die ersten {len(alle)} Produkte (HTTP {e2.code})")
+                    break
                 raise
         teil = j.get("products") or []
         alle += teil

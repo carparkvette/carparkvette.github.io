@@ -62,7 +62,7 @@ SHOPS = [
     # --- Fahrwerk & Bremsen ---
     ("hg-motorsport.de", "HG Motorsport", "DE", "sitemap", 200),
     # --- Audi: weitere Tuner (neu 12/2026) ---
-    ("www.urotuning.com", "UroTuning", "US", "shopify", 140),
+    ("www.urotuning.com", "UroTuning", "US", "shopify", 80),
     ("www.revozport.com", "Revozport", "HK", "shopify", 20),
     ("burgertuning.com", "Burger Motorsports", "US", "shopify", 20),
     ("www.vorsteiner.com", "Vorsteiner", "US", "shopify", 20),
