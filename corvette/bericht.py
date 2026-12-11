@@ -629,10 +629,28 @@ def erzeugen(db) -> str:
     version = datetime.now().strftime("%Y%m%d%H%M")
     if E.CLOUD:
         # Jeder Reiter bekommt seine eigene Datendatei – das Handy lädt nur die, die gerade angezeigt wird
+        # Schnell sichtbar: die Hauptdatei hat je Auto nur das erste Foto und eine kurze Beschreibung;
+        # alle Fotos und der ganze Text kommen aus daten_<id>_x.js, die erst nach dem Zeichnen geladen wird.
         for p in profile.aktive():
-            teil = json.dumps([a for a in autos if a["pr"] == p.id], ensure_ascii=False, separators=(",", ":"))
+            haupt, extra = [], {}
+            for a in autos:
+                if a["pr"] != p.id:
+                    continue
+                fo, b, bu = a.get("fo") or [], a.get("b") or "", a.get("bu") or ""
+                kurz = dict(a, fo=fo[:1], fz=len(fo))
+                if len(b) > 300:
+                    kurz["b"] = b[:300] + " …"
+                if len(bu) > 300:
+                    kurz["bu"] = bu[:300] + " …"
+                haupt.append(kurz)
+                if len(fo) > 1 or len(b) > 300 or len(bu) > 300:
+                    extra[a["k"]] = [fo, b, bu]
+            teil = json.dumps(haupt, ensure_ascii=False, separators=(",", ":"))
             (BERICHT_DATEI.parent / f"daten_{p.id}.js").write_text(
                 "window.AUTODATEN=" + teil.replace("</", "<\\/") + ";", encoding="utf-8")
+            (BERICHT_DATEI.parent / f"daten_{p.id}_x.js").write_text(
+                "window.AUTOEXTRA&&AUTOEXTRA(" + json.dumps(extra, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ");",
+                encoding="utf-8")
         daten = "(window.AUTODATEN || [])"
         _app_dateien(BERICHT_DATEI.parent)
         lader = ("<script>(function(){var p='c5';try{p=localStorage.getItem('c5-profil')||'c5'}catch(e){}"
@@ -676,6 +694,7 @@ def erzeugen(db) -> str:
                        "pruefung_usa": E.CH_PRUEFUNG_USA, "pruefung_europa": E.CH_PRUEFUNG_EUROPA,
                        "auktion": E.AUKTION_GEBUEHR_USA}))
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
+                   .replace("__DATEN_VERSION__", version)
                    .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
     BERICHT_DATEI.write_text(html, encoding="utf-8")
     try:
@@ -2588,7 +2607,7 @@ function karte(a, inGruppe) {
       <div class="marken">${marken.join("")}</div>
       <button type="button" class="weg-knopf" data-weg="${esc(a.k)}" title="Für immer ausblenden (falsches Modell, keine Fotos …)" aria-label="Ausblenden">✕</button>
       <button class="stern${m ? " an" : ""}" data-merk="${esc(a.k)}" title="${m ? "Von der Merkliste nehmen" : "Merken"}">${m ? "★" : "☆"}</button>
-      ${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
+      ${(a.fz || a.fo.length) > 1 ? `<span class="anzahl">📷 ${a.fz || a.fo.length}</span>` : ""}
     </div>
     <div class="inhalt">
       <div class="k-kopf"><div class="preis">${preis}</div>${marktBadge}</div>
@@ -2979,7 +2998,7 @@ function vglZeigen() {
     ["⚠️ Mängel laut Inserat", a => `<td>${mk(a, "ma").join("<br>") || "<span class='klein'>keine genannt</span>"}</td>`],
     ["🔧 Erneuert", a => `<td>${mk(a, "re").join("<br>") || "–"}</td>`],
     ["👍 Pluspunkte", a => `<td>${mk(a, "pl").join("<br>") || "–"}</td>`],
-    ["Fotos", a => `<td>${(a.fo || []).length}</td>`],
+    ["Fotos", a => `<td>${a.fz || (a.fo || []).length}</td>`],
     ["Online seit", a => `<td>${a.os ? datum(a.os) : datum(a.gef)}</td>`],
     ["Quelle", a => `<td>${esc(a.q)}</td>`],
     ["", a => `<td><a class="k1" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
@@ -3436,7 +3455,7 @@ function empfehlung(a) {
   else if (km0 && a.km < km0 * 0.6) grund(6, `🛣 Wenig gelaufen: ${zahl(a.km)} km (üblich für ${a.j}: ca. ${zahl(km0)} km)`);
   else if (km0 && a.km > km0 * 1.5) grund(-6, `🛣 Viel gelaufen: ${zahl(a.km)} km (üblich für ${a.j}: ca. ${zahl(km0)} km)`);
 
-  const nf = (a.fo || []).length;
+  const nf = a.fz || (a.fo || []).length;
   if (nf >= 15) grund(4, `📷 ${nf} Fotos – gut zu beurteilen`);
   else if (nf <= 2) grund(-6, `📷 Nur ${nf} Foto${nf === 1 ? "" : "s"} – schwer zu beurteilen`);
 
@@ -3466,7 +3485,7 @@ function empfKarte(r, platz) {
   return `<article class="empf-karte">
     <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
       ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ""}
-      <span class="empf-platz">#${platz}</span>${a.fo.length > 1 ? `<span class="anzahl">📷 ${a.fo.length}</span>` : ""}
+      <span class="empf-platz">#${platz}</span>${(a.fz || a.fo.length) > 1 ? `<span class="anzahl">📷 ${a.fz || a.fo.length}</span>` : ""}
     </button>
     <div class="empf-inhalt">
       <div class="empf-punkte"><div class="empf-balken"><i style="width:${pk}%;background:${farbe}"></i></div>
@@ -3764,6 +3783,16 @@ document.addEventListener("click", e => {
 wegZahl();
 merkZahl();
 ansichtSetzen(ANSICHT);
+// Alle Fotos und ganze Texte nachladen (Cloud: daten_<id>_x.js), ohne das erste Zeichnen aufzuhalten
+if (__CLOUD__ && typeof document !== "undefined" && document.createElement) {
+  window.AUTOEXTRA = x => {
+    for (const a of AUTOS) { const e = x[a.k]; if (e) { a.fo = e[0].length ? e[0] : a.fo; a.b = e[1]; if (e[2]) a.bu = e[2]; } }
+    if ((window.scrollY || 0) < 300 && ANSICHT === "liste") zeigen();
+  };
+  const s = document.createElement("script");
+  s.src = "daten_" + PROF + "_x.js?v=__DATEN_VERSION__"; s.async = true;
+  setTimeout(() => document.body.appendChild(s), 50);
+}
 (() => {
   const m = document.getElementById("mehr-ansicht");
   if (!m) return;
