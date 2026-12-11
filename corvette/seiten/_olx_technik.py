@@ -50,6 +50,8 @@ def _umwandeln(a: dict, kuerzel: str, land: str):
     karte = a.get("map") or {}
     ort = a.get("location") or {}
     km = next((p[k] for k in KM_SCHLUESSEL if p.get(k)), None)
+    if km is None and str(p.get("motor_mileage_thou") or "").isdigit():   # OLX.ua: Tausend km
+        km = str(int(p["motor_mileage_thou"]) * 1000)
     beschreibung = html_lib.unescape(re.sub(r"<[^>]+>", " ", a.get("description") or ""))
     zustand = (p.get("state") or "").lower()
     return fahrzeug_bauen(
@@ -57,12 +59,14 @@ def _umwandeln(a: dict, kuerzel: str, land: str):
         land_code=land, preis=preis.get("value"), waehrung=preis.get("currencyCode") or "EUR",
         km=int(km) if km and str(km).isdigit() else None,
         ort=", ".join(x for x in (ort.get("cityName"), ort.get("regionName")) if x),
-        erstzulassung=str(p.get("year") or ""), modell=f"{profile.F('Marke')} {p.get('model') or ''}",
-        beschreibung=beschreibung, fotos=[f.split(";")[0] + ";s=1280x960" for f in a.get("photos") or []],
+        erstzulassung=str(p.get("year") or p.get("motor_year") or ""), modell="" if land == "UA" else f"{profile.F('Marke')} {p.get('model') or ''}",   # UA: Modell oft falsch gewählt
+        beschreibung=("Import aus den USA · " if p.get("car_from") == "usa" else "") +
+                     ("noch nicht verzollt · " if p.get("cleared_customs") in ("no", "in_future") else "") + beschreibung, fotos=[f.split(";")[0] + ";s=1280x960" for f in a.get("photos") or []],
         verkaeufer=(a.get("user") or {}).get("company_name") or ("Händler" if a.get("isBusiness") else "Privat"),
         vin=p.get("vin") or "", lat=karte.get("lat"), lon=karte.get("lon"),
         ps=int(p["engine_power"]) if str(p.get("engine_power") or "").isdigit() else None,
-        hubraum=round(int(p["enginesize"]) / 1000, 1) if str(p.get("enginesize") or "").isdigit() else None,
+        hubraum=(round(int(p["enginesize"]) / 1000, 1) if str(p.get("enginesize") or "").isdigit()
+                 else float(p["motor_engine_size_litre"]) if re.fullmatch(r"\d+(?:\.\d)?", str(p.get("motor_engine_size_litre") or "")) else None),
         art="Verhandlungsbasis" if preis.get("negotiable") else "Festpreis",
         online_seit=a.get("createdTime"),
         schaden="beschädigt (laut Anzeige)" if zustand in ("damaged", "avariat", "accidentat", "ударен") else "",
