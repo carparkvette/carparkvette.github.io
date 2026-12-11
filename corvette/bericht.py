@@ -1749,6 +1749,40 @@ html.dunkel .aktion.teile { background: #e6edf7; }
                     color: #fff; background: linear-gradient(135deg, var(--orange), var(--orange2)); box-shadow: 0 10px 30px rgba(255,106,19,.45); }
 }
 @keyframes hochfahren { from { transform: translateY(30px); } to { transform: none; } }
+/* ===== Aufgeräumt (Dez. 2026): weniger auf einmal ===== */
+.kopf-klein { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: .8rem; opacity: .8; margin: 6px 0 0; }
+.kopf-klein .heimat-zeile { margin: 0; display: inline-flex; gap: 6px; align-items: center; }
+.kopf-klein #heimat-knopf { font-size: .75rem; padding: 2px 8px; }
+.waechter { margin-top: 6px !important; font-size: .78rem; }
+.mehr-menue hr { border: 0; border-top: 1px solid var(--linie, #e5e7eb); margin: 4px 6px; }
+.mehr-menue a { display: block; text-decoration: none; color: inherit; padding: 11px 12px; border-radius: 9px; font: inherit; }
+.mehr-menue a:hover { background: #f1f5f9; }
+html.dunkel .mehr-menue a:hover { background: #222838; }
+/* Karten in der Liste: nur das Wichtigste – alles andere steht in der Detailansicht */
+#liste .gebot-stand, #liste .inhalt > .art, #liste .m-gesehen, #liste .m-gebot,
+#liste .rep-hinweis, #liste .klima, #liste .selten, #liste .mk-kurz, #liste .echt.info, #liste .wieder-hinweis,
+#liste .ausst, #liste .k-details > summary .klein, #liste .zeiten { display: none !important; }
+#liste .k-fertig { font-size: .84rem; margin-top: 2px; }
+#liste .k-details > summary { font-size: .85rem; opacity: .8; }
+#liste .knoepfe2 { display: flex; gap: 6px; margin-top: 6px; }
+#liste .knoepfe2 .k3 { flex: 1; min-height: 0; padding: 6px 4px; font-size: .78rem; line-height: 1.2; }
+#liste .knoepfe2 .k3-weg { flex: 0 0 44px; }
+@media (min-width: 701px) {
+  /* Filter zugeklappt: nur Suche, Sortierung, Preis und „Alle Filter“ in einer Zeile */
+  .filter .filter-knopf { display: block; font: inherit; font-weight: 700; padding: 10px 16px; border-radius: 10px;
+    border: 1px solid var(--linie, #d1d5db); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+  .filter.zu { display: flex !important; gap: 12px; align-items: end; padding: 12px 16px !important; }
+  .filter.zu .filter-knopf { order: 3; }
+  .filter:not(.zu) .filter-knopf { margin: 0 0 8px auto; padding: 6px 12px; font-weight: 600; }
+  .filter.zu > :not(.filter-knopf):not(.fgruppe) { display: none !important; }
+  .filter.zu > .fgruppe ~ .fgruppe { display: none !important; }
+  .filter.zu > .fgruppe { flex: 1; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  .filter.zu > .fgruppe > .fg-titel { display: none; }
+  .filter.zu > .fgruppe > .fgrid { display: grid !important; grid-template-columns: 2fr 1.4fr 1fr; gap: 12px; }
+  .filter.zu > .fgruppe > .fgrid > * { display: none !important; }
+  .filter.zu > .fgruppe > .fgrid > label:has(#f-suche), .filter.zu > .fgruppe > .fgrid > label:has(#f-sort),
+  .filter.zu > .fgruppe > .fgrid > label:has(#f-pmax) { display: grid !important; grid-column: auto !important; }
+}
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -1768,14 +1802,11 @@ try {
   <div class="logo-zeile">Carpark · Autosuche</div>
   <h1 id="titel">Corvette – alle Angebote</h1>
   <nav class="profile" id="profile"></nav>
-  <div class="aktionen-leiste">
-    <button type="button" class="aktion haupt" id="neu-laden-knopf"><span class="ik">🔄</span> Neu laden</button>
-    <a class="aktion teile" href="teile.html">🔧 Teile-Finder <span class="neu-schild">S4 + Corvette</span></a>
-    <a class="aktion leise" href="mobilede.html" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a>
+  <div class="kopf-klein">
+    <span>🕒 __STAND__<span id="naechste" hidden></span> · <span id="gesamt"></span></span>
+    <span class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></span>
   </div>
-  <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span></p>
   <details class="waechter" id="waechter" hidden><summary id="waechter-kopf"></summary><div id="waechter-liste"></div></details>
-  <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 
 <nav class="ansicht" id="ansicht">
@@ -1790,6 +1821,10 @@ try {
       <button type="button" data-ansicht="markt">📈 Markt &amp; Preise</button>
       <button type="button" data-ansicht="karte">🗺 Karte</button>
       <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
+      <hr>
+      <a href="teile.html">🔧 Teile-Finder</a>
+      <a href="mobilede.html" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de übernehmen</a>
+      <button type="button" id="neu-laden-knopf">🔄 Neu laden</button>
     </div></details>
 </nav>
 
@@ -2222,7 +2257,7 @@ const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Japan": "🇯🇵", "A
                 "Kroatien": "🇭🇷", "Slowenien": "🇸🇮", "Serbien": "🇷🇸", "Lettland": "🇱🇻", "Litauen": "🇱🇹",
                 "Estland": "🇪🇪", "Bosnien": "🇧🇦", "Griechenland": "🇬🇷", "Irland": "🇮🇪", "Ukraine": "🇺🇦"};
 const HEIMAT = HEIM ? HEIM.name : "";
-$_("heimat-text").textContent = HEIM ? `📍 Entfernungen ab ${HEIM.name}` : "📍 Trag deinen Wohnort ein, dann siehst du die Entfernung zu jedem Auto.";
+$_("heimat-text").textContent = HEIM ? `📍 ab ${HEIM.name}` : "📍";
 $_("heimat-knopf").textContent = HEIM ? "ändern" : "Wohnort eingeben";
 // Wohnort-Popup (eigenes Fenster statt prompt(), das auf dem iPhone oft blockiert wird)
 const heimPop = document.createElement("div");
@@ -2581,10 +2616,9 @@ function zeigen() {
   SICHTBAR = gruppen;
 
   const online = AUTOS.filter(a => a.on).length;
-  $("gesamt").textContent = `${zahl(AUTOS.length)} Angebote gespeichert, davon ${zahl(online)} online`;
+  $("gesamt").textContent = `${zahl(online)} online`;
   const mehrfach = [...gruppen.values()].filter(g => g.length > 1).length;
-  $("info").textContent = `${zahl(gruppen.size)} Autos (${zahl(liste.length)} Angebote)` +
-    (mehrfach ? ` · ${mehrfach} davon auf mehreren Seiten – siehe Reiter oben in der Karte` : "");
+  $("info").textContent = `${zahl(gruppen.size)} Autos` + (mehrfach ? ` · ${mehrfach} auf mehreren Seiten` : "");
   const alle = [...gruppen.values()];
   RESTGRUPPEN = alle.slice(KARTEN_SCHRITT);
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
@@ -4932,9 +4966,10 @@ $("land-box").addEventListener("click", e => {
 function filterOffen(an) {
   $("filter").classList.toggle("zu", !an);
   document.documentElement.classList.toggle("filter-offen", an && innerWidth <= 700);
-  $("filter-knopf").textContent = an && innerWidth <= 700 ? "✕ Filter schließen" : "⚙️ Filter & Sortierung";
+  $("filter-knopf").textContent = an ? (innerWidth <= 700 ? "✕ Filter schließen" : "✕ Weniger Filter") : (innerWidth <= 700 ? "⚙️ Filter & Sortierung" : "⚙️ Alle Filter");
 }
 $("filter-knopf").onclick = () => filterOffen($("filter").classList.contains("zu"));
+filterOffen(false);
 $("filter-fertig").onclick = () => { filterOffen(false); $("info").scrollIntoView({behavior: "smooth", block: "start"}); };
 // Knopf "⬆ Filter" erscheint, sobald die Filter aus dem Bild gescrollt sind
 if (typeof window !== "undefined" && window.addEventListener) {
