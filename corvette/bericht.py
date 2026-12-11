@@ -10,7 +10,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, uebersetzen, vin, waehrung
+from . import ausstattung, ausstattung_c7, bewertung, datenbank, fotocheck, inserat_text, merkmale, profile, uebersetzen, vin, waehrung, bildki
 from . import einstellungen as E
 from .einstellungen import BERICHT_DATEI, FOTO_ORDNER, HEIMAT_NAME, PROJEKT_ORDNER
 from .entfernung import luftlinie_km
@@ -542,6 +542,7 @@ def erzeugen(db) -> str:
     texte = inserat_text.alle(db)
     uebers = uebersetzen.alle(db)
     km_extra = inserat_text.km_alle(db)
+    ki_bilder = bildki.alle(db)
     autos = []
     for z in zeilen:
         volltext, liste = texte.get(z["schluessel"], ("", []))
@@ -565,7 +566,7 @@ def erzeugen(db) -> str:
             "p": z["preis"], "w": z["waehrung"], "e": z["preis_eur"],
             "km": z["km"] if z["km"] is not None else (km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")),
             "kq": z["km"] is None and bool(km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")), "la": z["land"] or "?", "o": z["standort"], "v": z["verkaeufer"],
-            "z": zustand, "zd": zustand_grund, "vin": z["vin"], "va": z["variante"],
+            "z": zustand, "zd": zustand_grund, "vin": z["vin"], "va": bildki.variante_anpassen(z["variante"], p.familie if p else "", f"{z['titel']} {text}", ki_bilder.get(z["schluessel"])),
             "f": z["farbe"], "g": z["getriebe"], "b": text[:3000] if z["online"] else text[:400],
             # aus dem Inseratstext erkannt: Ausstattung, Mängel, Reparaturen, Umbauten, Pluspunkte
             "mk": merkmale.analysieren(text, liste, z["titel"]) if z["online"] else {},

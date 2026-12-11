@@ -18,7 +18,7 @@ import threading
 import time
 import webbrowser
 
-from corvette import mobilede_import, bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen
+from corvette import mobilede_import, bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen, bildki
 from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
 from corvette.seiten import SCHNELL, SEITEN
 from corvette.seiten.werkzeug import ps_aus_text, SeitenFehler, Teilergebnis, Uebersprungen, abrufen
@@ -244,6 +244,8 @@ def main():
                 db.rollback()
                 print(f"\n  ACHTUNG: Schritt „{name}“ ging diesmal nicht: {type(fehler).__name__}: {fehler}")
         schritt("Nachprüfung", nachpruefen, db)
+        # KI schaut die Hauptfotos an (Karosserie, Transporter/LKW statt Auto) – nur wenn installiert
+        schritt("KI-Bildprüfung", bildki.ergaenzen, db, 300 if "--schnell" in argumente else 2400)
         schritt("Koordinaten", entfernung.koordinaten_ergaenzen, db)
         schritt("VIN/Rückrufe", vin.ergaenzen, db)
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
