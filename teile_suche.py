@@ -32,6 +32,7 @@ SHOPS = [
     # --- USA: Audi/VW-Tuning ---
     ("jackalmotorsports.com", "Jackal Motorsports", "US", "shopify", 20),
     ("www.awe-tuning.com", "AWE Tuning", "US", "shopify", 20),
+    ("www.awe-tuning.co.uk", "AWE Tuning (UK/EU)", "UK", "shopify", 20),
     ("performancebyie.com", "Integrated Engineering", "US", "shopify", 20),
     ("blackforestindustries.com", "Black Forest Industries", "US", "shopify", 80),
     ("www.kiesmotorsports.com", "Kies Motorsports", "US", "shopify", 60),
@@ -61,6 +62,7 @@ SHOPS = [
     ("www.eurodyne.ca", "Eurodyne", "CA", "sitemap", 100),
     # --- Fahrwerk & Bremsen ---
     ("hg-motorsport.de", "HG Motorsport", "DE", "sitemap", 200),
+    ("www.wagner-tuning.com", "Wagner Tuning", "DE", "sitemap", 200),
     # --- Audi: weitere Tuner (neu 12/2026) ---
     ("www.urotuning.com", "UroTuning", "US", "shopify", 80),
     ("www.revozport.com", "Revozport", "HK", "shopify", 20),
