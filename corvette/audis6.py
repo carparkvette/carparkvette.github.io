@@ -9,8 +9,11 @@ SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2012, 2019)
 
-S6 = re.compile(r"(?<![a-z0-9])s\s?6(?![0-9a-z]|-t[üu]r)", re.I)
-FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|\bbmw\b|samsung|galaxy|porsche|ankauf|wir kaufen|kaufe\b", re.I)
+S6 = re.compile(r"(?<![a-z0-9/&])s\s?6(?![0-9a-z]|-t[üu]r|-gang|\s?-?gang)", re.I)
+FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|\bbmw\b|samsung|galaxy|porsche|skoda|seat\b|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b|fiat|opel|peugeot|citro[eë]n|renault|dacia|\bkia\b|hyundai|toyota|nissan|honda|mazda|ford|volvo|chevrolet|lancia|alfa|jeep|suzuki|mitsubishi|subaru|tesla|lexus", re.I)
+TEILE = re.compile(r"\b(?:ersatzteile|teileträger|teilespender|nur teile|ausschlacht\w*|náhradní díly|na diely|na díly|diely|díly|części|czesci|части|двигател|motor\s+(?:komplett|defekt)|getriebe\s+(?:komplett|defekt))\b"
+                   r"|^\W*(?:alu\s?)?(?:felgen|räder|kompletträder|kola|disky|reifen|wheels|rims|interi[eé]r|kožený|sitze|stoßstange|zderzak)\b", re.I)
+
 RS6 = re.compile(r"\brs\s?6\b|\brs6\b", re.I)
 FALSCH = re.compile(r"\bv10\b|5[.,]2\s?(?:l|fsi)?\b|\bc6\b|\b4f\b|\bc8\b|\b4k\b|\btdi\b|diesel|\bc5\b|\bs6\s?plus\b|"
                     r"\b4[.,]2\b|\bc4\b|\ba6\s+(?!.*\bs6\b)", re.I)
@@ -38,6 +41,12 @@ def einstufen(titel="", text="", modell="", vin="", modelljahr=None, erstzulassu
         return None, "kein S6 im Titel"
     if FREMD.search(kopf):
         return None, "andere Marke / Ankauf"
+    if not re.search(r"audi", f"{kopf} {(text or '')[:2000]}", re.I):
+        return None, "kein Audi erkennbar"
+    if TEILE.search(titel or ""):
+        return None, "Teile-Anzeige"
+    if re.search(r"\ba\s?6\b", kopf, re.I) and not PASST.search(kopf) and not re.search(r"v8\b", kopf, re.I):
+        return None, "A6 ohne 4.0 V8 im Titel – eher A6 mit S6-Optik"
     if RS6.search(kopf) and not re.search(r"(?<!r)\bs6\b", kopf, re.I):
         return None, "RS6 – nicht gesucht"
     f = FALSCH.search(kopf)

@@ -105,6 +105,29 @@ def _mit_suchwoertern(seite):
     return list(alle.values()), vollstaendig, fehler
 
 
+# Eindeutige Ausschlussgründe: solche Einträge sind sicher falsch (nicht nur "kein Baujahr")
+KLAR_FALSCH = ("andere Marke", "kein Audi", "Teile-Anzeige", "A6 ohne 4.0", "im Titel – eher", "kein S4 im Titel",
+               "kein S5 im Titel", "kein S6 im Titel", "andere Generation/Motor", "RS6", "RS-Modell", "B9-Hinweis", "B8-Hinweis")
+
+
+def nachpruefen(db):
+    """Prüft gespeicherte Audi-Inserate mit der aktuellen Erkennung erneut und nimmt klar falsche heraus."""
+    weg = 0
+    for pid, p in profile.PROFILE.items():
+        if p.familie not in ("audis4", "audis5", "audis6"):
+            continue
+        profile.FAMILIE = p.familie
+        for schluessel, titel, text in db.execute(
+                "SELECT schluessel, titel, beschreibung FROM fahrzeuge WHERE profil=? AND online=1", (pid,)).fetchall():
+            ok, grund = p.einstufen(titel=titel or "", text=text or "", modell="")
+            if not ok and any(g in grund for g in KLAR_FALSCH):
+                db.execute("UPDATE fahrzeuge SET online=0, offline_seit=datetime('now') WHERE schluessel=?", (schluessel,))
+                weg += 1
+    profile.FAMILIE = None
+    db.commit()
+    print(f"\n  Nachprüfung: {weg} falsche Audi-Inserate aussortiert")
+
+
 def _ein_foto_laden(zeile):
     """Lädt das Hauptfoto eines Autos. Gibt (schluessel, dateiname oder '-') zurück."""
     url = json.loads(zeile["fotos"])[0]
@@ -198,6 +221,7 @@ def main():
             except Exception as fehler:  # noqa: BLE001
                 db.rollback()
                 print(f"\n  ACHTUNG: Schritt „{name}“ ging diesmal nicht: {type(fehler).__name__}: {fehler}")
+        schritt("Nachprüfung", nachpruefen, db)
         schritt("Koordinaten", entfernung.koordinaten_ergaenzen, db)
         schritt("VIN/Rückrufe", vin.ergaenzen, db)
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts

@@ -14,9 +14,12 @@ import re
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 
-S4 = re.compile(r"(?<![a-z0-9])s\s?4(?![0-9a-z]|-t[üu]r)", re.I)
-S5 = re.compile(r"(?<![a-z0-9])s\s?5(?![0-9a-z]|-t[üu]r)", re.I)
-FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|cooper|\bbmw\b|samsung|galaxy|porsche|skoda|seat|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b", re.I)
+S4 = re.compile(r"(?<![a-z0-9/&])s\s?4(?![0-9a-z]|-t[üu]r|\s?-?gang)", re.I)
+S5 = re.compile(r"(?<![a-z0-9/&])s\s?5(?![0-9a-z]|-t[üu]r|\s?-?gang)", re.I)
+FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|cooper|\bbmw\b|samsung|galaxy|porsche|skoda|seat|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b|fiat|opel|peugeot|citro[eë]n|renault|dacia|\bkia\b|hyundai|toyota|nissan|honda|mazda|ford|volvo|chevrolet|lancia|alfa|jeep|suzuki|mitsubishi|subaru|tesla|lexus", re.I)
+TEILE = re.compile(r"\b(?:ersatzteile|teileträger|teilespender|nur teile|ausschlacht\w*|náhradní díly|na diely|na díly|diely|díly|części|czesci|части|двигател|motor\s+(?:komplett|defekt)|getriebe\s+(?:komplett|defekt))\b"
+                   r"|^\W*(?:alu\s?)?(?:felgen|räder|kompletträder|kola|disky|reifen|wheels|rims|interi[eé]r|kožený|sitze|stoßstange|zderzak)\b", re.I)
+
 RS = re.compile(r"\brs\s?[45]\b", re.I)
 B9 = re.compile(r"\bb9\b|\b8w\b|\bf5\b|\b354\s?(?:ps|hp|cv|k)\b|\b260\s?kw|\b347\s?(?:ps|hp|cv|k)\b|\b255\s?kw|(?<![a-z])tdi\b|diesel|mild[- ]?hybrid", re.I)
 B8 = re.compile(r"\bb8(?:\.5)?\b|\b8k\b|\b8t\b|\b8f\b|\b333\s?(?:ps|hp|cv|k)\b|\b245\s?kw", re.I)
@@ -75,8 +78,10 @@ def _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erst
         return None, "andere Marke / Ankauf"
     if len(set(m.lower() for m in re.findall(r"\b(?:a[1-8]|q[2-8]|tt|s[1-8]|rs[3-7])\b", kopf, re.I))) >= 4:
         return None, "nennt viele Modelle – Ankauf/Teile"
-    if not re.search(r"audi", f"{kopf} {(text or '')[:500]}", re.I) and not re.search(r"\b(?:s4|s5)\b", kopf, re.I):
+    if not re.search(r"audi", f"{kopf} {(text or '')[:500]}", re.I):
         return None, "kein Audi erkennbar"
+    if TEILE.search(titel or ""):
+        return None, "Teile-Anzeige"
     if RS.search(kopf) and not re.search(r"(?<![r])\bs\s?[45]\b", re.sub(r"\brs\s?[45]\b", "", kopf, flags=re.I), re.I):
         return None, "RS-Modell – nicht gesucht"
     if ALT.search(kopf):
