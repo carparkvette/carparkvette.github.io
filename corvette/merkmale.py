@@ -100,12 +100,12 @@ UMBAUTEN = [
     ("Nockenwelle (Cam)", r"\bcam(?:med|shaft)?\b(?! ?(?:position\w*|sensor))|nockenwelle|nokkenas|wałek rozrz\w*|vačk\w*|kamaxel|kamaksel"),
     ("Fächerkrümmer/Headers", r"headers|fächerkrümmer|long ?tubes?|spruitstuk|kolektor\w* wydech\w*|svody|grenrör"),
     ("Kompressor/Turbo", r"supercharg\w*|(?<!klima)(?<!a/c )(?<!ac )kompressor(?!-?/? ?(?:aufblas|set))|(?<!klima)(?<!a/c )(?<!ac )(?<!air )compressor(?! de clim)|turbo\w*|procharg\w*|vortech|magnuson|twin[- ]turbo"),
-    ("Ansaugung / Tuning", r"cold air (?:intake|induction)|ram air|\bcai\b|fast ?(?:102|92|intake)|ls6 intake|\bltrs?\b|ported throttle body|\b\d{2,3} ?mm throttle body|\btuned\b|custom tune|dyno[- ]tuned|chip ?tuning|software ?tun\w*|tuning ?software|abstimmung|leistungssteigerung|\bdyno\w*"),
+    ("Ansaugung / Tuning", r"cold air (?:intake|induction)|ram air|\bcai\b|fast ?(?:102|92|intake)|ls6 intake|\blt[r]s? (?:intake|manifold)|ported throttle body|\b\d{2,3} ?mm throttle body|\btuned\b|custom tune|dyno[- ]tuned|chip ?tuning|software ?tun\w*|tuning ?software|abstimmung|leistungssteigerung|\bdyno\w*"),
     ("Motorumbau (Stroker/LS-Swap)", r"stroker|ls[2367] ?(?:swap|motor|engine|heads)|ported heads|cnc heads|aftermarket heads|(?:afr|trick flow|tfs|prc) heads|bearbeitete zylinderköpfe"),
     ("Sportauspuff", r"sportauspuff|sport ?exhaust|corsa|borla|magnaflow|flowmaster|cat[- ]?back|x-?pipe|racekatalysator\w*|sportavgas"),
     ("Fahrwerk/Tieferlegung", r"coilover\w*|gewindefahrwerk|lowered|tiefergelegt|verlaagd|obniżon\w*|sänkt|senket|sway bars?|stabilisator\w*"),
     ("Andere Felgen", r"aftermarket wheels|nicht original\w* felgen|zoll ?felgen|(?:19|20|21|22)[\"”](?:/(?:19|20|21|22)[\"”])?\s*(?:wheels|felgen|fälgar|velgen|felgi)|(?:19|20|21|22) ?(?:inch|zoll|tum) (?:wheels|felgen|fälgar)"),
-    ("Optik-Umbau (Bodykit/Widebody)", r"wide ?body|bodykit|body kit|spoiler|z06 (?:look|style|optik)|grand sport (?:look|optik)|c5-?r (?:look|style)"),
+    ("Optik-Umbau (Bodykit/Widebody)", r"wide ?body|bodykit|body kit|(?<!integriert)(?:gt[- ]?flügel|carbon[- ]?spoiler|spoiler (?:nachgerüstet|aftermarket|added))|z06 (?:look|style|optik)|grand sport (?:look|optik)|c5-?r (?:look|style)"),
     ("Umbau allgemein", r"\bmodified|modifiziert|umgebaut|tuned|getuned|aangepast|modyfikac\w*|upravov\w*|ombyggd|modifisert|mods\b"),
 ]
 
@@ -141,7 +141,7 @@ _UMBAU = [(n, re.compile(m, re.I)) for n, m in UMBAUTEN]
 _PLUS = [(n, re.compile(m, re.I)) for n, m in PLUS]
 
 # Textstücke, die NICHT über das Auto sind (Händlerwerbung, Garantie-, Finanzierungs-Floskeln)
-_FLOSKEL = re.compile(r"garantie|warranty|financ\w*|finanzier\w*|leasing|inzahlungnahme|trade[- ]?in|"
+_FLOSKEL = re.compile(r"garantie|warranty|financ\w*|finanzier\w*|leasing|inzahlung\w*|in zahlung|ankauf|wir kaufen|we buy|trade[- ]?in|"
                       r"we offer|wir bieten|bieten wir|disclaimer|haftung|all vehicles|alle fahrzeuge|"
                       r"subject to|irrtümer|errors and omissions|shipping|transport|versand|zoll|"
                       r"ersatzteil\w* (?:liefer|shop)", re.I)
@@ -164,6 +164,10 @@ def _verneint(satz: str, m: re.Match) -> bool:
     if re.search(r"(?:frei|free|fri|fritt|frit|vrij|loos)$", m.group(0), re.I):  # "rostfrei", "unfallfrei", "leak-free"
         return True
     return bool(VERNEINUNG.search(satz[:m.start()]) or NACHGESTELLT_FREI.match(satz[m.end():]))
+
+
+# Modelle, die ab Werk Kompressor/Turbo haben -> "Kompressor/Turbo" ist dort kein Umbau
+SERIE_AUFGELADEN = re.compile(r"\b(?:s4|s5|s6|535|540|z06|zr1|gt500|shelby|5er|5-serie|series 5|seria 5)\b", re.I)
 
 
 def analysieren(text: str, ausstattung_liste=(), titel: str = "") -> dict:
@@ -219,6 +223,8 @@ def analysieren(text: str, ausstattung_liste=(), titel: str = "") -> dict:
             if m:
                 dazu("pl", name, _kurz(satz, m))
     # "Umbau allgemein" weglassen, wenn schon Genaueres da ist
+    if SERIE_AUFGELADEN.search(titel or ""):
+        erg["um"] = [x for x in erg["um"] if x[0] != "Kompressor/Turbo"]
     if len(erg["um"]) > 1:
         erg["um"] = [x for x in erg["um"] if x[0] != "Umbau allgemein"]
     return {k: v for k, v in erg.items() if v}

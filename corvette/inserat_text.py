@@ -61,8 +61,28 @@ def _zwischen(h: str, start: str, ende: str) -> str:
 
 
 def _laengster(*kandidaten) -> str:
-    texte = [t for t in kandidaten if t]
-    return max(texte, key=len) if texte else ""
+    """Wählt die Beschreibung DIESES Inserats.
+
+    Früher: der längste Text. Falsch – auf vielen Seiten (Kleinanzeigen, AutoScout24 …) stehen auch die
+    Beschreibungen ähnlicher Anzeigen im Seitencode, und die waren oft länger. Jetzt:
+    1. der erste Kandidat (gezielt aus dem Beschreibungsfeld der Seite gelesen), wenn er da ist;
+    2. sonst der Text, der im Seitencode am häufigsten vorkommt (die eigene Beschreibung steht dort
+       mehrfach, fremde Anzeigen nur einmal); bei Gleichstand der erste."""
+    if kandidaten and kandidaten[0] and len(kandidaten[0]) > 30:
+        return kandidaten[0]
+    return _haeufigster(*kandidaten[1:]) or next((t for t in kandidaten if t), "")
+
+
+def _haeufigster(*kandidaten) -> str:
+    """Der Text, der im Seitencode am häufigsten vorkommt (= die eigene Beschreibung); bei Gleichstand der erste."""
+    texte = [t for t in kandidaten if t and len(t) > 30]
+    if not texte:
+        return next((t for t in kandidaten if t), "")
+    zaehler = {}
+    for t in texte:
+        zaehler[t[:200]] = zaehler.get(t[:200], 0) + 1
+    beste = max(zaehler.values())
+    return next(t for t in texte if zaehler[t[:200]] == beste)
 
 
 def _liste(h: str, muster: str) -> list[str]:
@@ -94,12 +114,12 @@ def text_aus_seite(quelle: str, h: str) -> tuple[str, list[str]]:
         text = _laengster(_zwischen(h, r'id="viewad-description-text"[^>]*>', r"</p>"), *_json_texte(h))
         ausst = _liste(h, r'<li class="checktag">(.*?)</li>')
     elif quelle in ("otomoto", "autovit"):
-        text = _laengster(*_json_texte(h))
+        text = _haeufigster(*_json_texte(h))
         m = re.search(r'"equipment"\s*:\s*\[(.*?)\]\s*\}\s*\]', h, re.S)
         if m:
             ausst = [_saeubern(x) for x in re.findall(r'"label"\s*:\s*"([^"]+)"', m.group(1))][1:]
     elif quelle == "autobazar":
-        text = _laengster(*_json_texte(h, ("description", "text")))
+        text = _haeufigster(*_json_texte(h, ("description", "text")))
         ausst = _liste(h, r'<li[^>]*class="[^"]*equipment[^"]*"[^>]*>(.*?)</li>')
     elif quelle in ("blocket", "finn", "dba"):
         text = _laengster(_zwischen(h, r'whitespace-pre-wrap[^"]*import-decoration">', r"</div>"), *_json_texte(h), _meta(h))
@@ -107,12 +127,12 @@ def text_aus_seite(quelle: str, h: str) -> tuple[str, list[str]]:
         text = _laengster(_zwischen(h, r'data-collapsable="description">', r"</div>"), *_json_texte(h))
         ausst = _liste(h, r'<li[^>]*class="[^"]*CarAttributesAccordion[^"]*"[^>]*>(.*?)</li>')
     elif quelle == "willhaben":
-        text = _zwischen(h, r'data-testid="ad-description-[^"]*"[^>]*>', r"</div>") or _laengster(*_json_texte(h))
+        text = _zwischen(h, r'data-testid="ad-description-[^"]*"[^>]*>', r"</div>") or _haeufigster(*_json_texte(h))
         m = re.search(r'\{"name":"[A-Z_/]+","values":\[([^\]]*)\]\},\{"name":"DESCRIPTION"', h)
         if m:
             ausst = [x for x in re.findall(r'"([^"]+)"', m.group(1))]
     else:  # autoscout24, willhaben, marktplaats, 2dehands, finn, sauto, classiccars, dba, …
-        text = _laengster(*_json_texte(h))
+        text = _haeufigster(*_json_texte(h))
         if len(text) < 60 and quelle not in ("autoscout24",):
             text = _laengster(text, _meta(h))
     if quelle == "autoscout24":
@@ -225,8 +245,23 @@ def km_alle(db) -> dict:
     return erg
 
 
+TEXT_VERSION = 2   # 2 = eigene Beschreibung statt längstem Text der Seite (12/2026)
+
+
+def _alte_verwerfen(db):
+    db.execute("CREATE TABLE IF NOT EXISTS text_version (v INTEGER)")
+    v = db.execute("SELECT max(v) FROM text_version").fetchone()[0] or 0
+    if v < 2:
+        # bis 12/2026 konnte bei vielen Seiten der Text einer ÄHNLICHEN Anzeige gespeichert sein -> neu lesen
+        db.execute("DELETE FROM inserat_text WHERE schluessel IN (SELECT schluessel FROM fahrzeuge WHERE quelle NOT IN "
+                   "('uscartrader', 'bazos_cz', 'bazos_sk', 'bytbil'))")
+        db.execute("INSERT INTO text_version VALUES (?)", (TEXT_VERSION,))
+        db.commit()
+
+
 def alle(db) -> dict:
     _tabelle(db)
+    _alte_verwerfen(db)
     return {z["schluessel"]: (z["text"] or "", json.loads(z["ausstattung"] or "[]"))
             for z in db.execute("SELECT * FROM inserat_text WHERE ok=1")}
 
@@ -234,6 +269,7 @@ def alle(db) -> dict:
 def ergaenzen(db, max_sekunden: int = 180, melde=print):
     """Holt die Texte für Autos, die noch keinen haben – höchstens max_sekunden lang."""
     _tabelle(db)
+    _alte_verwerfen(db)
     offen = db.execute(
         "SELECT f.schluessel, f.quelle, f.link FROM fahrzeuge f LEFT JOIN inserat_text t USING (schluessel) "
         "WHERE f.online=1 AND (t.schluessel IS NULL OR (f.km IS NULL AND t.km IS NULL)) "
