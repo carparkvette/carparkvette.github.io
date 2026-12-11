@@ -122,7 +122,7 @@ FAMILIEN = {
              "Modell@uscartrader": "5 Series", "Modell@hagerty": "5 Series", "modell@dupont": "5-series", "modell@mercadolibre": "serie-5", "modell@mercadolibre_ar": "serie-5", "modell@mercadolibre_cl": "serie-5", "modell@mercadolibre_uy": "serie-5", "modell@tipcars": "rada-5", "modell@picknbuy24": "5 series", "modell@viabovag": "5-serie", "modell@kavak": "serie-5",
              "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
                              "tcv", "sbtjapan", "carsensor", "goonetex", "carfromjapan", "picknbuy24",
-                             "classictrader", "mobilede", "pistonheads", "autoria", "vettefinders", "exchangeandmart"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
+                             "classictrader", "mobilede", "pistonheads", "autoria", "vettefinders", "exchangeandmart", "carscoza"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
              "modell@otomoto": "seria-5/q-{wort}", "modell@autovit": "seria-5/q-{wort}", "modell@standvirtual": "serie-5/q-{wort}",
              "modell@autobazar": "rad-5", "modell@sauto": "rada-5", "modell@hasznaltauto": "5-os_sorozat",
              "modell@gaspedaal": "5-serie",
