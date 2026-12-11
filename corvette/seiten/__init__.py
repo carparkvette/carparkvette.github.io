@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, automobile_it, autobazar, autoplius, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
@@ -33,6 +33,7 @@ SEITEN = [
     classictrader,   # Klassiker-Börse (DE, ganz Europa, auch Auktionen)
     # Südeuropa
     automobile_it,   # Italien (gehört zu mobile.de)
+    paruvendu,       # Frankreich
     standvirtual,    # Portugal (wie Otomoto)
     olx_pt,          # Portugal
     # Skandinavien
@@ -54,6 +55,7 @@ SEITEN = [
     polovni,         # Serbien
     sscom,           # Lettland
     autoplius,       # Litauen
+    autogidas,       # Litauen
     # Japan (Export)
     tcv,             # TCV / tradecarview – Preise ab Hafen (FOB)
     sbtjapan,        # SBT Japan – Preise ab Hafen (FOB)
@@ -65,4 +67,4 @@ SEITEN = [
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
 SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "carsensor", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
-           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "autoplius"}
+           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "autoplius", "paruvendu", "autogidas"}

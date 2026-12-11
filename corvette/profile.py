@@ -133,7 +133,9 @@ FAMILIEN = {
              "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}",
              "suchwoerter@carvago": ["535", "540"], "modell@carvago": "{wort}",
              "suchwoerter@automobile_it": ["535", "540"], "modell@automobile_it": "{wort}",
-             "suchwoerter@autoplius": ["535", "540"], "modell@autoplius": "{wort}"},
+             "suchwoerter@autoplius": ["535", "540"], "modell@autoplius": "{wort}",
+             "modell@paruvendu": "serie-5",
+             "suchwoerter@autogidas": ["535", "540"], "Modell@autogidas": "{wort}"},
 }
 FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
 SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann
