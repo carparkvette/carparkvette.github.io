@@ -116,10 +116,10 @@ FAMILIEN = {
     # BMW 5er: viele Seiten nennen den 5er anders – "modell@<kuerzel>" überschreibt den Wert für eine Seite.
     # Fehlt ein Wert, wird die Seite für BMW übersprungen (siehe F()).
     "bmw5": {"marke": "bmw", "modell": "5er", "Marke": "BMW", "Modell": "5er", "MARKE": "BMW", "voll": "BMW 5er",
-             "titel": r"\bbmw\b.{0,20}\b5(?:35|40)\b(?![.,]\d)|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive",
+             "titel": r"\bbmw\b.{0,20}\b5(?:35|40)\b(?![.,]\d)|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive|\b5(?:35|40)ia\b",
              "suchwoerter": ["535i", "540i"],   # keine Diesel
              # Versicherungsauktionen/Japan ohne 5er-Kennungen; USA-Händler über uscartrader ("5 Series")
-             "Modell@uscartrader": "5 Series", "modell@dupont": "5-series",
+             "Modell@uscartrader": "5 Series", "modell@dupont": "5-series", "modell@mercadolibre": "serie-5",
              "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
                              "tcv", "sbtjapan", "carsensor", "goonetex", "carfromjapan",
                              "classictrader", "mobilede", "pistonheads", "autoria", "vettefinders"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails

@@ -16,8 +16,8 @@ import re
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 
-M535 = re.compile(r"\b535\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\bm?535\s?(?:i|d)\b", re.I)
-M540 = re.compile(r"\b540\s?i\b|\b540i?\s?x[- ]?drive", re.I)
+M535 = re.compile(r"\b535\s?(?:[id]|xi|xd|ia)\b|\b535(?:i|d)?\s?x[- ]?drive|\bm?535\s?(?:i|d)\b", re.I)
+M540 = re.compile(r"\b540\s?ia?\b|\b540i?\s?x[- ]?drive", re.I)
 GT = re.compile(r"\bgt\b|gran\s?turismo|active\s?hybrid|\bf07\b|\bg32\b|\b5er\s?gt\b", re.I)
 LCI = re.compile(r"\blci\b|facelift|face\s?lift|modellpflege|\bfl\b|\bmopf\b|restyl|lift(?:ing)?\b", re.I)
 VOR_LCI = re.compile(r"vor[- ]?facelift|pre[- ]?lci|pre[- ]?facelift|\bvfl\b|przed\s?lift|\bpre[- ]?lift", re.I)
