@@ -1534,7 +1534,11 @@ header p { color: #b9c6d8; margin: 6px 0 0; font-size: .85rem; }
 
 /* Fahrzeugauswahl nach Marken */
 .profile { display: flex !important; flex-direction: column; gap: 8px; margin: 12px 0 4px !important; }
-.marken-reihe { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.marken-reihe { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-width: 0; max-width: 100%; }
+/* Handy: nichts darf die Seite breiter als den Bildschirm machen */
+.profile { min-width: 0; max-width: 100%; }
+header, header > * { min-width: 0; max-width: 100%; }
+html, body { overflow-x: hidden; }
 .marken-reihe::-webkit-scrollbar { display: none; }
 .marken-name { flex: 0 0 74px; font-size: .72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8ea3bf; }
 .profile .profil { flex: 0 0 auto; font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important;
