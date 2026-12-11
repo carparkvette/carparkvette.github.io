@@ -23,7 +23,7 @@ ERSATZTEIL = re.compile(
     r"díly|diely|náhradn|světl|svetl|šroub|skrut|disky|kola\b|pneu|dveře|dvere|sklo\b|chladič|"
     r"střecha|blatník|podvozek|ramena|směrovk|mlhovk|termostat|nádob|"
     r"części|felgi|opony|lampy|zderzak|onderdelen|velgen|bumper|pièces|jantes|ricambi|cerchi|"
-    r"reservdel|fälgar|\bdelar\b|\bdeler\b|felger|alkatrész|felni|piese|jante|части|джанти|"
+    r"reservdel|fälgar|\bdelar\b|\bdeler\b|felger|fælg|\bdæk\b|aksel|reservedel|\bdele\b|alkatrész|felni|piese|jante|части|джанти|"
     r"modell?auto|1:18|1:24|1:43|\blego\b|poster|prospekt|katalog|brochure|schlüsselanh",
     re.I)
 

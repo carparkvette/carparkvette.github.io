@@ -7,9 +7,9 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, streetside, corvettemike, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (autotrack, sprzedajemy, guloggratis, biltorvet, rkmotors, kupujemprodajem, jofogas, cochescom, custojusto, bilhandel, autotalli, gratka, olxba, autobg, mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, streetside, corvettemike, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
-               mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
+               mobilebg, olx_bg, olx_pl, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
 SEITEN = [
     # USA / Kanada
@@ -64,6 +64,7 @@ SEITEN = [
     paruvendu,       # Frankreich
     standvirtual,    # Portugal (wie Otomoto)
     olx_pt,          # Portugal
+    olx_pl,          # Polen (OLX)
     # Skandinavien
     blocket,
     finn,
@@ -89,10 +90,24 @@ SEITEN = [
     sbtjapan,        # SBT Japan – Preise ab Hafen (FOB)
     carsensor,       # CarSensor – Händler in Japan (Kauf über Export-Vermittler)
     goonetex,        # Goo-net Exchange – Preise ab Hafen (FOB), Jahr = japanische Erstzulassung
+    autotrack,       # Niederlande – neu Dez. 2026
+    sprzedajemy,     # Polen (Kleinanzeigen) – neu Dez. 2026
+    guloggratis,     # Dänemark (Kleinanzeigen) – neu Dez. 2026
+    biltorvet,       # Dänemark (Händler) – neu Dez. 2026
+    rkmotors,        # USA (Sportwagen-Händler) – neu Dez. 2026
+    kupujemprodajem, # Serbien (Kleinanzeigen) – neu Dez. 2026
+    jofogas,         # Ungarn (Kleinanzeigen) – neu Dez. 2026
+    cochescom,       # Spanien (coches.com) – neu Dez. 2026
+    custojusto,      # Portugal (Kleinanzeigen) – neu Dez. 2026
+    bilhandel,       # Dänemark – neu Dez. 2026
+    autotalli,       # Finnland – neu Dez. 2026
+    gratka,          # Polen – neu Dez. 2026
+    olxba,           # Bosnien – neu Dez. 2026
+    autobg,          # Bulgarien (auto.bg) – neu Dez. 2026
 ]
 
 # Schnelle Seiten für den automatischen Lauf alle 30 Minuten (python main.py --schnell).
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
 SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "carsensor", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
-           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "autoplius", "paruvendu", "autogidas", "pistonheads", "kijiji", "autoria"}
+           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "olx_pl", "autotrack", "sprzedajemy", "guloggratis", "biltorvet", "rkmotors", "kupujemprodajem", "jofogas", "cochescom", "custojusto", "bilhandel", "autotalli", "gratka", "olxba", "autobg", "autoplius", "paruvendu", "autogidas", "pistonheads", "kijiji", "autoria"}

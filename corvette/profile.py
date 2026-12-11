@@ -142,11 +142,12 @@ FAMILIEN = {
                              "classictrader", "mobilede", "pistonheads", "autoria", "vettefinders", "exchangeandmart", "carscoza"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
              "modell@otomoto": "seria-5/q-{wort}", "modell@autovit": "seria-5/q-{wort}", "modell@standvirtual": "serie-5/q-{wort}",
              "modell@autobazar": "rad-5", "modell@sauto": "rada-5", "modell@hasznaltauto": "5-os_sorozat",
-             "modell@gaspedaal": "5-serie",
+             "modell@gaspedaal": "5-serie", "modell@autotrack": "5-serie", "modell@biltorvet": "5-serie", "modell@bilhandel": "5-serie", "modell@autotalli": "5-sarja", "modell@gratka": "seria-5",
              # Seiten, die 535 / 540 als eigenes Modell führen: je einmal durchsuchen
              "suchwoerter@mobilebg": ["530", "535", "540", "550"], "modell@mobilebg": "{wort}",
              "suchwoerter@polovni": ["530", "535", "540", "550"], "modell@polovni": "{wort}",
              "suchwoerter@sscom": ["530", "535", "540", "550"], "modell@sscom": "{wort}",
+             "suchwoerter@autobg": ["530", "535", "540", "550"], "modell@autobg": "{wort}",
              "suchwoerter@bytbil": ["530", "535", "540", "550"], "Modell@bytbil": "{wort}",
              "suchwoerter@carvago": ["530", "535", "540", "550"], "modell@carvago": "{wort}",
              "suchwoerter@automobile_it": ["530", "535", "540", "550"], "modell@automobile_it": "{wort}",

@@ -90,7 +90,7 @@ MAIL_ZUGANG_DATEI = PROJEKT_ORDNER / "mail_zugang.txt"
 # Ersatz-Wechselkurse (1 Einheit = x Euro), falls die aktuellen Kurse der
 # Europäischen Zentralbank gerade nicht abrufbar sind.
 EURO_KURS = {"EUR": 1.0, "USD": 0.86, "CAD": 0.62, "CHF": 1.07, "GBP": 1.15,
-             "PLN": 0.235, "CZK": 0.041, "HUF": 0.0026, "RON": 0.197, "BGN": 0.511,
+             "PLN": 0.235, "CZK": 0.041, "HUF": 0.0026, "RON": 0.197, "BGN": 0.511, "BAM": 0.5113, "RSD": 0.00853,
              "SEK": 0.091, "NOK": 0.085, "DKK": 0.134, "JPY": 0.0057, "AUD": 0.56, "NZD": 0.51,
              "MXN": 0.047, "ZAR": 0.049, "UAH": 0.021,
              "ARS": 0.0007, "CLP": 0.0009, "UYU": 0.021, "COP": 0.00021, "PEN": 0.25}
