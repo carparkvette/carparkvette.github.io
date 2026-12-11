@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, streetside, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
@@ -43,6 +43,7 @@ SEITEN = [
     marktde,         # Deutschland (Kleinanzeigen)
     ricardo,         # Schweiz (nur 1× täglich, Bot-Schutz)
     carsbg,          # Bulgarien
+    streetside,      # USA (Klassik-/Sportwagenhändler)
     autotraderca,    # Kanada, größte Autobörse
     bringatrailer,   # Online-Auktionen
     classiccars,     # Liebhaber-Börse (langsam, ca. 12 Minuten)
