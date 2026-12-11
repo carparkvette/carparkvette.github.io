@@ -44,6 +44,15 @@ class Uebersprungen(Exception):
     """Die Seite ist absichtlich abgeschaltet (z. B. fehlt ein Zugangsschlüssel)."""
 
 
+BOT_PRUEFUNG = re.compile(r"captcha|rbzns|winsocks\(\)|cf-challenge|challenge-platform|verifying (?:you|your connection)|"
+                          r"are you a robot|bot manager|access denied|page unavailable", re.I)
+
+
+def bot_pruefung(html: str) -> bool:
+    """True, wenn die Antwort eine Bot-Prüfung statt der Seite ist (dann für heute aufhören – nichts umgehen)."""
+    return len(html) < 20000 and bool(BOT_PRUEFUNG.search(html))
+
+
 def abrufen(url: str, als_text: bool = True, pause: float = PAUSE_ZWISCHEN_ABRUFEN,
             versuche: int = VERSUCHE, zeitlimit: int = ZEITLIMIT, kennung: str = BROWSER_KENNUNG,
             kopfzeilen: dict | None = None, daten: bytes | None = None):

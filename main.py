@@ -51,6 +51,16 @@ def _seiten_durchsuchen(db, nur=None):
             continue
         print(f"\n=== {seite.NAME}{'' if profile.FAMILIE == 'corvette' else ' · ' + profile.F('Modell')} ===")
         start = datenbank.jetzt()
+        if getattr(seite, "EINMAL_AM_TAG", False):
+            # Seiten mit Bot-Schutz: höchstens einmal in 20 Stunden je Fahrzeugfamilie fragen
+            db.execute("CREATE TABLE IF NOT EXISTS tagesabruf (quelle TEXT, familie TEXT, zeit REAL, PRIMARY KEY (quelle, familie))")
+            zuletzt = db.execute("SELECT zeit FROM tagesabruf WHERE quelle=? AND familie=?",
+                                 (seite.KUERZEL, profile.FAMILIE)).fetchone()
+            if zuletzt and time.time() - zuletzt[0] < 20 * 3600:
+                print("  heute schon abgefragt (diese Seite nur einmal am Tag)")
+                continue
+            db.execute("INSERT OR REPLACE INTO tagesabruf VALUES (?,?,?)", (seite.KUERZEL, profile.FAMILIE, time.time()))
+            db.commit()
         try:
             funde, vollstaendig, fehler = _mit_suchwoertern(seite)
         except Uebersprungen as grund:
