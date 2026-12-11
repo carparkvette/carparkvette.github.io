@@ -4716,6 +4716,7 @@ function checkKosten(text) { const t = CHECK_KOSTEN.find(x => x[0].test(text)); 
 var WUNSCH = {};
 try { WUNSCH = JSON.parse(localStorage.getItem("wunsch-" + PROF) || "{}"); } catch (e) {}
 function wunschPreis(a) { return a.imp ? a.imp.gesamt : a.e; }
+function wunschFarben() { return Array.isArray(WUNSCH.fa) ? WUNSCH.fa : WUNSCH.fa ? [WUNSCH.fa] : []; }
 function wunschKriterien() {
   const w = WUNSCH, k = [];
   if (w.ge) k.push(["Getriebe", a => w.ge === "s" ? /schalt/i.test(a.ge || "") : /autom/i.test(a.ge || "")]);
@@ -4724,7 +4725,9 @@ function wunschKriterien() {
   if (w.kmmax) k.push([`bis ${zahl(+w.kmmax)} km`, a => a.km != null && a.km <= +w.kmmax]);
   if (w.jvon) k.push([`ab ${w.jvon}`, a => a.j && a.j >= +w.jvon]);
   if (w.jbis) k.push([`bis ${w.jbis}`, a => a.j && a.j <= +w.jbis]);
-  if (w.fa) k.push([w.fa, a => a.fa === w.fa]);
+  const farben = wunschFarben();
+  // Farbe unbekannt -> zählt als "fehlt" (Auto landet bei "fast passend" statt ganz zu verschwinden)
+  if (farben.length) k.push([farben.join("/"), a => farben.includes(a.fa)]);
   if (w.eu) k.push(["in Europa", a => !["USA", "Kanada"].includes(a.la)]);
   if (w.ohneSchaden) k.push(["ohne Schaden", a => !/schaden|salvage|defekt|total/i.test(a.z || "")]);
   (w.au || []).forEach(x => k.push([x, a => a.au.includes(x)]));
@@ -4746,10 +4749,10 @@ function wunschAnsicht() {
       <label>km bis<input class="zahl" type="number" step="10000" data-w="kmmax" value="${esc(w.kmmax || "")}" placeholder="egal"></label>
       <label>Baujahr ab<select data-w="jvon">${opt(jahre, w.jvon, "egal")}</select></label>
       <label>Baujahr bis<select data-w="jbis">${opt(jahre, w.jbis, "egal")}</select></label>
-      <label>Farbe<select data-w="fa">${opt(werte(a => a.fa), w.fa, "egal")}</select></label>
       <label class="chk"><input type="checkbox" data-w="eu"${w.eu ? " checked" : ""}><span>nur in Europa</span></label>
       <label class="chk"><input type="checkbox" data-w="ohneSchaden"${w.ohneSchaden !== false ? " checked" : ""}><span>ohne Schaden</span></label>
     </div>
+    <div class="wunsch-ausst"><span class="klein">Farbe (eine davon):</span>${werte(a => a.fa).map(x => `<button type="button" class="chip${wunschFarben().includes(x) ? " an" : ""}" data-w-fa="${esc(x)}">${esc(x)}</button>`).join("")}</div>
     <div class="wunsch-ausst"><span class="klein">Muss haben:</span>${ausst.map(x => `<button type="button" class="chip${(w.au || []).includes(x) ? " an" : ""}" data-w-au="${esc(x)}">${esc(x)}</button>`).join("")}</div>
   </div><div id="w-erg"></div>`;
 }
@@ -4815,10 +4818,11 @@ document.addEventListener("change", e => {
   wunschSichern();
 });
 document.addEventListener("click", e => {
-  const c = e.target.closest && e.target.closest("[data-w-au]");
+  const c = e.target.closest && e.target.closest("[data-w-au], [data-w-fa]");
   if (!c) return;
-  const x = c.dataset.wAu, l = WUNSCH.au || [];
-  WUNSCH.au = l.includes(x) ? l.filter(y => y !== x) : [...l, x];
+  const feld = c.dataset.wFa != null ? "fa" : "au", x = feld === "fa" ? c.dataset.wFa : c.dataset.wAu;
+  const l = feld === "fa" ? wunschFarben() : (WUNSCH.au || []);
+  WUNSCH[feld] = l.includes(x) ? l.filter(y => y !== x) : [...l, x];
   c.classList.toggle("an");
   wunschSichern();
 });
