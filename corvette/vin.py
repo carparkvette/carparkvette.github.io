@@ -5,6 +5,7 @@
 Es werden nur die Fahrgestellnummern aus den Inseraten gesendet, keine persönlichen Daten.
 """
 import json
+import sqlite3
 import re
 import urllib.parse
 from datetime import datetime, timedelta
@@ -55,7 +56,8 @@ def ergaenzen(db):
     grenze = (datetime.now() - timedelta(days=30)).isoformat()
     from . import profile
     # Schlüssel: Jahr (Corvette) bzw. "mustang:2012" (andere Familien)
-    for fam, jahr in sorted({(p.familie, j) for p in profile.aktive() for j in p.modelljahre}):
+    # US-Rückrufe gibt es nur für die US-Autos (Corvette, Mustang) – BMW/Audi-Rückrufe in Europa laufen anders
+    for fam, jahr in sorted({(p.familie, j) for p in profile.aktive() for j in p.modelljahre if p.familie in ("corvette", "mustang")}):
         schl = jahr if fam == "corvette" else f"{fam}:{jahr}"
         marke, modell = profile.FAMILIEN[fam]["marke"], profile.FAMILIEN[fam]["modell"]
         z = db.execute("SELECT abgerufen FROM rueckrufe WHERE jahr=?", (schl,)).fetchone()
@@ -72,8 +74,11 @@ def ergaenzen(db):
                   "datum": r.get("ReportReceivedDate"), "text": r.get("Summary"), "folge": r.get("Consequence"),
                   "abhilfe": r.get("Remedy")}
                  for r in antwort.get("results", []) if "V" in (r.get("NHTSACampaignNumber") or "")]
-        db.execute("INSERT OR REPLACE INTO rueckrufe VALUES (?,?,?)",
-                   (schl, json.dumps(liste), datetime.now().isoformat(timespec="seconds")))
+        try:
+            db.execute("INSERT OR REPLACE INTO rueckrufe VALUES (?,?,?)",
+                       (schl, json.dumps(liste), datetime.now().isoformat(timespec="seconds")))
+        except sqlite3.IntegrityError:
+            continue   # alte Tabelle mit Zahlen-Schlüssel nimmt "mustang:2012" nicht an
         db.commit()
 
 

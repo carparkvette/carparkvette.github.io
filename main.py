@@ -191,13 +191,20 @@ def main():
         if FOTOS_HERUNTERLADEN:
             # beim großen (nächtlichen) Lauf auch früher fehlgeschlagene Fotos nochmal versuchen
             fotos_herunterladen(db, nochmal="--schnell" not in argumente)
-        entfernung.koordinaten_ergaenzen(db)
-        vin.ergaenzen(db)
+        # Nebenschritte: ein Fehler darin darf nie die ganze Suche (und die neue Übersicht) verhindern
+        def schritt(name, f, *args):
+            try:
+                f(*args)
+            except Exception as fehler:  # noqa: BLE001
+                db.rollback()
+                print(f"\n  ACHTUNG: Schritt „{name}“ ging diesmal nicht: {type(fehler).__name__}: {fehler}")
+        schritt("Koordinaten", entfernung.koordinaten_ergaenzen, db)
+        schritt("VIN/Rückrufe", vin.ergaenzen, db)
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
-        inserat_text.ergaenzen(db, 240 if "--schnell" in argumente else 2700)
+        schritt("Inseratstexte", inserat_text.ergaenzen, db, 240 if "--schnell" in argumente else 2700)
         # fremdsprachige Texte ins Deutsche übersetzen (nur wenn der Übersetzer installiert ist)
-        uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 300 if "--schnell" in argumente else 2400)
-        melden.melden(db, neue, billiger, weg)
+        schritt("Übersetzen", lambda: uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 300 if "--schnell" in argumente else 2400))
+        schritt("Meldungen", melden.melden, db, neue, billiger, weg)
 
     datei = bericht.erzeugen(db)
     print(f"\nFertig nach {round(time.time() - beginn)} Sekunden.")
