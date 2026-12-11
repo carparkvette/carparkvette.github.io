@@ -30,6 +30,26 @@ AVANT = re.compile(r"avant|kombi|combi|estate|wagon|\bsw\b|break|karavan|univers
 CABRIO = re.compile(r"cabrio|convertible|roadster|kabrio|décapotable|spider", re.I)
 DIESEL = re.compile(r"(?<![a-z])tdi\b|diesel|dízel|дизел|\b(?:341|347)\s?(?:ps|hp|cv|k|pk|hk)\b|\b(?:250|251|255)\s?kw\b|mild[- ]?hybrid|\bmhev\b", re.I)
 SPORTBACK = re.compile(r"sportback|\bspb\b", re.I)
+# "S4 Optik", "S5-Umbau", "A4 … Umbau/Look" = eigentlich ein A4/A5
+OPTIK = re.compile(r"(?<![a-z0-9])s\s?[456][\s-]*(?:optik|look|umbau|style|stil|design|paket|optikpaket|innen|interieur|sitze)"
+                   r"|(?<![a-z0-9])a\s?[456]\b.{0,60}\b(?:optik|look|umbau|style)\b", re.I)
+KLEINMOTOR = re.compile(r"(?<![a-z0-9])a\s?[456]\b.{0,40}(?:\b1[.,][4-9]|\b2[.,]0|\b2[.,]7|\b3[.,]2|\b2[.,]8|\b3[.,]0\s?(?:tdi|bitdi))|\b(?:1[.,][4-9]|2[.,]0)\s?t?fsi\b", re.I)
+PS_WERT = re.compile(r"(?<![+\d.,])(?<!\+ )(?<!mehr )(\d{2,3})\s?(?:ps|hp|bhp|cv|pk|hk|k\.s\.|к\.с\.|ch|lóerő)\b|(?<![+\d.,])(\d{2,3})\s?kw\b", re.I)
+
+
+def leistungen(text: str) -> list[int]:
+    """Alle PS-Angaben (kW umgerechnet) aus einem Text."""
+    return [int(a) if a else round(int(b) * 1.36) for a, b in PS_WERT.findall(text or "")]
+
+
+def zu_schwach(titel: str, text: str, ps, grenze: int, mindestens: int):
+    """Gibt einen Grund zurück, wenn das Inserat nur Leistungen unter der Grenze nennt (z. B. A4 160 PS mit S4-Optik)."""
+    if ps and 60 <= ps < grenze:
+        return f"nur {ps} PS – kein echter Sportmotor"
+    werte = [w for w in leistungen(f"{titel} {(text or '')[:4000]}") if 60 <= w <= 900]
+    if werte and max(werte) < mindestens and any(100 <= w < grenze for w in werte):
+        return f"nur {max(werte)} PS laut Inserat – kein echter Sportmotor"
+    return None
 
 
 def jahr_aus_vin(vin: str) -> int | None:
@@ -83,6 +103,13 @@ def _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erst
         return None, "kein Audi erkennbar"
     if TEILE.search(titel or ""):
         return None, "Teile-Anzeige"
+    if OPTIK.search(kopf):
+        return None, f"A4/A5 mit {name}-Optik/Umbau"
+    if KLEINMOTOR.search(kopf):
+        return None, f"A4/A5 mit kleinerem Motor – kein {name}"
+    schwach = zu_schwach(titel, text, ps, 300, 320)
+    if schwach:
+        return None, schwach
     if RS.search(kopf) and not re.search(r"(?<![r])\bs\s?[45]\b", re.sub(r"\brs\s?[45]\b", "", kopf, flags=re.I), re.I):
         return None, "RS-Modell – nicht gesucht"
     if ALT.search(kopf):

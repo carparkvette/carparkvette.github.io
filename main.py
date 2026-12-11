@@ -10,6 +10,7 @@ Aufruf:
 """
 import hashlib
 import json
+import re
 import os
 import queue
 import sys
@@ -20,7 +21,7 @@ import webbrowser
 from corvette import mobilede_import, bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen
 from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
 from corvette.seiten import SCHNELL, SEITEN
-from corvette.seiten.werkzeug import SeitenFehler, Teilergebnis, Uebersprungen, abrufen
+from corvette.seiten.werkzeug import ps_aus_text, SeitenFehler, Teilergebnis, Uebersprungen, abrufen
 
 BILD_ANFAENGE = (b"\xff\xd8", b"\x89PNG", b"RIFF", b"GIF8")
 
@@ -117,25 +118,36 @@ def _mit_suchwoertern(seite):
 
 # Eindeutige Ausschlussgründe: solche Einträge sind sicher falsch (nicht nur "kein Baujahr")
 KLAR_FALSCH = ("andere Marke", "kein Audi", "Teile-Anzeige", "A6 ohne 4.0", "im Titel – eher", "kein S4 im Titel",
-               "kein S5 im Titel", "kein S6 im Titel", "andere Generation/Motor", "RS6", "RS-Modell", "B9-Hinweis", "B8-Hinweis", "Diesel")
+               "kein S5 im Titel", "kein S6 im Titel", "andere Generation/Motor", "RS6", "RS-Modell", "B9-Hinweis", "B8-Hinweis", "Diesel",
+               "-Optik/Umbau", "kleinerem Motor", "kein echter Sportmotor", "VIN: andere Generation")
+
+
+def _ps_pruefen(ps, text):
+    """Gespeicherte PS: kamen sie früher aus dem Text (alte Erkennung las z. B. "159111 KM" als 111 PS),
+    werden sie neu gelesen; kamen sie aus den Daten der Seite, gelten sie weiter."""
+    if not ps:
+        return None
+    alt = re.search(r"(\d{2,3})\s*(?:PS|hp|HP|ch|CV|pk|KM|LE|hk)\b", text or "")
+    if alt and int(alt.group(1)) == ps:
+        return ps_aus_text(text)
+    return ps
 
 
 def nachpruefen(db):
-    """Prüft gespeicherte Audi-Inserate mit der aktuellen Erkennung erneut und nimmt klar falsche heraus."""
+    """Prüft alle gespeicherten Inserate mit der aktuellen Erkennung erneut und nimmt klar falsche heraus
+    (nur bei eindeutigen Gründen wie andere Marke, Diesel, VIN einer anderen Generation, A4 mit S4-Optik)."""
     weg = 0
     for pid, p in profile.PROFILE.items():
-        if p.familie not in ("audis4", "audis5", "audis6"):
-            continue
         profile.FAMILIE = p.familie
-        for schluessel, titel, text in db.execute(
-                "SELECT schluessel, titel, beschreibung FROM fahrzeuge WHERE profil=? AND online=1", (pid,)).fetchall():
-            ok, grund = p.einstufen(titel=titel or "", text=text or "", modell="")
+        for schluessel, titel, text, vin, ps in db.execute(
+                "SELECT schluessel, titel, beschreibung, vin, ps FROM fahrzeuge WHERE profil=? AND online=1", (pid,)).fetchall():
+            ok, grund = p.einstufen(titel=titel or "", text=text or "", modell="", vin=vin or "", ps=_ps_pruefen(ps, f"{titel} {text}"))
             if not ok and any(g in grund for g in KLAR_FALSCH):
                 db.execute("UPDATE fahrzeuge SET online=0, offline_seit=datetime('now') WHERE schluessel=?", (schluessel,))
                 weg += 1
     profile.FAMILIE = None
     db.commit()
-    print(f"\n  Nachprüfung: {weg} falsche Audi-Inserate aussortiert")
+    print(f"\n  Nachprüfung: {weg} falsche Inserate aussortiert")
 
 
 def _ein_foto_laden(zeile):

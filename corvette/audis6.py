@@ -5,6 +5,8 @@ NICHT gesucht: S6 C6 (V10, bis 2011), S6 C8 (ab 2019, in Europa Diesel), RS6, A6
 """
 import re
 
+from .audis4s5 import OPTIK, zu_schwach
+
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2012, 2019)
@@ -45,6 +47,11 @@ def einstufen(titel="", text="", modell="", vin="", modelljahr=None, erstzulassu
         return None, "kein Audi erkennbar"
     if TEILE.search(titel or ""):
         return None, "Teile-Anzeige"
+    if OPTIK.search(kopf):
+        return None, "A6 mit S6-Optik/Umbau"
+    schwach = zu_schwach(titel, text, ps, 380, 400)
+    if schwach:
+        return None, schwach
     if re.search(r"\ba\s?6\b", kopf, re.I) and not PASST.search(kopf) and not re.search(r"v8\b", kopf, re.I):
         return None, "A6 ohne 4.0 V8 im Titel – eher A6 mit S6-Optik"
     if RS6.search(kopf) and not re.search(r"(?<!r)\bs6\b", kopf, re.I):

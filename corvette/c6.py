@@ -12,6 +12,8 @@ Gleiches Prinzip wie bei der C5 – die erste zutreffende Regel entscheidet:
 """
 import re
 
+from .vinjahr import modelljahr
+
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2005, 2014)
@@ -22,8 +24,8 @@ VIN_JAHR = {"T": 1996, "V": 1997, "W": 1998, "X": 1999, "Y": 2000, "1": 2001, "2
 
 def jahr_aus_vin(vin: str) -> int | None:
     vin = (vin or "").strip().upper()
-    if len(vin) == 17 and vin.startswith("1G1Y"):
-        return VIN_JAHR.get(vin[9])
+    if len(vin) == 17 and vin.startswith("1G1Y"):  # 1G1Y = Chevrolet Corvette
+        return modelljahr(vin)
     return None
 
 

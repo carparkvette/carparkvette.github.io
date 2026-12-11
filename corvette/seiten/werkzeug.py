@@ -139,8 +139,8 @@ def hubraum_aus_text(text) -> float | None:
 
 def ps_aus_text(text) -> int | None:
     t = str(text or "")
-    m = re.search(r"(\d{2,3})\s*(?:PS|hp|HP|ch|CV|pk|KM|LE|hk)\b", t)
+    m = re.search(r"(?<![\d.,])(\d{2,3})\s*(?:PS|hp|HP|ch|CV|pk|KM|LE|hk)\b", t)
     if m:
         return int(m.group(1))
-    m = re.search(r"(\d{2,3})\s*kW", t)
+    m = re.search(r"(?<![\d.,])(\d{2,3})\s*kW", t)
     return round(int(m.group(1)) * 1.36) if m else None

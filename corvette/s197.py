@@ -13,6 +13,8 @@ Die erste zutreffende Regel entscheidet:
 """
 import re
 
+from .vinjahr import modelljahr
+
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2011, 2015)
@@ -33,7 +35,7 @@ NEIN = re.compile(r"\bv-?6\b|(?<![\d.,])3[.,]7(?![\d])|(?<![\d.,])4[.,]0 ?l?\b(?
 def jahr_aus_vin(vin: str) -> int | None:
     vin = (vin or "").strip().upper()
     if len(vin) == 17 and vin.startswith("1ZV"):
-        return VIN_JAHR.get(vin[9])
+        return modelljahr(vin)
     return None
 
 

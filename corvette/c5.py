@@ -15,6 +15,8 @@ Im Zweifel wird ein Auto lieber als "vermutlich C5" aufgenommen als übersehen.
 """
 import re
 
+from .vinjahr import modelljahr
+
 from .einstellungen import C5_MODELLJAHRE
 
 SICHER = "sicher"
@@ -30,7 +32,7 @@ VIN_JAHR = {"T": 1996, "V": 1997, "W": 1998, "X": 1999, "Y": 2000,
 def jahr_aus_vin(vin: str) -> int | None:
     vin = (vin or "").strip().upper()
     if len(vin) == 17 and vin.startswith("1G1Y"):  # 1G1Y = Chevrolet Corvette
-        return VIN_JAHR.get(vin[9])
+        return modelljahr(vin)
     return None
 
 

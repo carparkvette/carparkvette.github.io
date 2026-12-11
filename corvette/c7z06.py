@@ -12,6 +12,8 @@ Reihenfolge (erste zutreffende Regel entscheidet):
 """
 import re
 
+from .vinjahr import modelljahr
+
 SICHER = "sicher"
 VERMUTLICH = "vermutlich"
 MODELLJAHRE = range(2015, 2020)
@@ -27,7 +29,7 @@ _NUR_OPTIK = re.compile(r"z[\s-]?0?6[\s-]*(?:style|look|optik|replica|wheels?|fe
 
 def jahr_aus_vin(vin: str) -> int | None:
     vin = (vin or "").strip().upper()
-    return VIN_JAHR.get(vin[9]) if len(vin) == 17 and vin.startswith("1G1Y") else None
+    return modelljahr(vin) if len(vin) == 17 and vin.startswith("1G1Y") else None
 
 
 def einstufen(titel: str = "", text: str = "", modell: str = "", vin: str = "",
