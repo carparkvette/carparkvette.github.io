@@ -17,7 +17,7 @@ VERMUTLICH = "vermutlich"
 S4 = re.compile(r"(?<![a-z0-9/&])s\s?4(?![0-9a-z]|-t[üu]r|\s?-?gang)", re.I)
 S5 = re.compile(r"(?<![a-z0-9/&])s\s?5(?![0-9a-z]|-t[üu]r|\s?-?gang)", re.I)
 FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|cooper|\bbmw\b|samsung|galaxy|porsche|skoda|seat|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b|fiat|opel|peugeot|citro[eë]n|renault|dacia|\bkia\b|hyundai|toyota|nissan|honda|mazda|ford|volvo|chevrolet|lancia|alfa|jeep|suzuki|mitsubishi|subaru|tesla|lexus", re.I)
-TEILE = re.compile(r"\b(?:ersatzteile|teileträger|teilespender|nur teile|ausschlacht\w*|náhradní díly|na diely|na díly|diely|díly|części|czesci|части|двигател|motor\s+(?:komplett|defekt)|getriebe\s+(?:komplett|defekt))\b"
+TEILE = re.compile(r"\b(?:ersatzteile|teileträger|teilespender|nur teile|ausschlacht\w*|náhradní díly|na diely|na díly|diely|díly|części|czesci|части|двигател|motor\s+(?:komplett|defekt)|getriebe\s+(?:komplett|defekt)|splitter|diffu[sz]e?r|diffusor|sukně|spoilerlippe)\b"
                    r"|^\W*(?:alu\s?)?(?:felgen|räder|kompletträder|kola|disky|reifen|wheels|rims|interi[eé]r|kožený|sitze|stoßstange|zderzak)\b", re.I)
 
 RS = re.compile(r"\brs\s?[45]\b", re.I)
