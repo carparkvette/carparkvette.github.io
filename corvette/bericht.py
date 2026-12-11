@@ -724,6 +724,7 @@ def erzeugen(db) -> str:
                        "zoll": E.CH_ZOLL_EUR, "autosteuer": E.CH_AUTOMOBILSTEUER, "mwst": E.CH_MWST,
                        "pruefung_usa": E.CH_PRUEFUNG_USA, "pruefung_europa": E.CH_PRUEFUNG_EUROPA,
                        "auktion": E.AUKTION_GEBUEHR_USA}))
+                   .replace("__KI_BERATER__", (Path(__file__).parent / "ki_berater.js").read_text(encoding="utf-8").replace("</", "<\\/"))
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
                    .replace("__DATEN_VERSION__", version)
                    .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
@@ -4999,6 +5000,7 @@ if (typeof window !== "undefined" && window.addEventListener) {
     if (y) { sessionStorage.removeItem("c5-scroll"); setTimeout(() => window.scrollTo(0, +y), 50); }
   } catch (e) {}
 }
+__KI_BERATER__
 </script>
 </body>
 </html>
