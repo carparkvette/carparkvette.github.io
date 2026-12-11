@@ -259,6 +259,26 @@ def _alte_verwerfen(db):
         db.commit()
 
 
+def _norm(s: str) -> str:
+    return re.sub(r"[^0-9a-zäöüßà-ÿ]+", "", (s or "").lower())
+
+
+# Seiten, deren Kurztext in der Trefferliste sicher der Anfang der eigenen Beschreibung ist
+KURZTEXT_IST_ANFANG = {"kleinanzeigen", "marktplaats", "2dehands", "kijiji", "bazos_cz", "bazos_sk"}
+
+
+def passt_zu(volltext: str, kurztext: str, quelle: str = "kleinanzeigen") -> bool:
+    """Prüft, ob der gelesene Volltext zur Kurzbeschreibung aus der Trefferliste passt.
+    Die Kurzbeschreibung ist sicher die eigene; steht ihr Anfang nirgends im Volltext, ist es ein fremder Text."""
+    if quelle not in KURZTEXT_IST_ANFANG:
+        return True
+    k, v = _norm(_saeubern(kurztext)), _norm(_saeubern(volltext))
+    if len(k) < 50 or len(v) < 50:
+        return True   # zu wenig zum Vergleichen
+    stuecke = [k[i:i + 25] for i in range(0, min(len(k), 200) - 25, 25)]
+    return any(s in v for s in stuecke)
+
+
 def alle(db) -> dict:
     _tabelle(db)
     _alte_verwerfen(db)

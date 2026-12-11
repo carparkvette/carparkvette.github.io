@@ -546,6 +546,8 @@ def erzeugen(db) -> str:
     autos = []
     for z in zeilen:
         volltext, liste = texte.get(z["schluessel"], ("", []))
+        if not inserat_text.passt_zu(volltext, z["beschreibung"] or "", z["quelle"]):
+            volltext, liste = "", []   # Text gehört zu einer anderen Anzeige -> lieber nichts als Falsches
         text = volltext if len(volltext) > len(z["beschreibung"] or "") else (z["beschreibung"] or "")
         zustand, zustand_grund = z["zustand"], z["zustand_details"]
         if volltext:
