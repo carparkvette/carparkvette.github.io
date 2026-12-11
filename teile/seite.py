@@ -26,6 +26,7 @@ h1 { margin:0 0 4px; font-size:1.35em; }
 .tabs { display:flex; gap:8px; margin:12px 0 8px; flex-wrap:wrap; }
 .tab { flex:1 1 220px; padding:12px 14px; border-radius:12px; border:2px solid var(--rand); background:var(--karte); color:var(--text); font-size:1.02em; font-weight:700; cursor:pointer; text-align:left; }
 .tab small { display:block; font-weight:400; color:var(--leise); font-size:.82em; }
+.hinweis-ohne { margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:#3a2a0d; border:1px solid #b7791f; color:#fde68a; font-weight:600; }
 .tab.an { border-color:var(--akz); background:#3f1d1d; }
 .leiste { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 input[type=search], select { background:var(--karte); color:var(--text); border:1px solid var(--rand); border-radius:10px; padding:10px 12px; font-size:1em; }
@@ -77,6 +78,7 @@ code { background:#facc15; color:#111; padding:1px 6px; border-radius:5px; font-
 <header>
   <h1>🔧 Teile-Finder · Audi S4 B8 &amp; Corvette</h1>
   <div class="unter" id="stand"></div>
+  <div class="hinweis-ohne" id="ohneTeile" hidden></div>
   <div class="tabs">
     <button class="tab an" data-m="vfl">🚗 S4 B8 Avant · Vorfacelift<small>2009–2012</small></button>
     <button class="tab" data-m="fl">✨ S4 B8.5 Limousine · Facelift<small>2013–2016</small></button>
@@ -125,7 +127,14 @@ const FLAGGE = {US:"🇺🇸", PL:"🇵🇱", DE:"🇩🇪", UK:"🇬🇧", GB:"
 const euro = n => n == null ? "–" : n.toLocaleString("de-DE") + " €";
 const VETTE = {c5: "C5", c6: "C6", c7z06: "C7 Z06"};
 let modell = "vfl", kat = "", anzahl = 60;
-try { const m = (location.hash.slice(1) || localStorage.getItem("teileModell") || ""); if (m in VETTE || m === "fl" || m === "vfl") modell = m; } catch (e) {}
+let ohneTeile = "";
+try {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const gemerkt = localStorage.getItem("teileModell") || "";
+  if (h.startsWith("nur:")) { ohneTeile = h.slice(4); modell = ""; }
+  else if (h === "s4") modell = (gemerkt === "fl" ? "fl" : "vfl");
+  else { const m = h || gemerkt; if (m in VETTE || m === "fl" || m === "vfl") modell = m; }
+} catch (e) {}
 
 $("stand").textContent = `Stand: ${D.zeit} · ${T.length.toLocaleString("de-DE")} passende Teile aus ${D.shops.filter(s => s.ok).length} Shops`;
 for (const s of [...new Set(T.map(t => t.s))].sort()) $("shop").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`);
@@ -170,7 +179,7 @@ function zeigen() {
     s === "empf" ? empf(y) - empf(x) :
     (x.e || 9e9) - (y.e || 9e9));
   $("info").textContent = `${liste.length.toLocaleString("de-DE")} Teile${kat ? " in „" + kat + "“" : ""}`;
-  $("raster").innerHTML = liste.length ? liste.slice(0, anzahl).map(karte).join("") : `<div class="leer">Nichts gefunden – Filter lockern?</div>`;
+  $("raster").innerHTML = liste.length ? liste.slice(0, anzahl).map(karte).join("") : `<div class="leer">${modell ? "Nichts gefunden – Filter lockern?" : "Bitte oben ein Fahrzeug wählen."}</div>`;
   $("mehrLaden").hidden = liste.length <= anzahl;
   $("mehrLaden").textContent = `Mehr anzeigen (${(liste.length - anzahl).toLocaleString("de-DE")} weitere)`;
 }
@@ -217,11 +226,13 @@ function karte(t) {
 
 function modellSetzen(m) {
   modell = m; anzahl = 60;
+  $("ohneTeile").hidden = !(ohneTeile && !m);
+  if (ohneTeile && !m) $("ohneTeile").textContent = `Für ${ohneTeile} sammelt der Teile-Finder noch keine Teile. Es gibt Teile für Audi S4 B8 und Corvette C5 / C6 / C7 Z06 – oben einen Reiter wählen.`;
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("an", x.dataset.m === m));
   $("karosseText").textContent = modell === "vfl" ? "Nur-Limousine-Teile ausblenden" : "Nur-Avant-Teile ausblenden";
   $("karosseBox").hidden = !!VETTE[modell];
   $("genauText").textContent = VETTE[modell] ? `Nur „${VETTE[modell]}“ ausdrücklich genannt` : "Nur „S4 B8“ ausdrücklich genannt";
-  try { localStorage.setItem("teileModell", m); } catch (e) {}
+  if (m) try { localStorage.setItem("teileModell", m); } catch (e) {}
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => { modellSetzen(b.dataset.m); zeigen(); });
 modellSetzen(modell);

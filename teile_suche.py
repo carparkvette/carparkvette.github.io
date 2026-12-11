@@ -101,7 +101,7 @@ def _teil(titel, typ, tags, beschreibung, *, id_, shop, land, link, bild, preis,
     pf = passform.pruefen(titel, tags + ([url_text] if url_text else []), typ, beschreibung,
                           motorteil=kat in passform.MOTOR_KATEGORIEN)
     if not pf and kat == "Felgen & Räder" and re.search(r"5\s?x\s?112", f"{titel} {' '.join(tags)} {beschreibung[:3000]}", re.I) \
-            and not re.search(r"\bbmw\b|mercedes|\bvw\b|golf|porsche|\bmini\b", titel, re.I):
+            and not re.search(r"\bbmw\b|mercedes|\bvw\b|golf|porsche|\bmini\b|supra|toyota|\bg8[0-7]\b|\bm[2-8]\b|huracan|lamborghini|tesla|\blug nuts?\b|radmutter", titel, re.I):
         # Felge mit Audi-Lochkreis 5x112 – passt grundsätzlich, Einpresstiefe/Größe prüfen
         pf = {"passt": "rad", "vfl": True, "fl": True, "karosse": "", "grund": "Lochkreis 5x112 wie beim S4 – Größe/Einpresstiefe prüfen"}
     pv = passform_vette.pruefen(titel, tags + ([url_text] if url_text else []), typ, beschreibung)

@@ -1850,7 +1850,7 @@ try {
       <button type="button" data-ansicht="karte">🗺 Karte</button>
       <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
       <hr>
-      <a href="teile.html">🔧 Teile-Finder</a>
+      <a href="teile.html" id="teile-link">🔧 Teile-Finder</a>
       <a href="mobilede.html" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de übernehmen</a>
       <button type="button" id="neu-laden-knopf">🔄 Neu laden</button>
     </div></details>
@@ -2072,6 +2072,13 @@ const PROFILE = __PROFILE__;
 let PROF = "c5";
 try { PROF = localStorage.getItem("c5-profil") || "c5"; } catch (e) {}
 if (!PROFILE[PROF]) PROF = Object.keys(PROFILE)[0];
+// Teile-Finder passend zum gewählten Modell öffnen (für Modelle ohne Teile-Reiter: Hinweis statt S4-Teilen)
+document.addEventListener("click", e => {
+  const l = e.target.closest && e.target.closest("#teile-link");
+  if (!l) return;
+  const ziel = {c5: "c5", c6: "c6", c7z06: "c7z06", s4b8: "s4"}[PROF];
+  l.href = "teile.html#" + (ziel || "nur:" + encodeURIComponent(String(PROFILE[PROF] || PROF).replace(/\s*\(.*/, "")));
+}, true);
 const HEIMAT_STD = __HEIMAT__;
 const KURZ = (__PROFIL_KURZ__)[PROF] || "Corvette";
 // Hintergrundbild des Reiters (frei lizenzierte Fotos von Wikimedia Commons, Fotograf wird genannt)

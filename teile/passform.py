@@ -29,9 +29,24 @@ ANDERER_3L = re.compile(r"\bcrec\b|c7\.5|gen\s*2|\b4m\b|\b8r\b(?!.*\bb8\b)|\bq7\
 MOTOR_KATEGORIEN = {"Kompressor & Ansaugung", "Motor intern", "Motor-Anbauteile"}
 
 
+# Titel nennt ausdrücklich ein anderes Auto / einen anderen Motor – dann zählt die Passformliste im Text nicht
+ANDERES_AUTO = re.compile(r"\bc7(?:\.5)?\b|\b4g\b|\bd4\b|\b4m\b|\b8r\b|\b8s\b|\b8j\b|\b8v\b|\b8p\b|\btt\s?rs\b|\btts?\b|\brs3\b|\bs3\b|\ba3\b|"
+                          r"\b(?:a6|a7|a8|q5|sq5|q7|sq7|r8)\b|\bcrec\b|\bpq35\b|\bpq45\b|\bmqb\b|\bgolf\b(?!\s*ball)|\bgti\b|\bjetta\b|\bsupra\b|\bhuracan\b|"
+                          r"\bg8[0-7]\b|\bm[34]\b|\btoyota\b|\bhonda\b|\bsubaru\b", re.I)
+EIGENES_AUTO = re.compile(r"\bs4\b|\bb8(?:\.5)?\b|\b8k\b|\b8t\b|\ba4\b|\ba5\b|\bs5\b|\bea837\b", re.I)
+KLEINER_MOTOR = re.compile(r"\b(?:1\.8|2\.0|2\.5)\s?(?:t\b|tfsi|tsi|l\b)|\bea888(?:\.\d)?\b|\bea113\b|\btdi\b", re.I)
+
+
 def pruefen(titel: str, tags: list, typ: str, text: str, motorteil: bool = True) -> dict | None:
     kopf = f"{titel} | {' | '.join(tags or [])} | {typ or ''}"
     alles = f"{kopf} | {text[:6000]}"
+    # Titel nennt anderes Auto (A6/A7 C7, Q5, TT RS, Supra …) und nicht S4/A4/A5/B8 -> passt nicht
+    if ANDERES_AUTO.search(titel) and not EIGENES_AUTO.search(titel):
+        return None
+    # Titel nennt nur 2.0T/1.8T/TDI/EA888 (nicht den 3.0 TFSI) -> anderer Motor, oft anderes Fahrwerk
+    if KLEINER_MOTOR.search(titel) and not re.search(r"\b3\.0|\bea837\b|\bs4\s*[-/]\s*s5\b", titel, re.I) \
+            and not re.search(r"zoll|\br[äa]der\b|\bwheels?\b|felge|teppich|matte|\bmats?\b", titel, re.I):
+        return None
     if any(re.search(m, kopf, re.I) for m in S4_B8) or JAHRE_S4.search(kopf):
         passt, grund = "s4", "Shop nennt S4 B8"
     elif any(re.search(m, alles, re.I) for m in S4_B8) or JAHRE_S4.search(alles):
