@@ -456,6 +456,20 @@ def utc(zeit):
     return zeit + "Z" if E.CLOUD and zeit and len(zeit) == 19 else zeit
 
 
+def _jahr_ersatz(z, text: str):
+    """Baujahr, wenn die Seite keins liefert: aus der Erstzulassung, sonst aus Titel/Inseratstext."""
+    p = profile.PROFILE.get(z["profil"] or "c5")
+    von, bis = (min(p.modelljahre) - 1, max(p.modelljahre) + 1) if p and p.modelljahre else (1990, 2030)
+    m = re.search(r"((?:19|20)\d\d)", z["erstzulassung"] or "")
+    if m and von <= int(m.group(1)) <= bis + 1:
+        return int(m.group(1))
+    j = inserat_text.jahr_aus_text(f"{z['titel']}\n{text}", von, bis)
+    if j:
+        return j
+    m = re.match(r"\s*((?:19|20)\d\d)\b", z["titel"] or "")   # "2011 Ford Mustang GT"
+    return int(m.group(1)) if m and von <= int(m.group(1)) <= bis else None
+
+
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     pausen = datenbank.pausen(db)
@@ -483,9 +497,10 @@ def erzeugen(db) -> str:
             lokal = (FOTO_ORDNER / z["foto_lokal"]).relative_to(PROJEKT_ORDNER).as_posix()
         autos.append({
             "k": z["schluessel"], "t": z["titel"], "l": z["link"], "hl": z["haendler_link"],
-            "j": z["baujahr"], "p": z["preis"], "w": z["waehrung"], "e": z["preis_eur"],
-            "km": z["km"] if z["km"] is not None else km_extra.get(z["schluessel"]),
-            "kq": z["km"] is None and z["schluessel"] in km_extra, "la": z["land"] or "?", "o": z["standort"], "v": z["verkaeufer"],
+            "j": z["baujahr"] or _jahr_ersatz(z, text), "jq": not z["baujahr"] and bool(_jahr_ersatz(z, text)),
+            "p": z["preis"], "w": z["waehrung"], "e": z["preis_eur"],
+            "km": z["km"] if z["km"] is not None else (km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")),
+            "kq": z["km"] is None and bool(km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")), "la": z["land"] or "?", "o": z["standort"], "v": z["verkaeufer"],
             "z": zustand, "zd": zustand_grund, "vin": z["vin"], "va": z["variante"],
             "f": z["farbe"], "g": z["getriebe"], "b": text[:3000] if z["online"] else text[:400],
             # aus dem Inseratstext erkannt: Ausstattung, Mängel, Reparaturen, Umbauten, Pluspunkte
@@ -1386,6 +1401,20 @@ VORLAGE = r"""<!DOCTYPE html>
 .ue-hin { display:block; font-size:.85em; font-weight:600; color:#2563eb; margin-bottom:.35em; }
 details.orig { margin-top:.4em; }
 details.orig > summary { cursor:pointer; color:#2563eb; font-size:.9em; }
+
+.smart-hinweis { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; border-radius: 999px; padding: 2px 9px; font-weight: 700; font-size: .85em; }
+html.dunkel .smart-hinweis { background: #2e1065; color: #ddd6fe; border-color: #6d28d9; }
+.weg-grund { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; background: #111827; color: #fff;
+  border-radius: 14px; padding: 12px 14px; width: min(560px, 94vw); box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 1rem; }
+.weg-grund small { color: #9ca3af; display: block; margin: 2px 0 8px; }
+.weg-grund div { display: flex; flex-wrap: wrap; gap: 6px; }
+.weg-grund button, .weg-gruende button { border: 1px solid #4b5563; background: #1f2937; color: #fff; border-radius: 999px; padding: 8px 12px; font-size: .95rem; cursor: pointer; }
+.weg-grund button.leise { background: transparent; color: #9ca3af; }
+.weg-gruende { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; font-size: .85rem; align-items: center; }
+.weg-gruende button { background: #f3f4f6; color: #111827; border-color: #d1d5db; padding: 4px 9px; font-size: .8rem; }
+.weg-gruende button.an { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.smart-box { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px; padding: 10px 14px; margin: 10px 0; color: #3b0764; }
+html.dunkel .smart-box { background: #1e1b4b; color: #e9d5ff; border-color: #6d28d9; }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -1556,6 +1585,11 @@ try {
           <option value="teurer">📈 Nur teurer gewordene</option>
           <option value="vergleich">⚖ Nur meine Vergleichsliste</option>
           <option value="gesehen">👁 Nur schon angeschaute</option>
+        </select></label>
+      <label class="breit">🤖 Smart-Filter
+        <select id="f-smart" title="Autos, die denen ähneln, die du ausgeblendet hast">
+          <option value="" selected>🤖 Vermutlich unpassende markieren</option>
+          <option value="aus">🤖 Vermutlich unpassende ausblenden</option>
         </select></label>
       <label class="breit">Fotos
         <select id="f-fotos" title="Autos ohne Fotos bzw. mit nicht erreichbarem Bildserver">
@@ -1975,7 +2009,7 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
-const FELDER = ["f-suche", "f-sort", "f-fotos", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
+const FELDER = ["f-suche", "f-sort", "f-fotos", "f-smart", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-status", "f-pmin",
                 "f-pbasis", "f-deal", "f-paket", "f-punkte"];
 function laden() {
@@ -2012,6 +2046,7 @@ function merken() {
 
 // ---- Filtern, sortieren, anzeigen ----
 function zeigen() {
+  if (!smartLernen.fertig) { smartLernen.fertig = true; try { smartLernen(); } catch (e) {} }
   merken();
   mwText();
   // Hinweis, wenn unter "Weitere Filter" (eingeklappt) etwas eingestellt ist
@@ -2038,7 +2073,7 @@ function zeigen() {
     return pk === "3LZ";
   };
 
-  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) &&
+  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && !(SMART_MODUS() === "aus" && SMART[a.k]) &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
     passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
@@ -2242,13 +2277,13 @@ function karte(a, inGruppe) {
       ${artText}
       <div class="titel">${esc(a.t)}</div>
       <div class="k-fakten">
-        <span><small>Baujahr</small><b>${a.j || "–"}</b></span>
+        <span><small>Baujahr</small><b>${a.j || "–"}${a.jq ? '<small title="Nicht von der Seite geliefert – aus Erstzulassung/Inseratstext">*</small>' : ""}</b></span>
         <span><small>Kilometer</small><b>${a.km != null ? zahl(a.km) : "–"}</b></span>
         <span><small>Getriebe</small><b>${/schalt/i.test(a.ge || a.g || "") ? "Schalter" : /autom/i.test(a.ge || a.g || "") ? "Automatik" : "–"}</b></span>
         <span><small>Variante</small><b>${esc((a.va || "–").replace("Coupé (Targa)", "Targa"))}</b></span>
       </div>
       <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}</div>
-      <div class="hinweise"><span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${mkKurz}${seltenText(a)}${(() => { const h = herkunft(a); return h.kurz ? `<span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
+      <div class="hinweise">${smartHinweis(a)}<span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${mkKurz}${seltenText(a)}${(() => { const h = herkunft(a); return h.kurz ? `<span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
       ${ausstText}
       <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Verhandlung · Checkliste</span></summary>
         ${dealText}
@@ -3009,7 +3044,7 @@ function empfZeichnen() {
       <p>Diese Autos hast du mit ✕ aus allen Listen, Empfehlungen und Schnäppchen entfernt – auch wenn die Suche sie wieder findet.
       Mit „Wieder einblenden“ holst du eins zurück. Gespeichert ist das in diesem Browser (am Handy und PC also jeweils getrennt).</p>
       ${liste.length > 1 ? `<button type="button" class="k3" data-zurueck="alle" style="flex:none">↩ Alle wieder einblenden</button>` : ""}
-      ${!liste.length ? `<p class="leer-hinweis">Noch nichts ausgeblendet. Tippe bei einem Auto auf das ✕ oben im Foto.</p>` : ""}</div>` +
+      ${!liste.length ? `<p class="leer-hinweis">Noch nichts ausgeblendet. Tippe bei einem Auto auf das ✕ oben im Foto.</p>` : ""}${smartGelerntBox()}</div>` +
       liste.map(a => `<article class="empf-karte weg-karte">
         <button type="button" class="empf-bild" data-empf-detail="${esc(a.k)}">
           ${a.img ? `<img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="weg-ohne">kein Foto</span>`}
@@ -3019,6 +3054,7 @@ function empfZeichnen() {
           <div class="titel">${esc(a.t)}</div>
           <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", `${FLAGGE[a.la] || ""} ${esc(a.la)}`, esc(a.q)].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
           <div class="klein">ausgeblendet am ${datum(AUSGEBLENDET[a.k].t)}${a.on ? "" : " · inzwischen offline"}</div>
+          <div class="weg-gruende">Grund: ${WEG_GRUENDE.map(([g, n]) => `<button type="button" class="${AUSGEBLENDET[a.k].g === g ? "an" : ""}" data-weg-grund="${g}" data-k="${esc(a.k)}">${n}</button>`).join("")}</div>
           <div class="knoepfe2">
             <button type="button" class="k3" data-zurueck="${esc(a.k)}">↩ Wieder einblenden</button>
             <a class="k3 k3-link" href="${esc(a.l)}" target="_blank" rel="noopener">Inserat öffnen</a>
@@ -3080,6 +3116,105 @@ function ansichtSetzen(v) {
   if (box && box.style) box.style.display = liste ? "none" : "";
   if (!liste) empfZeichnen();
 }
+// ================= 🤖 Smart: lernt, warum du Autos ausblendest =================
+// Beim ✕ fragt die Seite kurz nach dem Grund. Aus "anderes Modell", "falsche Angaben" und
+// "kein ganzes Auto" lernt sie (Wörter im Titel, Verkäufer, fehlende Angaben …) und markiert
+// ähnliche Autos. Alles bleibt in diesem Browser gespeichert.
+const WEG_GRUENDE = [["modell", "🚗 Anderes Modell"], ["angaben", "✏️ Falsche Angaben"], ["kein", "🧩 Kein ganzes Auto / Teile / Fake"],
+  ["zustand", "💥 Zustand / Unfall"], ["preis", "💶 Zu teuer"], ["mag", "👎 Gefällt mir nicht"]];
+const WEG_GRUND_NAME = Object.fromEntries(WEG_GRUENDE);
+const LERN_GRUENDE = new Set(["modell", "angaben", "kein"]);
+const SMART_STOP = new Set(["chevrolet", "chevy", "corvette", "ford", "mustang", "the", "and", "for", "mit", "und", "der", "die", "das",
+  "coupe", "coupé", "convertible", "cabrio", "auto", "car", "sale", "verkauf", "verkaufe", "zum", "von", "with"]);
+// Vorwissen (gilt sofort, auch ohne Lernen): typische Nicht-Autos
+const SMART_VORWISSEN = [
+  [/\b(replica|nachbau|kit\s*car|bausatz|modellauto|diecast|spielzeug|1:(?:8|12|18|24|43))\b/i, "kein", "Nachbau / Modellauto"],
+  [/\b(ersatzteile?|teileträger|parts\s*car|schlachtfest|ausschlachten|motor\s*only|engine\s*only|rolling\s*chassis|body\s*only|felgensatz|wheels?\s*only|hardtop\s*only|nur\s*(?:motor|felgen|karosserie|getriebe))\b/i, "kein", "Teile statt ganzes Auto"],
+];
+let SMART = {};   // k -> {grund, warum}
+function smartMerkmale(a) {
+  const woerter = new Set(`${a.t || ""} ${a.va || ""}`.toLowerCase().replace(/[^a-z0-9äöüß.+]+/g, " ").split(" ")
+    .filter(x => x.length >= 3 && !/^\d+$/.test(x) && !SMART_STOP.has(x)));
+  const m = [...woerter].map(x => "w:" + x);
+  if (a.v) m.push("v:" + String(a.v).toLowerCase().trim());
+  if (a.c5 !== "sicher") m.push("f:unsicher");
+  if (!hatFotos(a)) m.push("f:ohne Fotos");
+  if (a.km == null) m.push("f:ohne km");
+  if (!a.j) m.push("f:ohne Baujahr");
+  if (a.p != null && a.p < 3000) m.push("f:sehr billig");
+  return m;
+}
+function smartMerkmalText(f) {
+  return f.startsWith("w:") ? `„${f.slice(2)}“ im Titel` : f.startsWith("v:") ? `Verkäufer „${f.slice(2)}“` : f.slice(2);
+}
+function smartLernen() {
+  SMART = {};
+  const pos = {}, neg = {}, grundVon = {};
+  let nP = 0, nN = 0;
+  const gesehen = new Set();
+  for (const a of AUTOS) {
+    if (gesehen.has(a.gr)) continue;   // dasselbe Auto auf mehreren Seiten nur einmal zählen
+    gesehen.add(a.gr);
+    const w = AUSGEBLENDET[a.k];
+    const ms = smartMerkmale(a);
+    if (w && LERN_GRUENDE.has(w.g)) {
+      nP++;
+      ms.forEach(f => { pos[f] = (pos[f] || 0) + 1; (grundVon[f] ||= {})[w.g] = ((grundVon[f] || {})[w.g] || 0) + 1; });
+    } else if (!w) {
+      nN++;
+      ms.forEach(f => { neg[f] = (neg[f] || 0) + 1; });
+    }
+  }
+  for (const a of AUTOS) {
+    if (AUSGEBLENDET[a.k]) continue;
+    // 1. Vorwissen
+    const vw = SMART_VORWISSEN.find(([re]) => re.test(a.t || ""));
+    if (vw && (a.km == null || vw[1] === "kein")) { SMART[a.k] = {grund: vw[1], warum: [vw[2]]}; continue; }
+    // 2. Gelerntes (erst ab 3 ausgeblendeten Autos mit Grund)
+    if (nP < 3) continue;
+    let punkte = 0; const belege = [];
+    for (const f of smartMerkmale(a)) {
+      const cP = pos[f] || 0;
+      if (cP < 2) continue;   // ein Merkmal muss mindestens 2× bei ausgeblendeten Autos vorkommen
+      const g = Math.log((cP + 0.5) / (nP + 1)) - Math.log(((neg[f] || 0) + 0.5) / (nN + 1));
+      if (g > 0.7) { punkte += g; belege.push([g, f]); }
+    }
+    if (punkte >= 3.2 && belege.length) {
+      belege.sort((x, y) => y[0] - x[0]);
+      const haupt = belege[0][1];
+      const gz = grundVon[haupt] || {};
+      const grund = Object.keys(gz).sort((x, y) => gz[y] - gz[x])[0] || "modell";
+      SMART[a.k] = {grund, warum: belege.slice(0, 3).map(([, f]) => `${smartMerkmalText(f)} (${pos[f]}× ausgeblendet)`)};
+    }
+  }
+}
+function smartHinweis(a) {
+  const s = SMART[a.k];
+  if (!s) return "";
+  return `<span class="smart-hinweis" title="Ähnlich wie Autos, die du ausgeblendet hast: ${esc(s.warum.join(" · "))}">🤖 vermutlich unpassend: ${esc((WEG_GRUND_NAME[s.grund] || "").replace(/^\S+\s/, ""))}</span>`;
+}
+function SMART_MODUS() { const f = document.getElementById("f-smart"); return f ? f.value : ""; }
+function smartGrundFragen(k) {
+  document.getElementById("weg-grund")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div class="weg-grund" id="weg-grund" data-k="${esc(k)}">
+    <b>Warum ausgeblendet?</b> <small>Die Seite lernt daraus und markiert ähnliche Autos.</small>
+    <div>${WEG_GRUENDE.map(([g, n]) => `<button type="button" data-weg-grund="${g}">${n}</button>`).join("")}
+    <button type="button" data-weg-grund="" class="leise">Überspringen</button></div></div>`);
+  clearTimeout(smartGrundFragen.t);
+  smartGrundFragen.t = setTimeout(() => document.getElementById("weg-grund")?.remove(), 15000);
+}
+function smartGelerntBox() {
+  const gruende = {};
+  Object.values(AUSGEBLENDET).forEach(w => { if (w.g) gruende[w.g] = (gruende[w.g] || 0) + 1; });
+  const markiert = AUTOS.filter(a => SMART[a.k] && a.on).length;
+  const liste = Object.entries(gruende).map(([g, n]) => `${WEG_GRUND_NAME[g] || g}: ${n}`).join(" · ");
+  return `<div class="smart-box"><b>🤖 Was die Seite gelernt hat</b><br>
+    ${liste ? `Gründe bisher: ${liste}<br>` : "Noch keine Gründe angegeben – beim nächsten ✕ einfach den Grund antippen.<br>"}
+    ${markiert ? `Gerade <b>${markiert}</b> Autos als „vermutlich unpassend“ markiert (🤖 auf der Karte, Erklärung beim Antippen).` : "Gerade nichts markiert."}
+    <br><small>Lernt erst ab 3 ausgeblendeten Autos mit Grund „Anderes Modell“, „Falsche Angaben“ oder „Kein ganzes Auto“.
+    Unter „➕ Weitere Filter → 🤖 Smart-Filter“ kannst du markierte Autos auch ganz ausblenden.</small></div>`;
+}
+
 function wegZahl() {
   const n = new Set(AUTOS.filter(a => AUSGEBLENDET[a.k]).map(a => a.gr)).size;
   const z = $("weg-zahl");
@@ -3096,19 +3231,34 @@ document.addEventListener("click", e => {
     AUTOS.filter(x => x.gr === a.gr).forEach(x => { AUSGEBLENDET[x.k] = {t: zeit}; });
     VGL = VGL.filter(k => !AUSGEBLENDET[k]); vglSichern();
     ausgeblendetSichern(); wegZahl();
+    smartGrundFragen(a.k);
     if (document.getElementById("detail") && w.closest("#d-info") && typeof detailZu === "function") detailZu();
     const karte = document.querySelector(`#liste article[data-gr="${a.gr}"]`);
     if (karte) karte.remove();
     if (ANSICHT && ANSICHT !== "liste") empfZeichnen();
     document.querySelectorAll(`.top-karte[data-top="${CSS.escape(a.k)}"]`).forEach(x => x.remove());
-    meldung("🚫 Ausgeblendet – zurückholen im Reiter „Ausgeblendet“");
+    return;
+  }
+  const wg = e.target.closest("[data-weg-grund]");
+  if (wg) {
+    const box = document.getElementById("weg-grund");
+    const k = wg.dataset.k || (box && box.dataset.k);
+    const a = AUTOS.find(x => x.k === k);
+    if (a && wg.dataset.wegGrund) AUTOS.filter(x => x.gr === a.gr).forEach(x => { if (AUSGEBLENDET[x.k]) AUSGEBLENDET[x.k].g = wg.dataset.wegGrund; });
+    ausgeblendetSichern();
+    if (box) box.remove();
+    const vorher = Object.keys(SMART).length;
+    smartLernen();
+    const neu = Object.keys(SMART).length - vorher;
+    if (ANSICHT === "weg") empfZeichnen(); else zeigen();
+    meldung(wg.dataset.wegGrund && LERN_GRUENDE.has(wg.dataset.wegGrund) && neu > 0 ? `🤖 Gelernt – ${neu} ähnliche Autos markiert` : "🚫 Ausgeblendet – zurückholen im Reiter „Ausgeblendet“");
     return;
   }
   const z = e.target.closest("[data-zurueck]");
   if (z) {
     if (z.dataset.zurueck === "alle") AUSGEBLENDET = {};
     else { const a = AUTOS.find(x => x.k === z.dataset.zurueck); AUTOS.filter(x => !a || x.gr === a.gr).forEach(x => delete AUSGEBLENDET[x.k]); delete AUSGEBLENDET[z.dataset.zurueck]; }
-    ausgeblendetSichern(); wegZahl(); zeigen(); empfZeichnen();
+    ausgeblendetSichern(); wegZahl(); smartLernen(); zeigen(); empfZeichnen();
     meldung("↩ Wieder eingeblendet");
     return;
   }
@@ -3804,7 +3954,7 @@ function filterStandard(f) {
 }
 const FILTER_NAMEN = {"f-suche": "Suche", "f-pmax": "Preis bis", "f-pmin": "Preis ab", "f-kmmax": "km bis", "f-jvon": "Baujahr ab",
   "f-jbis": "Baujahr bis", "f-auktion": "Auktionen", "f-pbasis": "Preis", "f-deal": "Markt", "f-c5": "Modell", "f-umbau": "Umbauten",
-  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-paket": "Paket", "f-punkte": "Punkte ab"};
+  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-smart": "Smart-Filter", "f-paket": "Paket", "f-punkte": "Punkte ab"};
 function aktiveFilter() {
   const box = document.getElementById("aktive-filter");
   if (!box || !box.insertAdjacentHTML) return;

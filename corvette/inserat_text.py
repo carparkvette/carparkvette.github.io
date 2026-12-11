@@ -157,7 +157,11 @@ _KM_TEXT = [
     (re.compile(r"(?i)\b(?:mileage|odometer|miles)\W{0,4}(?:reads\W+|shows\W+|is\W+)?(\d{1,3}(?:[,.]\d{3})+|\d{2,6})\s*(k\b)?\s*(mi|miles|km)?"), None),
     (re.compile(r"(?i)\b(\d{1,3}(?:[,.]\d{3})+|\d{2,6})\s*(k)?\s*(?:original\s+|actual\s+)?(miles|mi\b)"), "mi"),
     # "Kilometerstand: 45.000", "Laufleistung 45 000 km", "najeto 45 000 km", "Tachostand"
-    (re.compile(r"(?i)(?:kilometerstand|km[- ]?stand|laufleistung|tachostand|najeto|kilometrů|przebieg|kilometerstand|mätarställning|miltal|kilometer)\W{0,4}(\d{1,3}(?:[.,\s]\d{3})+|\d{2,6})\s*(k\b)?\s*(km|miles|mil\b|mi\b)?"), "km"),
+    (re.compile(r"(?i)(?:kilometerstand|km[- ]?stand|laufleistung|tachostand|najeto|nájezd|najazd|najazdené|najeté|kilometrů|"
+                r"kilometráž|stav tachometru|przebieg|mätarställning|miltal|kilometer|km-óra|futott|rulaj|пробег|走行距離|"
+                r"kilometrage|kilométrage|chilometraggio|kilometraje)\W{0,6}(\d{1,3}(?:[.,\s]\d{3})+|\d{2,6})\s*(k\b|tis\.?|tkm)?\s*(km|miles|mil\b|mi\b)?"), "km"),
+    # "nájezd 99xxx km", "120.xxx km" (Rest absichtlich verdeckt) -> ungefähr
+    (re.compile(r"(?i)\b(\d{1,3})[.,]?(x{3})\s*(km|mi|miles)\b"), "km"),
 ]
 
 
@@ -168,7 +172,7 @@ def km_aus_text(text: str) -> int | None:
             zahl = _zahl(m.group(1))
             if zahl is None:
                 continue
-            if m.group(2):          # "45k miles"
+            if m.group(2):          # "45k miles", "99xxx km", "120 tis. km"
                 zahl *= 1000
             einheit = (m.group(3) or standard or "mi").lower()
             if einheit == "mil":     # schwedische Meile = 10 km
@@ -177,10 +181,27 @@ def km_aus_text(text: str) -> int | None:
                 km = round(zahl * MEILE)
             else:
                 km = zahl
-            if standard == "mi" and zahl < 1000 and not m.group(2):
+            if standard == "mi" and zahl < 1000 and not m.group(2) and \
+                    not re.search(r"(?i)\b(?:only|just|actual|original|total|nur)\W+$", text[max(0, m.start() - 12):m.start()]) and \
+                    not re.search(r"(?i)^\s*(?:actual|original|total)\b", text[m.end(1):m.end(1) + 12]) and \
+                    not re.search(r"(?i)(?:actual|original)\s+miles", m.group(0)):
                 continue  # "300 miles" ist eher eine Fahrstrecke als ein Tachostand
             if 100 <= km <= 600_000:
                 return km
+    return None
+
+
+_JAHR_TEXT = re.compile(r"(?i)(?:baujahr|bj\.?|modelljahr|rok výroby|rok vyroby|r\.\s?v\.|rv\.?|rok produkcji|rocznik|bouwjaar|"
+                        r"årsmodell|årsmodel|modellår|model year|year|année|anno|año|година|godina proizvodnje|an fabricatie|"
+                        r"évjárat|gyártási év|vuosimalli|年式)\W{0,6}((?:19|20)\d\d)\b")
+
+
+def jahr_aus_text(text: str, von: int, bis: int) -> int | None:
+    """Baujahr aus freiem Text – nur wenn es zum gesuchten Modell passt (von…bis)."""
+    for m in _JAHR_TEXT.finditer(text or ""):
+        j = int(m.group(1))
+        if von <= j <= bis:
+            return j
     return None
 
 
