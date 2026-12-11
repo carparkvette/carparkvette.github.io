@@ -1634,6 +1634,33 @@ html.dunkel .aktion.teile { background: #e6edf7; }
   .aktionen-leiste { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .filter { margin: 10px 10px 0 !important; }
 }
+
+/* ---- Aufbau wie bei großen Autobörsen: Filter links, Treffer rechts (Computer) / Filter-Fenster (Handy) ---- */
+.filter-fertig { display: none; }
+@media (min-width: 1100px) {
+  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 22px; padding: 0 22px; align-items: start; }
+  .layout > .filter { position: sticky !important; top: 62px; max-height: calc(100vh - 74px); overflow-y: auto; margin: 18px 0 0 !important;
+                      overscroll-behavior: contain; scrollbar-width: thin; }
+  .layout > .filter > .filter-knopf { display: none; }
+  .layout > .filter.zu > * { display: revert; }
+  .layout > .filter .fgrid { grid-template-columns: 1fr 1fr !important; }
+  .layout > .filter .breit { grid-column: 1 / -1; }
+  .spalte main, .spalte .empf { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+  .spalte .info, .spalte .aktive-filter { padding-left: 0 !important; padding-right: 0 !important; }
+  .spalte .suchlinks { margin-left: 0 !important; margin-right: 0 !important; }
+  .nach-oben { display: none !important; }
+}
+@media (max-width: 700px) {
+  html.filter-offen, html.filter-offen body { overflow: hidden; }
+  .filter:not(.zu) { position: fixed !important; inset: 0; z-index: 1000; margin: 0 !important; border-radius: 0 !important;
+                     overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 96px !important; animation: hochfahren .25s ease; }
+  .filter:not(.zu) > .filter-knopf { position: sticky; top: 0; z-index: 2; margin: 0 -14px 10px; width: calc(100% + 28px);
+                                     border-radius: 0 !important; padding-top: max(12px, env(safe-area-inset-top)) !important; }
+  .filter:not(.zu) .filter-fertig { display: block; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+                    z-index: 3; padding: 15px; border: 0; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.05rem;
+                    color: #fff; background: linear-gradient(135deg, var(--orange), var(--orange2)); box-shadow: 0 10px 30px rgba(255,106,19,.45); }
+}
+@keyframes hochfahren { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
@@ -1677,8 +1704,9 @@ try {
     </div></details>
 </nav>
 
+<div class="layout">
 <div class="filter zu" id="filter">
-  <button class="filter-knopf" id="filter-knopf">Filter &amp; Sortierung ▾</button>
+  <button class="filter-knopf" id="filter-knopf">⚙️ Filter &amp; Sortierung</button>
   <div class="z06-box" id="z06-box" hidden>
     <h3 class="fg-titel">🏁 Z06-Ausstattung</h3>
     <div class="paket-wahl" id="paket-wahl" role="group" aria-label="Ausstattungspaket">
@@ -1734,6 +1762,19 @@ try {
         <details class="mw" id="land-box"><summary><span id="land-text">Alle Länder</span></summary>
           <div class="mw-panel"><div class="mw-schnell"><button type="button" data-gruppe="alle">Alle</button><button type="button" data-gruppe="europa">🇪🇺 Europa</button><button type="button" data-gruppe="nordamerika">🇺🇸 USA + Kanada</button><button type="button" data-gruppe="de">🇩🇪 nur DE</button></div><div class="mw-liste" id="f-laender"></div><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
+      <label id="motor-feld" hidden>Motor
+        <select id="f-motor">
+          <option value="">alle Motoren</option>
+          <option value="V6">nur V6 (Benziner)</option>
+          <option value="V8">nur V8</option>
+          <option value="ohne-tdi">alle außer TDI (Diesel)</option>
+        </select></label>
+      <label id="fl-feld" hidden>Facelift
+        <select id="f-fl">
+          <option value="">egal</option>
+          <option value="fl">nur Facelift</option>
+          <option value="vfl">nur Vorfacelift</option>
+        </select></label>
       <label>Auktionen
         <select id="f-auktion">
           <option value="">anzeigen</option>
@@ -1827,9 +1868,11 @@ try {
   </details>
   <span id="mehr-aktiv" hidden></span>
   <button class="leer" id="f-reset">↺ Alle Filter zurücksetzen</button>
+  <button type="button" class="filter-fertig" id="filter-fertig">✓ Autos anzeigen</button>
 </div>
+<div class="spalte">
 
-<div class="suchlinks" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<div class="suchlinks" id="merk-box" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">
   <button class="merk-knopf" id="merk-speichern">💾 Merkliste für Meldungen speichern (<span id="merk-anzahl">0</span>)</button>
   <span class="klein">Gemerkte Autos (⭐ auf dem Foto) meldet der PC immer, wenn sie billiger werden oder verschwinden.
     Nach dem Merken einmal hier klicken – die Datei landet im Download-Ordner.</span>
@@ -1847,6 +1890,7 @@ try {
      und einen <b>E-Mail-Suchauftrag</b> für dein Auto speichern – dann meldet sich die Seite bei dir.</p>
   <div class="links">__SUCHLINKS__</div>
 </details>
+</div></div>
 
 <div id="detail"><div class="d-fenster">
   <button id="d-zu" aria-label="Schließen">×</button>
@@ -2267,9 +2311,11 @@ $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
+const MOTOR_PROFILE = ["s4b8", "s4b9", "s5_8t", "s5b9"];
 const FELDER = ["f-suche", "f-sort", "f-fotos", "f-smart", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-status", "f-pmin",
-                "f-pbasis", "f-deal", "f-paket", "f-punkte"];
+                "f-pbasis", "f-deal", "f-paket", "f-punkte", "f-motor", "f-fl"];
+if (MOTOR_PROFILE.includes(PROF)) { $("motor-feld").hidden = false; $("fl-feld").hidden = false; }
 function laden() {
   try {
     const g = JSON.parse(localStorage.getItem(FILTER_SCHLUESSEL) || "{}");
@@ -2303,6 +2349,17 @@ function merken() {
 }
 
 // ---- Filtern, sortieren, anzeigen ----
+// Audi S4/S5: Motor (V6/V8/TDI) und Facelift stehen in der Variante, z. B. "S5 Coupé · V8 · Vorfacelift"
+function motorPasst(a) {
+  if (!MOTOR_PROFILE.includes(PROF)) return true;
+  const m = $("f-motor").value, f = $("f-fl").value, va = a.va || "";
+  if (m === "V8" && !/V8/.test(va)) return false;
+  if (m === "V6" && (!/V6/.test(va) || /TDI/.test(va))) return false;
+  if (m === "ohne-tdi" && /TDI/.test(va)) return false;
+  if (f === "fl" && !/(^|· )Facelift/.test(va)) return false;
+  if (f === "vfl" && !/Vorfacelift/.test(va)) return false;
+  return true;
+}
 function zeigen() {
   if (!smartLernen.fertig) { smartLernen.fertig = true; try { smartLernen(); } catch (e) {} }
   merken();
@@ -2347,6 +2404,7 @@ function zeigen() {
     (!pmax || (a[pfeld] != null && a[pfeld] <= pmax)) &&
     (!kmmax || (a.km != null && a.km <= kmmax)) &&
     (!varAn.size || varAn.has(a.va)) &&
+    motorPasst(a) &&
     (status === "alle" || (status === "merk" ? !!MERK[a.k]
       : status === "neu-ungesehen" ? a.on && !GESEHEN[a.k]
       : status === "seit-besuch" ? istNeuSeitBesuch(a)
@@ -2391,6 +2449,8 @@ function zeigen() {
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
     (ANSICHT === "merk" ? `<div class="leer-merk">⭐ Noch nichts gemerkt.<br>Tippe auf einer Karte auf den Stern – das Auto landet hier.</div>`
      : `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`);
+  const fertig = document.getElementById("filter-fertig");
+  if (fertig) fertig.textContent = `✓ ${zahl(alle.length)} Autos anzeigen`;
   karteBeobachten();
   besuchHinweis();
   GEFILTERT = liste;
@@ -3536,6 +3596,8 @@ function ansichtSetzen(v) {
   const mehr = document.getElementById("mehr-ansicht");
   if (mehr) { mehr.open = false; mehr.classList.toggle("an", ["woche", "markt", "karte", "weg"].includes(v)); }
   const liste = v === "liste" || v === "merk";
+  const mb = document.getElementById("merk-box");
+  if (mb && mb.style) mb.style.display = v === "merk" ? "flex" : "none";
   if (liste && ansichtSetzen.vorher !== undefined && (ansichtSetzen.vorher === "merk") !== (v === "merk")) zeigen();
   ansichtSetzen.vorher = v;
   [$("liste"), $("info"), document.getElementById("besuch-box"), document.querySelector(".top-box"), document.getElementById("zuletzt")]
@@ -4467,7 +4529,7 @@ function filterStandard(f) {
 }
 const FILTER_NAMEN = {"f-suche": "Suche", "f-pmax": "Preis bis", "f-pmin": "Preis ab", "f-kmmax": "km bis", "f-jvon": "Baujahr ab",
   "f-jbis": "Baujahr bis", "f-auktion": "Auktionen", "f-pbasis": "Preis", "f-deal": "Markt", "f-c5": "Modell", "f-umbau": "Umbauten",
-  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-smart": "Smart-Filter", "f-paket": "Paket", "f-punkte": "Punkte ab"};
+  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-smart": "Smart-Filter", "f-paket": "Paket", "f-punkte": "Punkte ab", "f-motor": "Motor", "f-fl": "Facelift"};
 function aktiveFilter() {
   const box = document.getElementById("aktive-filter");
   if (!box || !box.insertAdjacentHTML) return;
@@ -4641,7 +4703,13 @@ $("land-box").addEventListener("click", e => {
   zeigen();
 });
 
-$("filter-knopf").onclick = () => $("filter").classList.toggle("zu");
+function filterOffen(an) {
+  $("filter").classList.toggle("zu", !an);
+  document.documentElement.classList.toggle("filter-offen", an && innerWidth <= 700);
+  $("filter-knopf").textContent = an && innerWidth <= 700 ? "✕ Filter schließen" : "⚙️ Filter & Sortierung";
+}
+$("filter-knopf").onclick = () => filterOffen($("filter").classList.contains("zu"));
+$("filter-fertig").onclick = () => { filterOffen(false); $("info").scrollIntoView({behavior: "smooth", block: "start"}); };
 // Knopf "⬆ Filter" erscheint, sobald die Filter aus dem Bild gescrollt sind
 if (typeof window !== "undefined" && window.addEventListener) {
   window.addEventListener("scroll", () => {
@@ -4650,8 +4718,8 @@ if (typeof window !== "undefined" && window.addEventListener) {
   }, {passive: true});
 }
 $("nach-oben").onclick = () => {
-  $("filter").classList.remove("zu");
-  $("filter").scrollIntoView({behavior: "smooth"});
+  filterOffen(true);
+  if (innerWidth > 700) $("filter").scrollIntoView({behavior: "smooth"});
 };
 [$("liste"), $("d-info")].forEach(el => el.addEventListener("input", e => {
   const n = e.target.closest(".notiz");
