@@ -561,6 +561,16 @@ Du musst bei GitHub angemeldet sein (gleiches Konto wie das Projekt).</small></d
     (Path(ordner) / "mobilede.html").write_text(seite, encoding="utf-8")
 
 
+def _hero_bilder():
+    """Hintergrundbilder je Reiter (bilder/hero.json: {profil: {datei, autor, lizenz, seite, pos}})."""
+    datei = Path(__file__).resolve().parent.parent / "bilder" / "hero.json"
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        daten = {}
+    return json.dumps(daten, ensure_ascii=False).replace("</", "<\\/")
+
+
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     pausen = datenbank.pausen(db)
@@ -724,6 +734,7 @@ def erzeugen(db) -> str:
                        "zoll": E.CH_ZOLL_EUR, "autosteuer": E.CH_AUTOMOBILSTEUER, "mwst": E.CH_MWST,
                        "pruefung_usa": E.CH_PRUEFUNG_USA, "pruefung_europa": E.CH_PRUEFUNG_EUROPA,
                        "auktion": E.AUKTION_GEBUEHR_USA}))
+                   .replace("__HERO__", _hero_bilder())
                    .replace("__KI_BERATER__", (Path(__file__).parent / "ki_berater.js").read_text(encoding="utf-8").replace("</", "<\\/"))
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
                    .replace("__DATEN_VERSION__", version)
@@ -1749,6 +1760,22 @@ html.dunkel .aktion.teile { background: #e6edf7; }
                     color: #fff; background: linear-gradient(135deg, var(--orange), var(--orange2)); box-shadow: 0 10px 30px rgba(255,106,19,.45); }
 }
 @keyframes hochfahren { from { transform: translateY(30px); } to { transform: none; } }
+/* Hintergrundbild je Reiter */
+html header.mit-bild, html.dunkel header.mit-bild { position: relative; background:
+    linear-gradient(180deg, rgba(8,11,18,.45) 0%, rgba(8,11,18,.12) 30%, rgba(8,11,18,.35) 62%, rgba(8,11,18,.94) 100%),
+    var(--hero) var(--hero-pos, center 60%) / cover no-repeat, #0b0f18 !important; padding-bottom: 30px !important; min-height: 330px; }
+header.mit-bild h1 { font-size: 2rem; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+header.mit-bild .kopf-klein, header.mit-bild h1 small { text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+.hero-quelle { position: absolute; right: 10px; bottom: 6px; font-size: .62rem; color: rgba(255,255,255,.55) !important;
+  text-decoration: none; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-quelle:hover { color: #fff !important; }
+@media (max-width: 700px) { header.mit-bild { min-height: 300px; } header.mit-bild h1 { font-size: 1.6rem; } }
+.cherry-link { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 64px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: .85rem; color: #fff !important; white-space: nowrap;
+  background: linear-gradient(135deg, #be123c, #e11d48); box-shadow: 0 4px 14px rgba(225,29,72,.35); z-index: 2; }
+.cherry-link:hover { filter: brightness(1.1); }
+.cherry-link span { opacity: .9; }
+@media (max-width: 560px) { .cherry-link { padding: 7px 11px; font-size: .78rem; right: 58px; } .cherry-link span { display: none; } }
 /* ===== Aufgeräumt (Dez. 2026): weniger auf einmal ===== */
 .kopf-klein { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: .8rem; opacity: .8; margin: 6px 0 0; }
 .kopf-klein .heimat-zeile { margin: 0; display: inline-flex; gap: 6px; align-items: center; }
@@ -1800,6 +1827,7 @@ try {
   onclick="const an = document.documentElement.classList.toggle('dunkel'); try { localStorage.setItem('c5-dunkel', an ? '1' : '0'); } catch (e) {} this.textContent = an ? '☀️' : '🌙';">🌙</button>
 <script>try { if (document.documentElement.classList.contains("dunkel")) document.getElementById("dunkel-knopf").textContent = "☀️"; } catch (e) {}</script>
   <div class="logo-zeile">Carpark · Autosuche</div>
+  <a class="cherry-link" href="https://cherrydetailing.de" target="_blank" rel="noopener" title="Fahrzeugaufbereitung – Cherry Detailing">🍒 <b>Fahrzeugaufbereitung</b><span> · Cherry Detailing</span> ↗</a>
   <h1 id="titel">Corvette – alle Angebote</h1>
   <nav class="profile" id="profile"></nav>
   <div class="kopf-klein">
@@ -2046,6 +2074,17 @@ try { PROF = localStorage.getItem("c5-profil") || "c5"; } catch (e) {}
 if (!PROFILE[PROF]) PROF = Object.keys(PROFILE)[0];
 const HEIMAT_STD = __HEIMAT__;
 const KURZ = (__PROFIL_KURZ__)[PROF] || "Corvette";
+// Hintergrundbild des Reiters (frei lizenzierte Fotos von Wikimedia Commons, Fotograf wird genannt)
+const HERO = __HERO__;
+(() => {
+  const h = HERO[PROF], kopf = document.querySelector("header");
+  if (!h || !kopf) return;
+  const e = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+  kopf.classList.add("mit-bild");
+  kopf.style.setProperty("--hero", `url("bilder/${h.datei}")`);
+  kopf.style.setProperty("--hero-pos", h.pos || "center 60%");
+  kopf.insertAdjacentHTML("beforeend", `<a class="hero-quelle" href="${e(h.seite)}" target="_blank" rel="noopener">📷 ${e(h.autor)} · ${e(h.lizenz)}</a>`);
+})();
 // In der Cloud sucht GitHub um :07 und :37 – nach ca. 10 Minuten ist die Seite neu (:17 / :47)
 const CLOUD = __CLOUD__;
 function naechsteZeigen() {
@@ -2779,7 +2818,7 @@ function karte(a, inGruppe) {
       <div class="ort">${FLAGGE[a.la] || "📍"} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}${weg}</div>
       <div class="hinweise">${smartHinweis(a)}<span class="zustand ${zKlasse}" title="${esc(a.zd)}">${esc(a.z)}</span>${preisHinweis(a)}${wiederHinweis(a)}${echtHinweis(a)}${reparaturHinweis(a)}${mkKurz}${seltenText(a)}${(() => { const h = herkunft(a); return h.kurz ? `<span class="klima" title="${esc(h.g.map(x => x[1]).join(" · "))}">${h.kurz}</span>` : ""; })()}</div>
       ${ausstText}
-      <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Verhandlung · Checkliste</span></summary>
+      <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Checkliste</span></summary>
         ${dealText}
         ${imp}
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
@@ -2787,7 +2826,6 @@ function karte(a, inGruppe) {
         ${mkText}
         ${rueckText}
         ${reparaturBox(a)}
-        ${verhandlung(a)}
         ${checkliste(a)}
         ${echtDetails(a)}
         ${preisKurve(a)}

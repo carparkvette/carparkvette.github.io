@@ -4,6 +4,8 @@ eigene Baujahre für die Suchseiten und eigene Voreinstellungen in der Übersich
 Welche Profile aktiv sind, steht in einstellungen.py (AKTIVE_PROFILE).
 """
 import re
+import threading
+import types
 from dataclasses import dataclass, field
 
 import sys
@@ -152,8 +154,26 @@ FAMILIEN = {
              "modell@paruvendu": "serie-5",
              "suchwoerter@autogidas": ["530", "535", "540", "550"], "Modell@autogidas": "{wort}"},
 }
-FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
-SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann
+# FAMILIE: wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
+# SUCHWORT: bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann
+# Beide gelten je Thread – so können mehrere Seiten gleichzeitig durchsucht werden (profile.FAMILIE = … wie bisher).
+_T = threading.local()
+
+
+def _fam():
+    return getattr(_T, "familie", None)
+
+
+def _wort():
+    return getattr(_T, "suchwort", None)
+
+
+class _Modul(types.ModuleType):
+    FAMILIE = property(lambda s: _fam(), lambda s, v: setattr(_T, "familie", v))
+    SUCHWORT = property(lambda s: _wort(), lambda s, v: setattr(_T, "suchwort", v))
+
+
+sys.modules[__name__].__class__ = _Modul
 
 
 def F(schluessel: str):
@@ -161,22 +181,22 @@ def F(schluessel: str):
 
     Eine Seite kann einen eigenen Wert haben: "modell@otomoto" gilt nur für otomoto.py.
     Fehlt der Wert für eine Familie ganz, wird die Seite für diese Familie übersprungen."""
-    werte = FAMILIEN[FAMILIE or "corvette"]
+    werte = FAMILIEN[_fam() or "corvette"]
     seite = sys._getframe(1).f_globals.get("__name__", "").rsplit(".", 1)[-1]
     if f"{schluessel}@{seite}" in werte:
         wert = werte[f"{schluessel}@{seite}"]
-        return wert.format(wort=SUCHWORT or "") if isinstance(wert, str) and "{wort}" in wert else wert
-    if SUCHWORT and schluessel == "modell":
-        return SUCHWORT
+        return wert.format(wort=_wort() or "") if isinstance(wert, str) and "{wort}" in wert else wert
+    if _wort() and schluessel == "modell":
+        return _wort()
     if schluessel in werte:
         return werte[schluessel]
     from .seiten.werkzeug import Uebersprungen
-    raise Uebersprungen(f"für {werte.get('voll', FAMILIE)} hier nicht eingerichtet")
+    raise Uebersprungen(f"für {werte.get('voll', _fam())} hier nicht eingerichtet")
 
 
 def SUCHWOERTER(seite: str = "") -> list[str]:
     """Suchbegriffe für Seiten mit Freitextsuche: Corvette/Mustang = Modellname, BMW = 535i und 540i (keine Diesel)."""
-    werte = FAMILIEN[FAMILIE or "corvette"]
+    werte = FAMILIEN[_fam() or "corvette"]
     return werte.get(f"suchwoerter@{seite}") or werte.get("suchwoerter") or [werte["modell"]]
 
 
@@ -187,14 +207,14 @@ def familien() -> list[str]:
 
 def aktive() -> list[Profil]:
     from .einstellungen import AKTIVE_PROFILE
-    return [PROFILE[p] for p in AKTIVE_PROFILE if p in PROFILE and (FAMILIE is None or PROFILE[p].familie == FAMILIE)]
+    return [PROFILE[p] for p in AKTIVE_PROFILE if p in PROFILE and (_fam() is None or PROFILE[p].familie == _fam())]
 
 
 def erkennen(**angaben) -> tuple[Profil | None, str | None, str]:
     """Probiert alle aktiven Profile (das strengste zuerst). Gibt (Profil, Sicherheit, Grund) zurück."""
     gruende = []
     titel = angaben.get("titel") or ""
-    if FAMILIE == "mustang":
+    if _fam() == "mustang":
         if titel and re.search(r"(?i)\b(corvette|camaro|challenger|charger|mach[- ]?e|explorer|focus|fiesta|ranger|f-?150|raptor)\b", titel) \
                 and not re.search(r"(?i)mustang", titel):
             return None, None, "Titel nennt ein anderes Modell"
@@ -204,7 +224,7 @@ def erkennen(**angaben) -> tuple[Profil | None, str | None, str]:
                 return p, sicherheit, grund
             gruende.append(grund)
         return None, None, "; ".join(gruende)
-    if FAMILIE in ("bmw5", "audis6", "audis4", "audis5"):
+    if _fam() in ("bmw5", "audis6", "audis4", "audis5"):
         for p in aktive():
             sicherheit, grund = p.einstufen(**angaben)
             if sicherheit:

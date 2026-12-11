@@ -2,7 +2,9 @@
 import json
 import re
 import socket
+import threading
 import time
+import urllib.parse
 import urllib.error
 import urllib.request
 
@@ -13,7 +15,16 @@ BROWSER_KENNUNG = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 
 PROGRAMM_KENNUNG = "Corvette-C5-Sucher/1.0 (privates Hobbyprojekt)"
 
-_letzter_abruf = 0.0
+# Pause und Reihenfolge gelten je Webseite (Host): mehrere Seiten dürfen gleichzeitig laufen,
+# dieselbe Seite wird aber nie parallel und immer nur mit Pause gefragt.
+_letzter_abruf: dict = {}
+_host_sperren: dict = {}
+_sperre_sperren = threading.Lock()
+
+
+def _host_sperre(host):
+    with _sperre_sperren:
+        return _host_sperren.setdefault(host, threading.Lock())
 
 # IPv4 zuerst: Manche Internetanschlüsse kommen über die neuere IPv6-Adresse nicht durch.
 # Dann wartet jede Anfrage erst 30 Sekunden, bevor sie es über IPv4 versucht.
@@ -61,28 +72,29 @@ def abrufen(url: str, als_text: bool = True, pause: float = PAUSE_ZWISCHEN_ABRUF
     kopfzeilen – zusätzliche Angaben für den Server (z. B. Accept: application/json)
     daten      – wenn gesetzt, werden diese Daten gesendet (POST statt GET)
     """
-    global _letzter_abruf
+    host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
     senden = daten
     letzter_fehler = None
     for versuch in range(1, versuche + 1):
-        warten = pause - (time.time() - _letzter_abruf)
-        if warten > 0:
-            time.sleep(warten)
-        try:
-            koepfe = {"User-Agent": kennung, "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"}
-            koepfe.update(kopfzeilen or {})
-            anfrage = urllib.request.Request(url, headers=koepfe, data=senden)
-            with urllib.request.urlopen(anfrage, timeout=zeitlimit) as antwort:
-                inhalt = antwort.read()
-            _letzter_abruf = time.time()
-            return inhalt.decode("utf-8", errors="replace") if als_text else inhalt
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as fehler:
-            _letzter_abruf = time.time()
-            letzter_fehler = fehler
-            if isinstance(fehler, urllib.error.HTTPError) and fehler.code in (403, 404, 410):
-                break
-            if versuch < versuche:
-                time.sleep(5 * versuch)
+        with _host_sperre(host):
+            warten = pause - (time.time() - _letzter_abruf.get(host, 0.0))
+            if warten > 0:
+                time.sleep(warten)
+            try:
+                koepfe = {"User-Agent": kennung, "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"}
+                koepfe.update(kopfzeilen or {})
+                anfrage = urllib.request.Request(url, headers=koepfe, data=senden)
+                with urllib.request.urlopen(anfrage, timeout=zeitlimit) as antwort:
+                    inhalt = antwort.read()
+                _letzter_abruf[host] = time.time()
+                return inhalt.decode("utf-8", errors="replace") if als_text else inhalt
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as fehler:
+                _letzter_abruf[host] = time.time()
+                letzter_fehler = fehler
+                if isinstance(fehler, urllib.error.HTTPError) and fehler.code in (403, 404, 410):
+                    break
+        if versuch < versuche:
+            time.sleep(5 * versuch)
     raise SeitenFehler(f"Konnte {url} nicht laden: {letzter_fehler}")
 
 

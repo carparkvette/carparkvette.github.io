@@ -131,6 +131,7 @@ jobs:
           cp icon.png _site/icon.png
           cp daten_*.js _site/
           cp manifest.json sw.js _site/
+          cp -r bilder _site/ 2>/dev/null || true
           cp mobilede.html _site/ 2>/dev/null || true
           # Teile-Finder: neueste Version aus der nächtlichen Teilesuche, sonst die aus dem Projekt
           gh release download daten --pattern teile.html --dir _site --clobber 2>/dev/null || cp teile.html _site/ 2>/dev/null || true

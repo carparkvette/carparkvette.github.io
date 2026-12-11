@@ -26,68 +26,121 @@ from corvette.seiten.werkzeug import ps_aus_text, SeitenFehler, Teilergebnis, Ue
 BILD_ANFAENGE = (b"\xff\xd8", b"\x89PNG", b"RIFF", b"GIF8")
 
 
-def alle_seiten_durchsuchen(db, nur=None):
-    """Durchsucht die Seiten. Gibt (neue Autos, billigere Autos) für die Benachrichtigung zurück."""
-    neue, billiger, weg = [], [], []
-    try:
-        for familie in profile.familien():
-            profile.FAMILIE = familie
-            n, b, w = _seiten_durchsuchen(db, nur)
-            neue += n
-            billiger += b
-            weg += w
-    finally:
-        profile.FAMILIE = None
-    return neue, billiger, weg
+# Mehrere Webseiten gleichzeitig durchsuchen (jede Seite selbst bleibt nacheinander und mit Pause,
+# siehe werkzeug.abrufen). Jede Seite geht ihre Fahrzeugfamilien nacheinander durch.
+GLEICHZEITIG = int(os.environ.get("SUCH_STRAENGE", "12"))
+_AUSGABE = threading.local()
 
 
-def _seiten_durchsuchen(db, nur=None):
-    """Alle Seiten für die gerade eingestellte Fahrzeugfamilie (profile.FAMILIE)."""
-    neue, billiger, weg = [], [], []
-    ids = [p.id for p in profile.aktive()]
-    for seite in SEITEN:
-        if nur and seite.KUERZEL not in nur:
-            continue
-        if seite.KUERZEL in profile.FAMILIEN[profile.FAMILIE].get("ohne_seiten", ()):
-            continue
-        print(f"\n=== {seite.NAME}{'' if profile.FAMILIE == 'corvette' else ' · ' + profile.F('Modell')} ===")
+class _StrangAusgabe:
+    """print() eines Such-Strangs landet in dessen Puffer und erscheint später am Stück."""
+
+    def __init__(self, echt):
+        self.echt = echt
+
+    def write(self, s):
+        puffer = getattr(_AUSGABE, "puffer", None)
+        if puffer is None:
+            return self.echt.write(s)
+        puffer.append(s)
+        return len(s)
+
+    def flush(self):
+        if getattr(_AUSGABE, "puffer", None) is None:
+            self.echt.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.echt, name)
+
+
+def _seite_alle_familien(seite, familien):
+    """Läuft in einem eigenen Strang: diese Seite für jede Familie durchsuchen. Speichern macht der Haupt-Strang."""
+    ergebnisse = []
+    for familie, titel in familien:
+        profile.FAMILIE = familie
+        _AUSGABE.puffer = []
         start = datenbank.jetzt()
-        if getattr(seite, "EINMAL_AM_TAG", False):
-            # Seiten mit Bot-Schutz: höchstens einmal in 20 Stunden je Fahrzeugfamilie fragen
-            db.execute("CREATE TABLE IF NOT EXISTS tagesabruf (quelle TEXT, familie TEXT, zeit REAL, PRIMARY KEY (quelle, familie))")
-            zuletzt = db.execute("SELECT zeit FROM tagesabruf WHERE quelle=? AND familie=?",
-                                 (seite.KUERZEL, profile.FAMILIE)).fetchone()
-            if zuletzt and time.time() - zuletzt[0] < 20 * 3600:
-                print("  heute schon abgefragt (diese Seite nur einmal am Tag)")
-                continue
-            db.execute("INSERT OR REPLACE INTO tagesabruf VALUES (?,?,?)", (seite.KUERZEL, profile.FAMILIE, time.time()))
-            db.commit()
         try:
             funde, vollstaendig, fehler = _mit_suchwoertern(seite)
+            art = "ok"
         except Uebersprungen as grund:
-            print(f"  übersprungen: {grund}")
-            continue
+            art, funde, vollstaendig, fehler = "übersprungen", [], False, str(grund)
         except Teilergebnis as teil:
-            print(f"  ACHTUNG: nur teilweise gelesen ({teil}) – nichts wird als 'nicht mehr online' markiert")
-            funde, vollstaendig, fehler = teil.funde, False, str(teil)
+            art, funde, vollstaendig, fehler = "teil", teil.funde, False, str(teil)
         except Exception as f:  # noqa: BLE001 – eine kaputte Seite soll die anderen nicht stoppen
-            # Bei einem Fehler nichts als "nicht mehr online" markieren.
             text = f if isinstance(f, SeitenFehler) else f"Programmfehler im Modul: {type(f).__name__}: {f}"
-            print(f"  ACHTUNG: {text}")
-            print("  Diese Seite wird diesmal übersprungen; bisherige Daten bleiben unverändert.")
-            datenbank.suchlauf_merken(db, seite.KUERZEL, start, 0, False, str(text))
-            continue
-        # Beim allerersten Durchsuchen einer Seite ist alles "neu" – das wird nicht gemeldet.
-        schon_mal = db.execute("SELECT 1 FROM suchlaeufe WHERE quelle=? AND gefunden>0 LIMIT 1",
-                               (seite.KUERZEL,)).fetchone()
-        stat = datenbank.speichern(db, seite.KUERZEL, funde, vollstaendig, ids)
-        if schon_mal:
-            neue += stat["neue_liste"]
-            billiger += stat["billiger_liste"]
-            weg += stat["weg_liste"]
-        datenbank.suchlauf_merken(db, seite.KUERZEL, start, len(funde), vollstaendig, fehler)
-        print(f"  {len(funde)} Autos gefunden: {stat['neu']} neu, {stat['preis_geaendert']} mit "
-              f"Preisänderung, {stat['verschwunden']} nicht mehr online, {stat['wieder_da']} wieder da")
+            art, funde, vollstaendig, fehler = "fehler", [], False, str(text)
+        ergebnisse.append((familie, titel, art, funde, vollstaendig, fehler, start, "".join(_AUSGABE.puffer)))
+        _AUSGABE.puffer = None
+    profile.FAMILIE = None
+    return ergebnisse
+
+
+def alle_seiten_durchsuchen(db, nur=None):
+    """Durchsucht die Seiten. Gibt (neue Autos, billigere Autos, verschwundene) für die Benachrichtigung zurück."""
+    neue, billiger, weg = [], [], []
+    db.execute("CREATE TABLE IF NOT EXISTS tagesabruf (quelle TEXT, familie TEXT, zeit REAL, PRIMARY KEY (quelle, familie))")
+    auftraege = {}
+    for familie in profile.familien():
+        profile.FAMILIE = familie
+        for seite in SEITEN:
+            if nur and seite.KUERZEL not in nur:
+                continue
+            if seite.KUERZEL in profile.FAMILIEN[familie].get("ohne_seiten", ()):
+                continue
+            titel = f"\n=== {seite.NAME}{'' if familie == 'corvette' else ' · ' + profile.F('Modell')} ==="
+            if getattr(seite, "EINMAL_AM_TAG", False):
+                # Seiten mit Bot-Schutz: höchstens einmal in 20 Stunden je Fahrzeugfamilie fragen
+                zuletzt = db.execute("SELECT zeit FROM tagesabruf WHERE quelle=? AND familie=?",
+                                     (seite.KUERZEL, familie)).fetchone()
+                if zuletzt and time.time() - zuletzt[0] < 20 * 3600:
+                    continue
+                db.execute("INSERT OR REPLACE INTO tagesabruf VALUES (?,?,?)", (seite.KUERZEL, familie, time.time()))
+                db.commit()
+            auftraege.setdefault(seite, []).append((familie, titel))
+    profile.FAMILIE = None
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    echt = sys.stdout
+    sys.stdout = _StrangAusgabe(echt)
+    beginn = time.time()
+    try:
+        with ThreadPoolExecutor(max_workers=GLEICHZEITIG) as pool:
+            laufend = [pool.submit(_seite_alle_familien, s, f) for s, f in auftraege.items()]
+            seite_von = {z: s for z, s in zip(laufend, auftraege)}
+            for z in as_completed(laufend):
+                seite = seite_von[z]
+                for familie, titel, art, funde, vollstaendig, fehler, start, text in z.result():
+                    profile.FAMILIE = familie
+                    print(titel)
+                    if text:
+                        print(text, end="" if text.endswith("\n") else "\n")
+                    if art == "übersprungen":
+                        print(f"  übersprungen: {fehler}")
+                        continue
+                    if art == "fehler":
+                        print(f"  ACHTUNG: {fehler}")
+                        print("  Diese Seite wird diesmal übersprungen; bisherige Daten bleiben unverändert.")
+                        datenbank.suchlauf_merken(db, seite.KUERZEL, start, 0, False, fehler)
+                        continue
+                    if art == "teil":
+                        print(f"  ACHTUNG: nur teilweise gelesen ({fehler}) – nichts wird als 'nicht mehr online' markiert")
+                    ids = [p.id for p in profile.aktive()]
+                    # Beim allerersten Durchsuchen einer Seite ist alles "neu" – das wird nicht gemeldet.
+                    schon_mal = db.execute("SELECT 1 FROM suchlaeufe WHERE quelle=? AND gefunden>0 LIMIT 1",
+                                           (seite.KUERZEL,)).fetchone()
+                    stat = datenbank.speichern(db, seite.KUERZEL, funde, vollstaendig, ids)
+                    if schon_mal:
+                        neue += stat["neue_liste"]
+                        billiger += stat["billiger_liste"]
+                        weg += stat["weg_liste"]
+                    datenbank.suchlauf_merken(db, seite.KUERZEL, start, len(funde), vollstaendig, fehler)
+                    print(f"  {len(funde)} Autos gefunden: {stat['neu']} neu, {stat['preis_geaendert']} mit "
+                          f"Preisänderung, {stat['verschwunden']} nicht mehr online, {stat['wieder_da']} wieder da")
+                sys.stdout.flush()
+    finally:
+        sys.stdout = echt
+        profile.FAMILIE = None
+    print(f"\nAlle Seiten durchsucht in {round((time.time() - beginn) / 60, 1)} Minuten ({GLEICHZEITIG} gleichzeitig).")
     return neue, billiger, weg
 
 
@@ -245,13 +298,13 @@ def main():
                 print(f"\n  ACHTUNG: Schritt „{name}“ ging diesmal nicht: {type(fehler).__name__}: {fehler}")
         schritt("Wächter (Selbstprüfung)", waechter.pruefen, db)
         # KI schaut die Hauptfotos an (Karosserie, Transporter/LKW statt Auto) – nur wenn installiert
-        schritt("KI-Bildprüfung", bildki.ergaenzen, db, 300 if "--schnell" in argumente else 2400)
+        schritt("KI-Bildprüfung", bildki.ergaenzen, db, 120 if "--schnell" in argumente else 2400)
         schritt("Koordinaten", entfernung.koordinaten_ergaenzen, db)
         schritt("VIN/Rückrufe", vin.ergaenzen, db)
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
-        schritt("Inseratstexte", inserat_text.ergaenzen, db, 240 if "--schnell" in argumente else 2700)
+        schritt("Inseratstexte", inserat_text.ergaenzen, db, 180 if "--schnell" in argumente else 2700)
         # fremdsprachige Texte ins Deutsche übersetzen (nur wenn der Übersetzer installiert ist)
-        schritt("Übersetzen", lambda: uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 300 if "--schnell" in argumente else 2400))
+        schritt("Übersetzen", lambda: uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 150 if "--schnell" in argumente else 2400))
         schritt("Meldungen", melden.melden, db, neue, billiger, weg)
 
     datei = bericht.erzeugen(db)
