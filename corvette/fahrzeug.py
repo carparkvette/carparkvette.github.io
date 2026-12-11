@@ -13,7 +13,7 @@ LAENDER = {
     "RO": "Rumänien", "BG": "Bulgarien", "SE": "Schweden", "NO": "Norwegen", "DK": "Dänemark",
     "FI": "Finnland", "GB": "Großbritannien", "LI": "Liechtenstein", "PT": "Portugal",
     "HR": "Kroatien", "SI": "Slowenien", "RS": "Serbien", "LV": "Lettland", "LT": "Litauen",
-    "EE": "Estland", "BA": "Bosnien", "GR": "Griechenland", "IE": "Irland", "UA": "Ukraine", "JP": "Japan", "MX": "Mexiko", "ZA": "Südafrika", "AU": "Australien", "NZ": "Neuseeland",
+    "EE": "Estland", "BA": "Bosnien", "GR": "Griechenland", "IE": "Irland", "UA": "Ukraine", "JP": "Japan", "MX": "Mexiko", "AR": "Argentinien", "CL": "Chile", "UY": "Uruguay", "ZA": "Südafrika", "AU": "Australien", "NZ": "Neuseeland",
 }
 
 

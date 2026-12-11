@@ -119,7 +119,7 @@ FAMILIEN = {
              "titel": r"\bbmw\b.{0,20}\b5(?:35|40)\b(?![.,]\d)|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive|\b5(?:35|40)ia\b",
              "suchwoerter": ["535i", "540i"],   # keine Diesel
              # Versicherungsauktionen/Japan ohne 5er-Kennungen; USA-Händler über uscartrader ("5 Series")
-             "Modell@uscartrader": "5 Series", "Modell@hagerty": "5 Series", "modell@dupont": "5-series", "modell@mercadolibre": "serie-5", "modell@tipcars": "rada-5", "modell@picknbuy24": "5 series",
+             "Modell@uscartrader": "5 Series", "Modell@hagerty": "5 Series", "modell@dupont": "5-series", "modell@mercadolibre": "serie-5", "modell@mercadolibre_ar": "serie-5", "modell@mercadolibre_cl": "serie-5", "modell@mercadolibre_uy": "serie-5", "modell@tipcars": "rada-5", "modell@picknbuy24": "5 series",
              "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
                              "tcv", "sbtjapan", "carsensor", "goonetex", "carfromjapan", "picknbuy24",
                              "classictrader", "mobilede", "pistonheads", "autoria", "vettefinders"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails

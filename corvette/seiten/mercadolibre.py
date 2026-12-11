@@ -26,16 +26,16 @@ def _karten(h: str) -> list:
     return karten
 
 
-def suchen(melde=print):
+def suchen(melde=print, basis=BASIS, kuerzel=KUERZEL, land="MX"):
     funde, voll = {}, True
     for p in profile.aktive():
         von, bis = min(p.modelljahre), max(p.modelljahre)
-        h = abrufen(f"{BASIS}/{profile.F('marke')}/{profile.F('modell')}/{von}-{bis}/")
+        h = abrufen(f"{basis}/{profile.F('marke')}/{profile.F('modell')}/{von}-{bis}/")
         karten = _karten(h)
         if len({(k.get("metadata") or {}).get("id") for k in karten}) >= 48:
             voll = False   # mehr als eine Seite – Blättern ist nicht erlaubt
         for k in karten:
-            fz = _umwandeln(k)
+            fz = _umwandeln(k, kuerzel, land)
             if fz:
                 funde[fz.schluessel] = fz
     melde(f"  {len(funde)} Anzeigen gelesen")
@@ -44,7 +44,7 @@ def suchen(melde=print):
     return list(funde.values())
 
 
-def _umwandeln(k: dict):
+def _umwandeln(k: dict, kuerzel=KUERZEL, land="MX"):
     meta = k.get("metadata") or {}
     teile = {c.get("type"): c.get(c.get("type")) or {} for c in k.get("components") or []}
     titel = (teile.get("title") or {}).get("text") or ""
@@ -56,8 +56,8 @@ def _umwandeln(k: dict):
     if not meta.get("id") or not titel:
         return None
     return fahrzeug_bauen(
-        quelle=KUERZEL, quell_id=meta["id"], titel=titel, link="https://" + (meta.get("url") or "").replace("\\u002F", "/"),
-        land_code="MX", preis=preis.get("value"), waehrung=preis.get("currency") or "MXN", km=km, modelljahr=jahr,
+        quelle=kuerzel, quell_id=meta["id"], titel=titel, link="https://" + (meta.get("url") or "").replace("\\u002F", "/"),
+        land_code=land, preis=preis.get("value"), waehrung=preis.get("currency") or "MXN", km=km, modelljahr=jahr,
         ort=(teile.get("location") or {}).get("text") or "", modell=titel,
         fotos=[f"https://http2.mlstatic.com/D_{bilder[0]['id']}-O.jpg"] if bilder else [],
     )
