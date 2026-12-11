@@ -28,6 +28,7 @@ V8 = re.compile(r"\bv8\b|4[.,]2\s?(?:l|fsi|v8)?\b|\b354\s?(?:ps|hp)\b", re.I)
 LCI = re.compile(r"facelift|\bfl\b|\bb8[.,]5\b|modellpflege|\blift\b|restyl", re.I)
 AVANT = re.compile(r"avant|kombi|combi|estate|wagon|\bsw\b|break|karavan|universal", re.I)
 CABRIO = re.compile(r"cabrio|convertible|roadster|kabrio|décapotable|spider", re.I)
+DIESEL = re.compile(r"(?<![a-z])tdi\b|diesel|dízel|дизел|\b(?:341|347)\s?(?:ps|hp|cv|k|pk|hk)\b|\b(?:250|251|255)\s?kw\b|mild[- ]?hybrid|\bmhev\b", re.I)
 SPORTBACK = re.compile(r"sportback|\bspb\b", re.I)
 
 
@@ -88,6 +89,10 @@ def _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erst
         return None, "ältere Generation (B5–B7)"
     if hubraum_l is not None and not (2.9 <= hubraum_l <= 3.1 or (name == "S5" and 4.1 <= hubraum_l <= 4.3)):
         return None, f"Hubraum {hubraum_l} l passt nicht"
+    if generation == "b9":
+        benziner = re.search(r"t?fsi|\b354\s?(?:ps|hp|cv|k|pk|hk)\b|\b260\s?kw\b|benzin|petrol|gasoline", kopf, re.I)
+        if DIESEL.search(kopf) or (not benziner and DIESEL.search((text or "")[:3000])) or (ps is not None and 335 <= ps <= 349 and not V8.search(kopf) and not re.search(r"t?fsi", kopf, re.I)):
+            return None, "Diesel (TDI) – nicht gesucht"
     jahr, quelle = _jahr(modelljahr, vin, erstzulassung)
     alles = f"{kopf} {(text or '')[:2500]}"
     ist_b9 = bool(B9.search(kopf)) or (ps is not None and ps >= 345 and not (name == "S5" and V8.search(alles)))

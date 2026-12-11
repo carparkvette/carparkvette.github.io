@@ -107,7 +107,7 @@ def _mit_suchwoertern(seite):
 
 # Eindeutige Ausschlussgründe: solche Einträge sind sicher falsch (nicht nur "kein Baujahr")
 KLAR_FALSCH = ("andere Marke", "kein Audi", "Teile-Anzeige", "A6 ohne 4.0", "im Titel – eher", "kein S4 im Titel",
-               "kein S5 im Titel", "kein S6 im Titel", "andere Generation/Motor", "RS6", "RS-Modell", "B9-Hinweis", "B8-Hinweis")
+               "kein S5 im Titel", "kein S6 im Titel", "andere Generation/Motor", "RS6", "RS-Modell", "B9-Hinweis", "B8-Hinweis", "Diesel")
 
 
 def nachpruefen(db):
