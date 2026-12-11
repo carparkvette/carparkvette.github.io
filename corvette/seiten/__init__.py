@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
@@ -20,6 +20,7 @@ SEITEN = [
     kijiji,          # Kanada (Kleinanzeigen)
     pistonheads,     # Großbritannien
     autoria,         # Ukraine (viele US-Importe)
+    carfromjapan,    # Japan-Export (Preis bis Bremerhaven)
     autotraderca,    # Kanada, größte Autobörse
     bringatrailer,   # Online-Auktionen
     classiccars,     # Liebhaber-Börse (langsam, ca. 12 Minuten)
