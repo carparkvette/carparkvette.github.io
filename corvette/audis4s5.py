@@ -84,6 +84,18 @@ def variante(text: str, profil_id: str = "") -> str:
     return f"{art} · {motor} · {'Facelift' if fl else 'Vorfacelift'}"
 
 
+def _jahr_aus_text(text: str) -> int | None:
+    """Baujahr aus der Beschreibung: „r. v. 2008“, „rok 2009“, „Baujahr 2010“, „EZ 04/2010“, „SEDAN 2010“ …"""
+    t = (text or "")[:2500]
+    m = re.search(r"(?:\b(?:r\.?\s?v\.?|rok(?:u)?|baujahr|bj\.?|ez|erstzulassung|year|godina|année|anno|año|vyrobeno|"
+                  r"v prevádzke od|registr\w*|r\.\s?p\.)\s*:?\s*(?:\d{1,2}[./]\s?)?)((?:19|20)\d\d)\b", t, re.I) \
+        or re.search(r"\b\d{1,2}/((?:19|20)\d\d)\b", t) \
+        or re.search(r"\b(?:sedan|limousine|avant|coupé|coupe|cabrio|sportback)\s+((?:19|20)\d\d)\b", t, re.I)
+    if m and 1995 <= int(m.group(1)) <= 2026:
+        return int(m.group(1))
+    return None
+
+
 def _jahr(modelljahr, vin, erstzulassung):
     vj = jahr_aus_vin(vin)
     if modelljahr:
@@ -121,14 +133,24 @@ def _einstufen(modell_re, generation, titel, text, modell, vin, modelljahr, erst
         return None, "ältere Generation (B5–B7)"
     if hubraum_l is not None and not (2.9 <= hubraum_l <= 3.1 or (name == "S5" and 4.1 <= hubraum_l <= 4.3)):
         return None, f"Hubraum {hubraum_l} l passt nicht"
+    if generation == "b9" and re.search(r"kompressor|supercharg|\bv8\b|4[.,]2\s?(?:l\s?)?(?:fsi|v8)", f"{kopf} {(text or '')[:2500]}", re.I) \
+            and not re.search(r"\bb9\b|\bf5\b|\b8w\b", kopf, re.I):
+        return None, "Kompressor/V8 = B8 (B9 hat Turbo)"
     if generation == "b9":
         benziner = re.search(r"t?fsi|\b354\s?(?:ps|hp|cv|k|pk|hk)\b|\b260\s?kw\b|benzin|petrol|gasoline", kopf, re.I)
         if DIESEL.search(kopf) or (not benziner and DIESEL.search((text or "")[:3000])) or (ps is not None and 335 <= ps <= 349 and not V8.search(kopf) and not re.search(r"t?fsi", kopf, re.I)):
             return None, "Diesel (TDI) – nicht gesucht"
     jahr, quelle = _jahr(modelljahr, vin, erstzulassung)
     alles = f"{kopf} {(text or '')[:2500]}"
-    ist_b9 = bool(B9.search(kopf)) or (ps is not None and ps >= 345 and not (name == "S5" and V8.search(alles)))
-    ist_b8 = bool(B8.search(kopf)) or (ps is not None and 325 <= ps <= 340)
+    if not jahr:
+        jahr = _jahr_aus_text(text)
+        quelle = "Jahr in der Beschreibung"
+    # B8-Merkmale: Kompressor (B9 hat Turbo), 4.2 V8 (nur S5 B8), 333 PS / 245 kW
+    b8_technik = re.search(r"kompressor|supercharg|\bv8\b|4[.,]2\s?(?:l|fsi|v8)?\b|\b333\s?(?:ps|hp|cv|k|pk|hk)\b|\b245\s?kw|\bcaua\b|\bcake\b|\bccbb\b|\bcgxc\b", alles, re.I)
+    # nur Serien-Leistung zählt als Hinweis – getunte Autos (über 360 PS) sagen nichts über die Generation
+    ist_b9 = (bool(B9.search(kopf)) and not (b8_technik and re.search(r"\b260\s?kw", kopf, re.I) and not re.search(r"\bb9\b|\bf5\b|\b8w\b", kopf, re.I))) \
+        or (ps is not None and 345 <= ps <= 360 and not b8_technik)
+    ist_b8 = bool(B8.search(kopf)) or (ps is not None and 325 <= ps <= 340) or bool(b8_technik)
     if not jahr:
         if generation == "b9" and ist_b9:
             return VERMUTLICH, f"{name} B9 laut Text, aber kein Baujahr"

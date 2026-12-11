@@ -124,6 +124,12 @@ jobs:
           # Teile-Finder: neueste Version aus der nächtlichen Teilesuche, sonst die aus dem Projekt
           gh release download daten --pattern teile.html --dir _site --clobber 2>/dev/null || cp teile.html _site/ 2>/dev/null || true
 
+      # Wächter Teil 2: fertige Seite im Test-Browser öffnen (jeder Reiter, Handy-Breite) – Ergebnis zeigt die Seite an
+      - name: Seite selbst testen
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python seitentest.py _site
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

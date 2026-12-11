@@ -490,6 +490,14 @@ def utc(zeit):
     return zeit + "Z" if E.CLOUD and zeit and len(zeit) == 19 else zeit
 
 
+def _waechter_bericht(db) -> dict:
+    try:
+        from . import waechter
+        return waechter.bericht(db)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _z06_pruefen(z, text: str) -> str:
     """C5/C6: früher reichte „Z06“ irgendwo im Text (z. B. „Z06-Felgen“) für die Variante Z06 – hier nachkorrigieren."""
     va = z["variante"] or ""
@@ -700,6 +708,7 @@ def erzeugen(db) -> str:
             links += f'<a data-pr="{pr}" href="{u}" target="_blank" rel="noopener noreferrer">{f} {n}</a>'
     html = (VORLAGE.replace("__DATEN_LADER__", lader).replace("__DATEN__", daten)
                    .replace("__ANZAHL__", json.dumps(anzahl))
+                   .replace("__WAECHTER__", json.dumps(_waechter_bericht(db), ensure_ascii=False).replace("</", "<\\/"))
                    .replace("__SUCHLINKS__", links)
                    .replace("__HEIMAT__", json.dumps(
                        {"name": HEIMAT_NAME, "lat": E.HEIMAT_LAT, "lon": E.HEIMAT_LON} if E.HEIMAT_LAT is not None else None,
@@ -752,6 +761,7 @@ def _aufs_handy(html: str):
 VORLAGE = r"""<!DOCTYPE html>
 <html lang="de">
 <head>
+<script>window.__fehler=[];addEventListener('error',function(e){__fehler.push(String(e.message))});</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1573,6 +1583,14 @@ html, body { overflow-x: hidden; }
 .marke-tab.an small { opacity: .95; }
 .marke-tab:active { transform: scale(.96); }
 .modell-reihe { padding-top: 2px; }
+.waechter { margin-top: 6px; font-size: .8rem; color: #b9c6d8; }
+.waechter summary { cursor: pointer; display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.08);
+                    border: 1px solid rgba(255,255,255,.14); }
+.waechter[open] #waechter-liste { margin-top: 8px; max-height: 260px; overflow-y: auto; background: rgba(0,0,0,.25);
+                                  border-radius: 10px; padding: 8px 10px; }
+.w-zeile { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.06); line-height: 1.35; }
+.w-zeile a { color: #93c5fd; }
+.w-verschoben b { color: #fbbf24; } .w-entfernt b { color: #f87171; } .w-korrigiert b { color: #60a5fa; } .w-pruefen b { color: #a3a3a3; }
 @media (max-width: 480px) {
   .marke-tab { font-size: .84rem; padding: 9px 2px; border-radius: 12px; }
   .marke-symbol { display: none; }
@@ -1697,20 +1715,26 @@ html.dunkel .aktion.teile { background: #e6edf7; }
 
 /* ---- Aufbau wie bei großen Autobörsen: Filter links, Treffer rechts (Computer) / Filter-Fenster (Handy) ---- */
 .filter-fertig { display: none; }
-@media (min-width: 1100px) {
-  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 22px; padding: 0 22px; align-items: start; }
-  /* kein eigener Scrollbereich: Filter scrollt mit der Seite (Mausrad wirkt immer auf die ganze Seite) */
-  .layout > .filter { position: static !important; max-height: none; overflow: visible; margin: 18px 0 0 !important; }
-  .layout > .filter > .filter-knopf { display: none; }
-  .layout > .filter.zu > *:not([hidden]) { display: revert; }
-  [hidden] { display: none !important; }
-  .layout > .filter .fgrid { grid-template-columns: 1fr 1fr !important; }
-  .layout > .filter .breit { grid-column: 1 / -1; }
-  .spalte main, .spalte .empf { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
-  .spalte .info, .spalte .aktive-filter { padding-left: 0 !important; padding-right: 0 !important; }
-  .spalte .suchlinks { margin-left: 0 !important; margin-right: 0 !important; }
-  .nach-oben { display: none !important; }
+/* Aufklapplisten dürfen nie abgeschnitten werden */
+.mw-panel { max-width: min(340px, calc(100vw - 24px)); }
+.mw-panel.rechts { left: auto !important; right: 0; }
+@media (max-width: 700px) {
+  /* Handy: Liste klappt direkt unter dem Feld in voller Breite auf (statt zu schweben und abgeschnitten zu werden) */
+  .mw-panel { position: static !important; width: 100% !important; max-width: none !important; min-width: 0 !important;
+              margin-top: 4px; box-shadow: none !important; }
+  .filter .fgrid > * , .filter .mw-feld, .filter label { min-width: 0; }
+  .filter select, .filter input, .mw > summary { max-width: 100%; }
+  /* geöffnete Liste nimmt die ganze Zeile ein */
+  .filter .fgrid > :has(details.mw[open]), .filter .mw-feld:has(details[open]) { grid-column: 1 / -1; }
+  .filter select { font-size: .88rem; text-overflow: ellipsis; }
 }
+/* Computer: Filter OBEN über den Treffern in voller Breite (nicht mehr als schmale Seitenspalte) */
+@media (min-width: 1100px) {
+  .layout > .filter { margin: 18px 22px 0 !important; }
+  .layout > .filter .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .layout > .filter .breit { grid-column: span 2; }
+}
+[hidden] { display: none !important; }
 @media (max-width: 700px) {
   html.filter-offen, html.filter-offen body { overflow: hidden; }
   .filter:not(.zu) { position: fixed !important; inset: 0; z-index: 1000; margin: 0 !important; border-radius: 0 !important;
@@ -1748,6 +1772,7 @@ try {
     <a class="aktion leise" href="mobilede.html" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a>
   </div>
   <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span></p>
+  <details class="waechter" id="waechter" hidden><summary id="waechter-kopf"></summary><div id="waechter-liste"></div></details>
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 
@@ -1974,6 +1999,7 @@ try {
 __DATEN_LADER__
 <script>
 const ALLE_AUTOS = __DATEN__;
+const WAECHTER = __WAECHTER__;        // Selbstprüfung des letzten Laufs je Reiter
 const ANZAHL = __ANZAHL__;          // Autos online je Reiter (für die Zahlen auf den Reitern)
 const KARTEN_SCHRITT = 40;         // so viele Karten auf einmal, weitere beim Runterscrollen
 let RESTGRUPPEN = [], KARTEN_BEOBACHTER = null;
@@ -2096,6 +2122,32 @@ $_("profile").innerHTML =
   `<div class="marken-reihe modell-reihe">` + Object.keys(PROFILE).filter(id => MARKE_VON(id) === MARKE_JETZT).map(id =>
     `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${PROFILE[id].replace(/ \(.*/, "")} ` +
     `<small>${ANZAHL[id] || 0}</small></button>`).join("") + `</div>`;
+(() => {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const liste = WAECHTER[PROF] || [], z = {};
+  liste.forEach(([art]) => z[art] = (z[art] || 0) + 1);
+  const teile = [];
+  if (z.verschoben) teile.push(`${z.verschoben} in den richtigen Reiter verschoben`);
+  if (z.entfernt) teile.push(`${z.entfernt} falsche entfernt`);
+  if (z.korrigiert) teile.push(`${z.korrigiert} korrigiert`);
+  if (z["prüfen"]) teile.push(`${z["prüfen"]} zum Prüfen`);
+  if (z.warnung) teile.push(`⚠️ ${z.warnung} Warnung`);
+  $_("waechter").hidden = false;
+  $_("waechter-kopf").innerHTML = `🔎 Selbstprüfung: ${teile.length ? teile.join(" · ") : "alles plausibel ✓"}`;
+  const NAME = {verschoben: "↪ verschoben", entfernt: "✕ entfernt", korrigiert: "✎ korrigiert", "prüfen": "? prüfen", warnung: "⚠️ Warnung"};
+  $_("waechter-liste").innerHTML = liste.slice(0, 200).map(([art, text, titel, link]) =>
+    `<div class="w-zeile w-${art === "prüfen" ? "pruefen" : art}"><b>${NAME[art] || art}</b> ` +
+    (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(titel || "Inserat")}</a> – ` : "") + `${esc(text)}</div>`).join("") ||
+    `<div class="w-zeile">Bei diesem Reiter hat die automatische Prüfung nichts gefunden.</div>`;
+  // Ergebnis des Seitentests (Test-Browser vor dem Veröffentlichen)
+  if (!/seitentest=1/.test(location.search)) fetch("seitentest.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(s => {
+    if (!s) return;
+    const kopf = $_("waechter-kopf");
+    if (s.ok) { kopf.innerHTML += " · Seitentest ✓"; return; }
+    kopf.innerHTML += ` · ⚠️ Seitentest: ${s.probleme.length} Problem${s.probleme.length > 1 ? "e" : ""}`;
+    $_("waechter-liste").insertAdjacentHTML("afterbegin", s.probleme.map(p => `<div class="w-zeile w-warnung"><b>⚠️ Seitentest</b> ${esc(p)}</div>`).join(""));
+  }).catch(() => {});
+})();
 function ladeSchleier() {
   if (document.querySelector(".lade-schleier")) return false;
   document.body.insertAdjacentHTML("beforeend", `<div class="lade-schleier"></div>`);
@@ -2390,6 +2442,13 @@ function quelleText() {
 $("f-zustand").innerHTML = ZUSTAENDE.map(z =>
   `<span class="chip an" data-z="${esc(z)}">${esc(z)}</span>`).join("");
 
+// Aufklappliste nach links ausrichten, wenn sie rechts über den Rand ginge
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.classList || !d.classList.contains("mw") || !d.open) return;
+  const p = d.querySelector(".mw-panel"); if (!p) return;
+  p.classList.remove("rechts");
+  if (p.getBoundingClientRect().right > document.documentElement.clientWidth - 6) p.classList.add("rechts");
+}, true);
 // ---- Filter merken (bleiben beim nächsten Öffnen erhalten) ----
 const MOTOR_PROFILE = ["s4b8", "s4b9", "s5_8t", "s5b9"];
 const FELDER = ["f-suche", "f-sort", "f-fotos", "f-smart", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
