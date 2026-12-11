@@ -24,7 +24,21 @@ def _karten(h: str) -> dict:
 
 
 def suchen(melde=print):
-    pfad = f"{BASIS}/sok/{profile.F('marke')}/{profile.F('modell')}"
+    # BMW: eigene Seiten je Motor (/sok/bmw/535, /sok/bmw/540) statt der ganzen 5er-Reihe
+    modelle = ["535", "540"] if profile.FAMILIE == "bmw5" else [profile.F("modell")]
+    alle, teil = [], None
+    for modell in modelle:
+        try:
+            alle += _suchen(f"{BASIS}/sok/{profile.F('marke')}/{modell}", melde)
+        except Teilergebnis as t:
+            alle += t.funde
+            teil = t
+    if teil:
+        raise Teilergebnis(teil.args[0], alle)
+    return alle
+
+
+def _suchen(pfad, melde):
     h = abrufen(pfad)
     g = re.search(r'data-total="(\d+)"', h)
     gesamt = int(g.group(1)) if g else 0
