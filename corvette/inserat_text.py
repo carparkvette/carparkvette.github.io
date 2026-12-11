@@ -137,10 +137,23 @@ def text_aus_seite(quelle: str, h: str) -> tuple[str, list[str]]:
             text = _laengster(text, _meta(h))
     if quelle == "autoscout24":
         try:
-            daten = flight_text(h) or h
-            ausst = list(dict.fromkeys(re.findall(r'"as24":\[[^\]]*?"name":"([^"]+)"', daten)))
+            # neues Format (seit 2026): alles im Block __NEXT_DATA__ -> listingDetails
+            from .seiten.werkzeug import json_aus_skript
+            ld = json_aus_skript(h)["props"]["pageProps"]["listingDetails"]
+            fz = ld.get("vehicle") or {}
+            besch = _saeubern(ld.get("description") or "")
+            text = _laengster(text, besch)
+            ausst = [x.get("id") for liste in (fz.get("equipment") or {}).values() if isinstance(liste, list)
+                     for x in liste if isinstance(x, dict) and isinstance(x.get("id"), str)]
+            farbe = fz.get("bodyColorOriginal") or fz.get("bodyColor")
+            if farbe:
+                text = f"Außenfarbe: {farbe}{' (' + fz['bodyColor'] + ')' if fz.get('bodyColor') and fz['bodyColor'] != farbe else ''}\n{text}"
         except Exception:  # noqa: BLE001
-            pass
+            try:
+                daten = flight_text(h) or h
+                ausst = list(dict.fromkeys(re.findall(r'"as24":\[[^\]]*?"name":"([^"]+)"', daten)))
+            except Exception:  # noqa: BLE001
+                pass
     return text[:MAX_ZEICHEN], ausst[:120]
 
 
@@ -245,7 +258,7 @@ def km_alle(db) -> dict:
     return erg
 
 
-TEXT_VERSION = 2   # 2 = eigene Beschreibung statt längstem Text der Seite (12/2026)
+TEXT_VERSION = 3   # 2 = eigene Beschreibung statt längstem Text der Seite; 3 = AutoScout24 neues Seitenformat (12/2026)
 
 
 def _alte_verwerfen(db):
@@ -255,6 +268,11 @@ def _alte_verwerfen(db):
         # bis 12/2026 konnte bei vielen Seiten der Text einer ÄHNLICHEN Anzeige gespeichert sein -> neu lesen
         db.execute("DELETE FROM inserat_text WHERE schluessel IN (SELECT schluessel FROM fahrzeuge WHERE quelle NOT IN "
                    "('uscartrader', 'bazos_cz', 'bazos_sk', 'bytbil'))")
+        db.execute("INSERT INTO text_version VALUES (?)", (TEXT_VERSION,))
+        db.commit()
+    elif v < 3:
+        # AutoScout24 hatte das Seitenformat geändert: Beschreibung, Ausstattung und Farbe fehlten -> neu lesen
+        db.execute("DELETE FROM inserat_text WHERE schluessel IN (SELECT schluessel FROM fahrzeuge WHERE quelle='autoscout24')")
         db.execute("INSERT INTO text_version VALUES (?)", (TEXT_VERSION,))
         db.commit()
 

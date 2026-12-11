@@ -571,6 +571,14 @@ def _hero_bilder():
     return json.dumps(daten, ensure_ascii=False).replace("</", "<\\/")
 
 
+def _deutsch(ue) -> str:
+    """Deutsche Übersetzung eines Inserats (oder '')."""
+    try:
+        return f"{ue[1] or ''}\n" + "\n".join(ue[2] or []) if ue and ue[0] not in ("de", "?") else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     pausen = datenbank.pausen(db)
@@ -623,9 +631,11 @@ def erzeugen(db) -> str:
             "c5g": z["c5_grund"] or "", "art": z["art"] or "", "ae": z["auktion_ende"] or "", "os": z["online_seit"] or "", "ps": z["ps"],
             "d": luftlinie_km(z["lat"], z["lon"]),
             "ko": [round(z["lat"], 3), round(z["lon"], 3)] if z["lat"] is not None and z["lon"] is not None else None,
-            "fa": ausstattung.farbe(z["farbe"], z["titel"], text),
+            "fa": ausstattung.farbe(z["farbe"], z["titel"], text, _deutsch(uebers.get(z["schluessel"]))),
             "ge": ausstattung.getriebe(z["getriebe"], z["titel"], text, z["variante"]),
-            "au": ausstattung.ausstattung(z["titel"], text, z["profil"] or "c5"),
+            "au": ausstattung.ausstattung(z["titel"], text, z["profil"] or "c5", liste, _deutsch(uebers.get(z["schluessel"]))),
+            # weiß man genug über das Auto, um "hat X nicht" zu sagen? (Beschreibung oder Ausstattungsliste vorhanden)
+            "ai": len(text) >= 250 or len(liste) >= 5,
             "ak": ausstattung.angebotsart(z["art"]),
             "um": umbau(z["titel"] or "", text, z["profil"] or "c5"),
             "imp": bewertung.import_kosten(z["land"], z["preis_eur"], z["quelle"], z["baujahr"]),
@@ -1387,6 +1397,8 @@ VORLAGE = r"""<!DOCTYPE html>
   .mw-liste .chip small { margin-left: auto; color: #9ca3af; opacity: 1; }
   .mw-schnell { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 4px 8px; border-bottom: 1px solid #f0f1f4; margin-bottom: 4px; }
   .mw-schnell button { border: 1px solid #d1d5db; background: #f9fafb; border-radius: 999px; padding: 5px 10px; font-size: .8rem; cursor: pointer; color: inherit; }
+  .mw-unbek { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--linie, #ddd); font-size: 12px; opacity: .85; }
+  .mw-unbek select { margin-top: 4px; width: 100%; }
   .mw-fertig { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 8px; padding: 9px; font-weight: 700;
                background: var(--akzent, #d1091c); color: #fff; cursor: pointer; font-size: .9rem; }
   @media (min-width: 701px) { .mw-fertig { display: none; } }
@@ -1961,7 +1973,8 @@ try {
     <div class="fgrid">
       <div class="mw-feld" id="farbe-box-feld"><span class="mw-titel">Farbe</span>
         <details class="mw" id="farbe-box"><summary><span id="farbe-text">Alle Farben</span></summary>
-          <div class="mw-panel"><div class="mw-liste" id="f-farbe"></div><button type="button" class="mw-fertig">Fertig</button></div>
+          <div class="mw-panel"><div class="mw-liste" id="f-farbe"></div><label class="mw-unbek">Autos, deren Farbe nicht erkannt wurde (<span id="fa-unbek-n">0</span>):
+            <select id="f-fa-unbek"><option value="">trotzdem zeigen</option><option value="aus">ausblenden</option></select></label><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div>
       <div class="mw-feld" id="zustand-box-feld"><span class="mw-titel">Zustand</span>
         <details class="mw" id="zustand-box"><summary><span id="zustand-text">Alle Zustände</span></summary>
@@ -1980,7 +1993,8 @@ try {
         </select></label>
       <div id="ausst-gruppe" class="breit-feld"><div class="mw-feld" id="ausst-box-feld"><span class="mw-titel">Muss haben <small class="fg-hinweis">(alle angehakten)</small></span>
         <details class="mw" id="ausst-box"><summary><span id="ausst-text">egal</span></summary>
-          <div class="mw-panel"><div class="mw-liste" id="f-ausst"></div><button type="button" class="mw-fertig">Fertig</button></div>
+          <div class="mw-panel"><div class="mw-liste" id="f-ausst"></div><label class="mw-unbek">Autos ohne Beschreibung/Ausstattungsliste (<span id="au-unbek-n">0</span>):
+            <select id="f-au-unbek"><option value="">trotzdem zeigen</option><option value="aus">ausblenden</option></select></label><button type="button" class="mw-fertig">Fertig</button></div>
         </details></div></div>
     </div>
     <h4 class="fg-unter">🌍 Woher</h4>
@@ -2478,6 +2492,8 @@ function mitAnzahl(id, feld, ohneText) {
     `<span class="chip aus" data-${feld}="${esc(w)}">${w === "-" ? ohneText : esc(w)} <small>${z[w]}</small></span>`).join("");
 }
 mitAnzahl("f-farbe", "fa", "Farbe unbekannt");
+$("fa-unbek-n").textContent = AUTOS.filter(a => !a.fa).length;
+$("au-unbek-n").textContent = AUTOS.filter(a => a.ai === false).length;
 mitAnzahl("f-getriebe", "ge", "unbekannt");
 mitAnzahl("f-art", "ak", "keine Angabe");
 // Gewählte Werte eines Dropdowns (data-Attribut)
@@ -2536,7 +2552,7 @@ document.addEventListener("toggle", e => {
 const MOTOR_PROFILE = ["s4b8", "s4b9", "s5_8t", "s5b9"];
 const FELDER = ["f-suche", "f-sort", "f-fotos", "f-smart", "f-auktion", "f-dmax", "f-c5", "f-umbau", "f-jvon", "f-jbis",
                 "f-pmax", "f-kmmax", "f-status", "f-pmin",
-                "f-pbasis", "f-deal", "f-paket", "f-punkte", "f-motor", "f-fl"];
+                "f-pbasis", "f-deal", "f-paket", "f-punkte", "f-motor", "f-fl", "f-fa-unbek", "f-au-unbek"];
 if (MOTOR_PROFILE.includes(PROF)) { $("motor-feld").hidden = false; $("fl-feld").hidden = false; }
 function laden() {
   try {
@@ -2601,6 +2617,8 @@ function zeigen() {
   const pfeld = $("f-pbasis").value === "dp" ? "dp" : "e", deal = $("f-deal").value;
   const faAn = new Set(gewaehlt("fa")), geAn = new Set(gewaehlt("ge")), akAn = new Set(gewaehlt("ak"));
   const passt = (menge, wert) => !menge.size || menge.has(wert || "-");
+  // Autos, über die man zu wenig weiß, fallen nicht einfach heraus (einstellbar im Auswahlfeld)
+  const faUnbek = $("f-fa-unbek").value !== "aus", auUnbek = $("f-au-unbek").value !== "aus";
   const paket = $("f-paket").value, punkteMin = +$("f-punkte").value || 0;
   const paketPasst = a => {
     if (PROF !== "c7z06" || !paket) return true;
@@ -2613,8 +2631,8 @@ function zeigen() {
   let liste = AUTOS.filter(a => ANSICHT === "merk" ? !!MERK[a.k] : !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && !(SMART_MODUS() === "aus" && SMART[a.k]) &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
-    passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
-    ausst.every(x => a.au.includes(x)) &&
+    (passt(faAn, a.fa) || (!a.fa && faUnbek)) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
+    (ausst.every(x => a.au.includes(x)) || (!a.ai && auUnbek)) &&
     paketPasst(a) && (!punkteMin || ((a.zx && a.zx.pt) || 0) >= punkteMin) &&
     (!laenderAn.size || laenderAn.has(a.la)) &&
     ($("f-auktion").value === "" || ($("f-auktion").value === "aus" ? a.ak !== "Auktion" : a.ak === "Auktion")) &&
@@ -2654,6 +2672,14 @@ function zeigen() {
     "ausst": (a, b) => ((b.zx && b.zx.pt) || 0) - ((a.zx && a.zx.pt) || 0) || ohne(a.e, 1e12) - ohne(b.e, 1e12),
   }[$("f-sort").value] || ((a, b) => ohne(a.e, 1e12) - ohne(b.e, 1e12));
   liste.sort(sort);
+  let nSicher = -1;
+  // Bei Farb-/Ausstattungsfilter: sicher passende Autos zuerst, die ohne Angabe danach
+  if (faAn.size || ausst.length) {
+    const sicher = a => (!faAn.size || faAn.has(a.fa || "-")) && ausst.every(x => a.au.includes(x));
+    const s = liste.filter(sicher);
+    nSicher = new Set(s.map(a => a.gr)).size;
+    liste = s.concat(liste.filter(a => !sicher(a)));
+  }
 
   // Dasselbe Auto auf mehreren Seiten -> eine Karte mit Reitern.
   // Reihenfolge der Karten = bestes Angebot der Gruppe laut Sortierung.
@@ -2665,6 +2691,7 @@ function zeigen() {
   $("gesamt").textContent = `${zahl(online)} online`;
   const mehrfach = [...gruppen.values()].filter(g => g.length > 1).length;
   $("info").textContent = `${zahl(gruppen.size)} Autos` + (mehrfach ? ` · ${mehrfach} auf mehreren Seiten` : "");
+  if (nSicher >= 0 && nSicher < gruppen.size) $("info").textContent += ` · davon ${zahl(nSicher)} sicher passend (oben), Rest ohne Angabe`;
   const alle = [...gruppen.values()];
   RESTGRUPPEN = alle.slice(KARTEN_SCHRITT);
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
@@ -4834,7 +4861,8 @@ function filterStandard(f) {
 }
 const FILTER_NAMEN = {"f-suche": "Suche", "f-pmax": "Preis bis", "f-pmin": "Preis ab", "f-kmmax": "km bis", "f-jvon": "Baujahr ab",
   "f-jbis": "Baujahr bis", "f-auktion": "Auktionen", "f-pbasis": "Preis", "f-deal": "Markt", "f-c5": "Modell", "f-umbau": "Umbauten",
-  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-smart": "Smart-Filter", "f-paket": "Paket", "f-punkte": "Punkte ab", "f-motor": "Motor", "f-fl": "Facelift"};
+  "f-dmax": "Entfernung bis", "f-status": "Anzeigen", "f-fotos": "Fotos", "f-smart": "Smart-Filter", "f-paket": "Paket", "f-punkte": "Punkte ab", "f-motor": "Motor", "f-fl": "Facelift",
+  "f-fa-unbek": "Farbe unbekannt", "f-au-unbek": "ohne Beschreibung"};
 function aktiveFilter() {
   const box = document.getElementById("aktive-filter");
   if (!box || !box.insertAdjacentHTML) return;
