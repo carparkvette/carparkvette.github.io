@@ -21,6 +21,10 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 # Adresse sieht nach S4 B8 / B8.5 / 3.0 TFSI aus
 URL_PASST = re.compile(r"b8|(?<![a-z])s4(?![0-9])|3-0-?t(?:fsi)?\b|3-0t|30-tfsi|30tfsi|3-0l-v6|ea837|8k-|cgxc|ccba|caka", re.I)
+# Adresse sieht nach Corvette C5 / C6 / C7 (Z06) aus
+URL_VETTE = re.compile(r"corvette|(?<![a-z0-9])c[567](?![0-9])|z06|(?<![a-z0-9])ls[1-9](?![0-9])|(?<![a-z0-9])lt4(?![0-9])", re.I)
+URL_MUSTER = {"s4": URL_PASST, "vette": URL_VETTE,
+              "beide": re.compile(URL_PASST.pattern + "|" + URL_VETTE.pattern, re.I)}
 URL_NEIN = re.compile(r"b9|b10|bmw|porsche|mercedes|/blog|/news|/category|/brand|/tag/|/kategorie|\.(?:jpg|png|pdf)$", re.I)
 
 
@@ -55,9 +59,10 @@ def robots(host: str):
     return r, karten
 
 
-def produkt_adressen(host: str, max_karten: int = 40, max_sekunden: int = 150, melde=print) -> list:
+def produkt_adressen(host: str, max_karten: int = 40, max_sekunden: int = 150, melde=print, fokus: str = "s4") -> list:
     """Alle passenden Produkt-Adressen aus den Sitemaps."""
     regeln, karten = robots(host)
+    muster = URL_MUSTER[fokus]
     offen, gesehen, adressen, beginn = list(karten), set(), [], time.time()
     while offen and len(gesehen) < max_karten and time.time() - beginn < max_sekunden:
         k = offen.pop(0)
@@ -78,11 +83,12 @@ def produkt_adressen(host: str, max_karten: int = 40, max_sekunden: int = 150, m
             unter.sort(key=lambda u: 0 if re.search(r"product|produkt|artikel|item", u, re.I) else 1)
             offen += unter
         else:
-            adressen += [u for u in locs if URL_PASST.search(u.split("?")[0].rsplit("/", 2)[-2] + "/" + u.split("?")[0].rsplit("/", 1)[-1])
+            adressen += [u for u in locs if muster.search(u.split("?")[0].rsplit("/", 2)[-2] + "/" + u.split("?")[0].rsplit("/", 1)[-1])
                          and not URL_NEIN.search(u) and regeln.can_fetch("*", u)]
     # zuerst Adressen mit "b8" (am sichersten), dann 3.0T, dann der Rest
     adressen = list(dict.fromkeys(adressen))
-    adressen.sort(key=lambda u: 0 if "b8" in u.lower() else 1 if re.search(r"3-0|30-?tfsi|ea837", u, re.I) else 2)
+    adressen.sort(key=lambda u: 0 if re.search(r"b8|(?<![a-z0-9])c[56](?![0-9])|z06", u, re.I)
+                  else 1 if re.search(r"3-0|30-?tfsi|ea837|corvette", u, re.I) else 2)
     return adressen
 
 
@@ -168,9 +174,10 @@ def produkt_lesen(url: str) -> dict | None:
     }
 
 
-def katalog(host: str, max_seiten: int = 300, pause: float = 0.8, max_sekunden: int = 900, melde=print) -> list:
+def katalog(host: str, max_seiten: int = 300, pause: float = 0.8, max_sekunden: int = 900, melde=print,
+            fokus: str = "s4") -> list:
     beginn = time.time()
-    adressen = produkt_adressen(host, melde=melde)
+    adressen = produkt_adressen(host, melde=melde, fokus=fokus)
     if len(adressen) > max_seiten:
         melde(f"    {host}: {len(adressen)} passende Adressen – nur die ersten {max_seiten}")
         adressen = adressen[:max_seiten]

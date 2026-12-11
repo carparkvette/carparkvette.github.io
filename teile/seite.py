@@ -75,11 +75,14 @@ code { background:#facc15; color:#111; padding:1px 6px; border-radius:5px; font-
 </head>
 <body>
 <header>
-  <h1>🔧 Teile-Finder · Audi S4 B8 <span class="unter">(Prototyp)</span></h1>
+  <h1>🔧 Teile-Finder · Audi S4 B8 &amp; Corvette</h1>
   <div class="unter" id="stand"></div>
   <div class="tabs">
     <button class="tab an" data-m="vfl">🚗 S4 B8 Avant · Vorfacelift<small>2009–2012</small></button>
     <button class="tab" data-m="fl">✨ S4 B8.5 Limousine · Facelift<small>2013–2016</small></button>
+    <button class="tab" data-m="c5">🏁 Corvette C5<small>1997–2004 · LS1/LS6</small></button>
+    <button class="tab" data-m="c6">🏁 Corvette C6<small>2005–2013 · LS2/LS3/LS7</small></button>
+    <button class="tab" data-m="c7z06">🏁 Corvette C7 Z06<small>2015–2019 · LT4</small></button>
   </div>
   <div class="leiste">
     <input type="search" id="suche" placeholder="Suchen: z. B. Downpipe, Pulley, Nockenwelle, Milltek …">
@@ -96,9 +99,9 @@ code { background:#facc15; color:#111; padding:1px 6px; border-radius:5px; font-
   <div class="leiste" style="margin-top:8px">
     <select id="zustand"><option value="">Neu & gebraucht</option><option value="neu">Nur neu</option><option value="geb">Nur gebraucht</option></select>
     <label class="schalter"><input type="checkbox" id="carbon"> Nur Carbon</label>
-    <label class="schalter"><input type="checkbox" id="genau"> Nur „S4 B8“ ausdrücklich genannt</label>
+    <label class="schalter"><input type="checkbox" id="genau"> <span id="genauText">Nur „S4 B8“ ausdrücklich genannt</span></label>
     <label class="schalter"><input type="checkbox" id="lieferbar" checked> Nur lieferbar</label>
-    <label class="schalter"><input type="checkbox" id="karosse" checked> <span id="karosseText">Nur-Limousine-Teile ausblenden</span></label>
+    <label class="schalter" id="karosseBox"><input type="checkbox" id="karosse" checked> <span id="karosseText">Nur-Limousine-Teile ausblenden</span></label>
     <label class="schalter"><input type="checkbox" id="nurAktion"> 🏷️ Nur Aktion/Rabatt</label>
   </div>
   <div class="chips" id="kats"></div>
@@ -120,7 +123,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FLAGGE = {US:"🇺🇸", PL:"🇵🇱", DE:"🇩🇪", UK:"🇬🇧", GB:"🇬🇧", NL:"🇳🇱", CA:"🇨🇦"};
 const euro = n => n == null ? "–" : n.toLocaleString("de-DE") + " €";
+const VETTE = {c5: "C5", c6: "C6", c7z06: "C7 Z06"};
 let modell = "vfl", kat = "", anzahl = 60;
+try { const m = (location.hash.slice(1) || localStorage.getItem("teileModell") || ""); if (m in VETTE || m === "fl" || m === "vfl") modell = m; } catch (e) {}
 
 $("stand").textContent = `Stand: ${D.zeit} · ${T.length.toLocaleString("de-DE")} passende Teile aus ${D.shops.filter(s => s.ok).length} Shops`;
 for (const s of [...new Set(T.map(t => t.s))].sort()) $("shop").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`);
@@ -138,9 +143,9 @@ function basis() {
   return T.filter(t => t[modell]
     && (!$("carbon").checked || t.ca)
     && (!$("zustand").value || ($("zustand").value === "geb") === !!t.geb)
-    && (!$("genau").checked || t.pa === "s4")
+    && (!$("genau").checked || (VETTE[modell] ? t.pa === "vette" : t.pa === "s4"))
     && (!$("lieferbar").checked || t.v)
-    && (!$("karosse").checked || t.ka !== (modell === "vfl" ? "limo" : "avant"))
+    && (VETTE[modell] || !$("karosse").checked || t.ka !== (modell === "vfl" ? "limo" : "avant"))
     && (!$("nurAktion").checked || t.ak || t.alt)
     && (!$("shop").value || t.s === $("shop").value)
     && (!$("marke").value || t.m === $("marke").value)
@@ -171,7 +176,7 @@ function zeigen() {
 }
 // Empfohlen: ausdrücklich für S4 B8, lieferbar, mit Bild, Tuning-Kategorien vor Kleinkram, dann teurere (größere) Teile
 const WICHTIG = {"Kompressor & Ansaugung": 3, "Auspuff": 3, "Software": 3, "Felgen & Räder": 2, "Fahrwerk": 2, "Bremsen": 2, "Carbon & Exterieur": 3, "Motor intern": 2, "Getriebe & Antrieb": 2};
-const empf = t => (t.pa === "s4" ? 4 : 0) + (t.img ? 2 : 0) + (WICHTIG[t.k] || 0) + (t.ca ? 2 : 0) + (t.alt ? 1 : 0) + Math.min(3, Math.log10(Math.max(1, t.e || 1)));
+const empf = t => (t.pa === "s4" || t.pa === "vette" ? 4 : 0) + (t.img ? 2 : 0) + (WICHTIG[t.k] || 0) + (t.ca ? 2 : 0) + (t.alt ? 1 : 0) + Math.min(3, Math.log10(Math.max(1, t.e || 1)));
 const rabatt = t => t.alt ? (1 - t.p / t.alt) : 0;
 
 function karte(t) {
@@ -180,6 +185,8 @@ function karte(t) {
   if (t.ca) pills.push(`<span class="pill p-carbon">◼ Carbon</span>`);
   pills.push(t.pa === "s4" ? `<span class="pill p-ok" title="${esc(t.pg)}">✔ S4 B8 genannt</span>` :
              t.pa === "rad" ? `<span class="pill p-motor" title="${esc(t.pg)}">🛞 5x112 – Größe/ET prüfen</span>` :
+             t.pa === "vette" ? `<span class="pill p-ok" title="${esc(t.pg)}">✔ ${["c5", "c6", "c7z06"].filter(f => t[f]).map(f => VETTE[f]).join(" / ")} genannt</span>` :
+             t.pa === "vmotor" ? `<span class="pill p-motor" title="${esc(t.pg)}">⚙️ Motor passt – im Shop prüfen</span>` :
              `<span class="pill p-motor" title="${esc(t.pg)}">⚙️ 3.0-TFSI-Motor</span>`);
   if (t.auktion) pills.push(`<span class="pill p-warn">🔨 Auktion</span>`);
   if (t.vb) pills.push(`<span class="pill">VB</span>`);
@@ -187,7 +194,7 @@ function karte(t) {
   if (t.vfl && !t.fl) pills.push(`<span class="pill">nur Vorfacelift</span>`);
   if (t.fl && !t.vfl) pills.push(`<span class="pill">nur Facelift</span>`);
   const meins = modell === "vfl" ? "avant" : "limo";
-  if (t.ka) pills.push(t.ka === meins ? `<span class="pill p-ok">${t.ka === "avant" ? "Avant" : "Limousine"}</span>` : `<span class="pill p-warn">⚠️ nur ${t.ka === "avant" ? "Avant" : "Limousine"}</span>`);
+  if (t.ka && !VETTE[modell]) pills.push(t.ka === meins ? `<span class="pill p-ok">${t.ka === "avant" ? "Avant" : "Limousine"}</span>` : `<span class="pill p-warn">⚠️ nur ${t.ka === "avant" ? "Avant" : "Limousine"}</span>`);
   if (t.ak && AKT[t.s]) { const c = AKT[t.s].find(a => a.code); pills.push(`<span class="pill p-sale" title="${esc(AKT[t.s].map(a => a.text).join(" · "))}">🏷️ ${c ? "Code " + esc(c.code) : "Aktion im Shop"}</span>`); }
   if (t.abe) pills.push(`<span class="pill p-ok" title="Im Text wird ABE/ECE/TÜV/Gutachten erwähnt – bitte im Shop prüfen">📄 ABE/ECE erwähnt</span>`);
   if (t.renn) pills.push(`<span class="pill p-warn" title="Hersteller: nur für Rennstrecke/Off-Road">🏁 laut Hersteller nur Rennstrecke</span>`);
@@ -208,12 +215,16 @@ function karte(t) {
     </div></article>`;
 }
 
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("an", x === b));
-  modell = b.dataset.m; anzahl = 60;
+function modellSetzen(m) {
+  modell = m; anzahl = 60;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("an", x.dataset.m === m));
   $("karosseText").textContent = modell === "vfl" ? "Nur-Limousine-Teile ausblenden" : "Nur-Avant-Teile ausblenden";
-  zeigen();
-});
+  $("karosseBox").hidden = !!VETTE[modell];
+  $("genauText").textContent = VETTE[modell] ? `Nur „${VETTE[modell]}“ ausdrücklich genannt` : "Nur „S4 B8“ ausdrücklich genannt";
+  try { localStorage.setItem("teileModell", m); } catch (e) {}
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { modellSetzen(b.dataset.m); zeigen(); });
+modellSetzen(modell);
 $("kats").onclick = e => { const c = e.target.closest(".chip"); if (c) { kat = c.dataset.k; anzahl = 60; zeigen(); } };
 for (const id of ["zustand", "suche", "sort", "shop", "marke", "carbon", "genau", "lieferbar", "karosse", "nurAktion"]) $(id).addEventListener("input", () => { anzahl = 60; zeigen(); });
 $("mehrLaden").onclick = () => { anzahl += 60; zeigen(); };

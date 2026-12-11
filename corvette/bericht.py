@@ -1503,7 +1503,7 @@ try {
   <nav class="profile" id="profile"></nav>
   <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span>
      <button type="button" class="neu-laden" onclick="location.reload()">🔄 neu laden</button>
-     <a class="neu-laden" href="teile.html" style="text-decoration:none">🔧 Teile-Finder S4</a>
+     <a class="neu-laden" href="teile.html" style="text-decoration:none">🔧 Teile-Finder</a>
      <a class="neu-laden" href="mobilede.html" style="text-decoration:none" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a></p>
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>

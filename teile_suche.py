@@ -1,7 +1,7 @@
-"""Teile-Finder Audi S4 B8 / B8.5.
+"""Teile-Finder Audi S4 B8 / B8.5 und Corvette C5 / C6 / C7 Z06.
 
 Lädt die Kataloge vieler Tuning-Shops, behält nur Teile, die auf den S4 B8 / B8.5
-passen, sortiert sie in Kategorien, liest Aktionen/Rabattcodes und baut teile.html.
+oder eine der Corvettes passen, sortiert sie in Kategorien, liest Aktionen/Rabattcodes und baut teile.html.
 
 Aufruf:  python teile_suche.py              (alle Shops)
          python teile_suche.py --aus-cache  (gespeicherte Kataloge neu auswerten)
@@ -19,13 +19,14 @@ from datetime import datetime
 from pathlib import Path
 
 from corvette.waehrung import in_euro
-from teile import aktionen, kategorien, marktplaetze, passform, seite, shopify, sitemap
+from teile import aktionen, kategorien, marktplaetze, passform, passform_vette, seite, shopify, sitemap
 
 ORDNER = Path(__file__).parent
 DATEN = ORDNER / "daten" / "teile.json"
 ROH = ORDNER / "daten" / "teile_roh"   # Shop-Kataloge (zum Neu-Auswerten ohne erneutes Laden)
 
-# (Domain, Name, Land, Art, Grenze)   Art: shopify = /products.json (Grenze = Seiten à 250)
+# (Domain, Name, Land, Art, Grenze[, Fokus])   Fokus (nur Sitemap-Shops): "s4" (Standard), "vette", "beide"
+#                                    Art: shopify = /products.json (Grenze = Seiten à 250)
 #                                           sitemap = Sitemap + Produktseiten (Grenze = max. Produktseiten)
 SHOPS = [
     # --- USA: Audi/VW-Tuning ---
@@ -38,7 +39,7 @@ SHOPS = [
     ("neuspeed.com", "NEUSPEED", "US", "shopify", 20),
     ("www.034motorsport.com", "034Motorsport", "US", "sitemap", 400),
     ("jhmotorsports.com", "JHM", "US", "sitemap", 300),
-    ("modbargains.com", "ModBargains", "US", "sitemap", 400),
+    ("modbargains.com", "ModBargains", "US", "sitemap", 600, "beide"),
     ("www.achtuning.com", "ACHTuning", "US", "sitemap", 300),
     ("www.awesomegti.com", "Awesome GTI", "UK", "sitemap", 300),
     ("www.maperformance.com", "MAPerformance", "US", "shopify", 80),
@@ -46,20 +47,34 @@ SHOPS = [
     ("maxtondesign.com", "Maxton Design", "PL", "shopify", 60),
     ("karbelcarbon.com", "Karbel Carbon", "US", "shopify", 20),
     ("autotecknic.com", "AutoTecknic", "US", "shopify", 40),
-    ("www.eventuri.net", "Eventuri", "UK", "sitemap", 150),
+    ("www.eventuri.net", "Eventuri", "UK", "sitemap", 150, "beide"),
     # --- Auspuff ---
-    ("www.milltekcorp.com", "Milltek (USA)", "US", "sitemap", 300),
-    ("www.supersprint.com", "Supersprint", "IT", "sitemap", 300),
-    ("www.armytrix.com", "Armytrix", "TW", "sitemap", 150),
+    ("www.milltekcorp.com", "Milltek (USA)", "US", "sitemap", 400, "beide"),
+    ("www.supersprint.com", "Supersprint", "IT", "sitemap", 400, "beide"),
+    ("www.armytrix.com", "Armytrix", "TW", "sitemap", 250, "beide"),
     # --- Motor, Kühlung, Antrieb ---
     ("csfrace.com", "CSF Racing", "US", "shopify", 20),
-    ("www.mishimoto.com", "Mishimoto", "US", "sitemap", 200),
+    ("www.mishimoto.com", "Mishimoto", "US", "sitemap", 350, "beide"),
     ("southbendclutch.com", "South Bend Clutch", "US", "shopify", 20),
     ("www.forgemotorsport.com", "Forge Motorsport", "US", "sitemap", 200),
     ("bulletproofautomotive.com", "Bulletproof Automotive", "UK", "sitemap", 200),
     ("www.eurodyne.ca", "Eurodyne", "CA", "sitemap", 100),
     # --- Fahrwerk & Bremsen ---
     ("hg-motorsport.de", "HG Motorsport", "DE", "sitemap", 200),
+    # --- Audi: weitere Tuner (neu 12/2026) ---
+    ("www.urotuning.com", "UroTuning", "US", "shopify", 140),
+    ("www.revozport.com", "Revozport", "HK", "shopify", 20),
+    ("burgertuning.com", "Burger Motorsports", "US", "shopify", 20),
+    ("www.vorsteiner.com", "Vorsteiner", "US", "shopify", 20),
+    # --- Corvette C5 / C6 / C7 Z06 ---
+    ("www.mamotorworks.com", "Mid America Motorworks", "US", "shopify", 80),
+    ("www.westcoastcorvette.com", "West Coast Corvette", "US", "shopify", 20),
+    ("www.corsaperformance.com", "Corsa Performance", "US", "shopify", 20),
+    ("www.americanracingheaders.com", "American Racing Headers", "US", "shopify", 20),
+    ("www.speedinc.com", "Speed Inc", "US", "shopify", 20),
+    ("www.corvettecentral.com", "Corvette Central", "US", "sitemap", 400, "vette"),
+    ("www.lingenfelter.com", "Lingenfelter", "US", "sitemap", 300, "vette"),
+    ("www.rpidesigns.com", "RPIDesigns", "US", "sitemap", 300, "vette"),
     # --- Marktplätze (oft gebraucht) ---
     ("kleinanzeigen.de", "Kleinanzeigen", "DE", "kleinanzeigen", 0),
     ("ebay", "eBay", "DE", "ebay", 0),
@@ -85,8 +100,13 @@ def _teil(titel, typ, tags, beschreibung, *, id_, shop, land, link, bild, preis,
             and not re.search(r"\bbmw\b|mercedes|\bvw\b|golf|porsche|\bmini\b", titel, re.I):
         # Felge mit Audi-Lochkreis 5x112 – passt grundsätzlich, Einpresstiefe/Größe prüfen
         pf = {"passt": "rad", "vfl": True, "fl": True, "karosse": "", "grund": "Lochkreis 5x112 wie beim S4 – Größe/Einpresstiefe prüfen"}
-    if not pf or not preis or preis <= 1:
+    pv = passform_vette.pruefen(titel, tags + ([url_text] if url_text else []), typ, beschreibung)
+    if pf and pv and pf["passt"] != "s4":
+        pf = None   # Corvette-Teil mit "3.0"/5x112 im Text – nicht für den S4
+    if not (pf or pv) or not preis or preis <= 1:
         return None
+    if not pf:
+        pf = {"passt": "vette" if pv["genau"] else "vmotor", "vfl": False, "fl": False, "karosse": "", "grund": pv["grund"]}
     hin = kategorien.hinweise(titel, beschreibung)
     if gebraucht is not None:
         hin["gebraucht"] = gebraucht
@@ -97,6 +117,7 @@ def _teil(titel, typ, tags, beschreibung, *, id_, shop, land, link, bild, preis,
         "alt": alt if alt and alt > preis else None, "v": lieferbar, "n": varianten,
         "k": kat, "m": marke, "typ": typ,
         "pa": pf["passt"], "vfl": pf["vfl"], "fl": pf["fl"], "ka": pf["karosse"], "pg": pf["grund"],
+        **{f: 1 for f in (pv["fz"] if pv else [])},
         "ca": hin["carbon"], "abe": hin["abe"], "renn": hin["renn"], "geb": hin["gebraucht"],
         "eu": land in EU, "b": (urllib.parse.unquote(beschreibung) if beschreibung.count("%20") > 3 else beschreibung)[:260], "neu": neu, "o": ort, **(extra or {}),
     }
@@ -135,7 +156,8 @@ def aus_seite(p, domain, shop, land):
 
 
 def shop_laden(eintrag, cache=False):
-    domain, name, land, art, grenze = eintrag
+    domain, name, land, art, grenze, *rest = eintrag
+    fokus = rest[0] if rest else "s4"
     t, roh = time.time(), ROH / f"{domain}.json"
     meldungen = []
     try:
@@ -161,7 +183,7 @@ def shop_laden(eintrag, cache=False):
                 w = shopify.waehrung_aus(start, STANDARD_WAEHRUNG.get(land, "EUR"))
                 gespeichert = {"art": art, "w": w, "akt": akt, "produkte": shopify.katalog(domain, grenze, melde=meldungen.append)}
             else:
-                gespeichert = {"art": art, "akt": akt, "produkte": sitemap.katalog(domain, grenze, melde=meldungen.append)}
+                gespeichert = {"art": art, "akt": akt, "produkte": sitemap.katalog(domain, grenze, melde=meldungen.append, fokus=fokus)}
             ROH.mkdir(parents=True, exist_ok=True)
             roh.write_text(json.dumps(gespeichert, ensure_ascii=False), encoding="utf-8")
     except Exception as fehler:

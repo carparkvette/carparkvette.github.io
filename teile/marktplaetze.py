@@ -11,8 +11,10 @@ from corvette.seiten import kleinanzeigen as ka
 from corvette.seiten.werkzeug import abrufen
 
 # Suchbegriffe (Kleinanzeigen-Pfad / eBay-Suche)
-KA_SUCHEN = ["audi-s4-b8", "s4-b8", "b8-s4", "s4-8k", "audi-s4-3.0-tfsi", "s5-3.0-tfsi"]
-EBAY_SUCHEN = ["audi s4 b8", "audi s4 b8.5", "b8 s4", "audi s4 3.0 tfsi", "audi s4 8k"]
+KA_SUCHEN = ["audi-s4-b8", "s4-b8", "b8-s4", "s4-8k", "audi-s4-3.0-tfsi", "s5-3.0-tfsi",
+             "corvette-c5", "corvette-c6", "corvette-z06", "corvette"]
+EBAY_SUCHEN = ["audi s4 b8", "audi s4 b8.5", "b8 s4", "audi s4 3.0 tfsi", "audi s4 8k",
+               "corvette c5", "corvette c6", "corvette c7 z06", "corvette z06 lt4"]
 # eBay-Kategorien "Auto-Ersatz- & Reparaturteile" (DE) / "Parts & Accessories" (US)
 EBAY_MAERKTE = [("EBAY_DE", "131090", "DE"), ("EBAY_US", "6028", "US")]
 
