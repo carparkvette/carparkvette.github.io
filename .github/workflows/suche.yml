@@ -113,6 +113,17 @@ jobs:
             gh release upload daten daten/corvette.db.gz --clobber
           fi
 
+      # Wurde während der Suche neuer Code hochgeladen? Dann die Seite damit neu bauen,
+      # sonst würde dieser Lauf eine ältere Ansicht veröffentlichen als „Seite neu bauen“.
+      - name: Seite mit neuestem Code bauen
+        continue-on-error: true
+        run: |
+          git fetch --depth=1 origin main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            git checkout FETCH_HEAD -- .
+            python main.py --nur-bericht --nicht-oeffnen
+          fi
+
       - name: Webseite vorbereiten
         run: |
           mkdir -p _site
