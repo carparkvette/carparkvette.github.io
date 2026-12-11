@@ -25,7 +25,7 @@ V8 = re.compile(r"\bv8\b|4[.,]2\s?(?:l|fsi|v8)?\b|\b354\s?(?:ps|hp)\b", re.I)
 LCI = re.compile(r"facelift|\bfl\b|\bb8[.,]5\b|modellpflege|\blift\b|restyl", re.I)
 AVANT = re.compile(r"avant|kombi|combi|estate|wagon|\bsw\b|break|karavan|universal", re.I)
 CABRIO = re.compile(r"cabrio|convertible|roadster|kabrio|décapotable|spider", re.I)
-SPORTBACK = re.compile(r"sportback", re.I)
+SPORTBACK = re.compile(r"sportback|\bspb\b", re.I)
 
 
 def jahr_aus_vin(vin: str) -> int | None:

@@ -116,7 +116,7 @@ FAMILIEN = {
     # BMW 5er: viele Seiten nennen den 5er anders – "modell@<kuerzel>" überschreibt den Wert für eine Seite.
     # Fehlt ein Wert, wird die Seite für BMW übersprungen (siehe F()).
     "bmw5": {"marke": "bmw", "modell": "5er", "Marke": "BMW", "Modell": "5er", "MARKE": "BMW", "voll": "BMW 5er",
-             "titel": r"\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive",
+             "titel": r"\bbmw\b.{0,20}\b5(?:35|40)\b(?![.,]\d)|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive",
              "suchwoerter": ["535i", "540i"],   # keine Diesel
              # Versicherungsauktionen/Japan ohne 5er-Kennungen; USA-Händler über uscartrader ("5 Series")
              "Modell@uscartrader": "5 Series",
@@ -131,7 +131,9 @@ FAMILIEN = {
              "suchwoerter@polovni": ["535", "540"], "modell@polovni": "{wort}",
              "suchwoerter@sscom": ["535", "540"], "modell@sscom": "{wort}",
              "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}",
-             "suchwoerter@carvago": ["535", "540"], "modell@carvago": "{wort}"},
+             "suchwoerter@carvago": ["535", "540"], "modell@carvago": "{wort}",
+             "suchwoerter@automobile_it": ["535", "540"], "modell@automobile_it": "{wort}",
+             "suchwoerter@autoplius": ["535", "540"], "modell@autoplius": "{wort}"},
 }
 FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
 SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann

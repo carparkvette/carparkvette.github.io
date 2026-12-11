@@ -74,6 +74,14 @@ def _einstufen(art: str, titel, text, modell, modelljahr, erstzulassung, ps):
     kopf = f"{modell} {titel}"
     alles = f"{kopf} {(text or '')[:3000]}"
     muster = M535 if art == "f" else M540
+    lose = re.search(r"\bbmw\b.*\b" + ("535" if art == "f" else "540") + r"\b(?![.,]\d)", kopf, re.I)
+    if not muster.search(kopf) and lose:
+        # nur "BMW 535" ohne i/d: Kraftstoff aus dem Text entscheidet
+        if re.search(r"diesel|dyzel|nafta|\btdi\b|gasóleo|gasolio|dízel|дизел", alles, re.I):
+            return None, "Diesel laut Inserat – nicht gesucht"
+        if not re.search(r"benzin|petrol|gasolin|benzyna|essence", alles, re.I):
+            return None, "BMW 535/540 ohne Angabe Benzin/Diesel"
+        kopf = re.sub(r"\b(535|540)\b", r"\1i", kopf, count=1)
     if not muster.search(kopf):
         return None, f"kein {'535i' if art == 'f' else '540i'} im Titel"
     if re.search(r"\b(?:1[23]5|3[34]5|4[34]5|6[34]0|7[34]0)\s?[id]\b|\bx[3-6]\b|\bn5[57][bd]30\b|двигател|silnik\b|\bengine\b|\bmotor\s+(?:n5|komplett|defekt)", kopf, re.I):
