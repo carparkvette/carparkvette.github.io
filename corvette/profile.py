@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import sys
 
-from . import audis4s5, audis6, bmw5, c5, c6, c7z06, s197
+from . import audis4s5, audis6, bmw5, c5, c6, c7z06, s197, s550
 
 
 @dataclass
@@ -47,6 +47,11 @@ PROFILE = {
         einstufen=s197.einstufen, jahr_aus_vin=s197.jahr_aus_vin, such_jahre=(2010, 2014), kw_min=290,
         familie="mustang",
     ),
+    "s550": Profil(
+        id="s550", name="Ford Mustang S550 V8 (2015–2023)", kurz="Mustang S550", modelljahre=range(2015, 2024),
+        einstufen=s550.einstufen, jahr_aus_vin=s550.jahr_aus_vin, such_jahre=(2015, 2024), kw_min=280,
+        familie="mustang",
+    ),
     "bmw5f": Profil(
         id="bmw5f", name="BMW 535i F10/F11 Facelift (2013–2017)", kurz="535 F10 LCI", modelljahre=range(2013, 2018),
         einstufen=bmw5.einstufen_f, jahr_aus_vin=bmw5.jahr_aus_vin, such_jahre=(2013, 2017), kw_min=220,
@@ -57,6 +62,11 @@ PROFILE = {
         einstufen=bmw5.einstufen_g, jahr_aus_vin=bmw5.jahr_aus_vin, such_jahre=(2017, 2023), kw_min=245,
         versicherungsauktionen=False, familie="bmw5",
     ),
+    "bmw5d": Profil(
+        id="bmw5d", name="BMW F10/F11 530d / 535d / M550d (2010–2017)", kurz="F10 Diesel", modelljahre=range(2010, 2018),
+        einstufen=bmw5.einstufen_d, jahr_aus_vin=bmw5.jahr_aus_vin, such_jahre=(2010, 2017), kw_min=175,
+        versicherungsauktionen=False, familie="bmw5",
+    ),
     "s6c7": Profil(
         id="s6c7", name="Audi S6 C7 4.0 TFSI (2012–2018)", kurz="S6 C7", modelljahre=range(2012, 2019),
         einstufen=audis6.einstufen, jahr_aus_vin=audis6.jahr_aus_vin, such_jahre=(2012, 2018), kw_min=300,
@@ -65,6 +75,11 @@ PROFILE = {
     "s4b8": Profil(
         id="s4b8", name="Audi S4 B8 / B8.5 Facelift 3.0 TFSI (2009–2016)", kurz="S4 B8", modelljahre=range(2009, 2017),
         einstufen=audis4s5.einstufen_s4b8, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2009, 2016), kw_min=240,
+        versicherungsauktionen=False, familie="audis4",
+    ),
+    "s4b5": Profil(
+        id="s4b5", name="Audi S4 B5 2.7 V6 Biturbo (1997–2002)", kurz="S4 B5", modelljahre=range(1997, 2004),
+        einstufen=audis4s5.einstufen_s4b5, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(1997, 2003), kw_min=180,
         versicherungsauktionen=False, familie="audis4",
     ),
     "s4b9": Profil(
@@ -92,7 +107,7 @@ FAMILIEN = {
                  "atca_mmmv": "19|||", "atca_cat": "ma19gr200239"},
     "mustang": {"marke": "ford", "modell": "mustang", "Marke": "Ford", "Modell": "Mustang",
                 "MARKE": "FORD", "MODELL": "MUSTANG", "voll": "Ford Mustang",
-                "titel": r"mustang|\bboss ?302\b|\bgt ?500\b|\bshelby\b", "as24": ["29|2149||"],
+                "titel": r"mustang|\bboss ?302\b|\bgt ?[35]00\b|\bshelby\b|\bbullitt\b", "as24": ["29|2149||"],
                 "atca_mmmv": "29|||", "atca_cat": "ma29gr2149"},
     "audis6": {"marke": "audi", "modell": "s6", "Marke": "Audi", "Modell": "S6", "MARKE": "AUDI", "MODELL": "S6", "voll": "Audi S6",
                "titel": r"(?<![a-z0-9])s\s?6(?![0-9])",
@@ -116,8 +131,8 @@ FAMILIEN = {
     # BMW 5er: viele Seiten nennen den 5er anders – "modell@<kuerzel>" überschreibt den Wert für eine Seite.
     # Fehlt ein Wert, wird die Seite für BMW übersprungen (siehe F()).
     "bmw5": {"marke": "bmw", "modell": "5er", "Marke": "BMW", "Modell": "5er", "MARKE": "BMW", "voll": "BMW 5er",
-             "titel": r"\bbmw\b.{0,20}\b5(?:35|40)\b(?![.,]\d)|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive|\b5(?:35|40)ia\b",
-             "suchwoerter": ["535i", "540i"],   # keine Diesel
+             "titel": r"\bbmw\b.{0,20}\bm?5(?:30|35|40|50)\b(?![.,]\d)|\bm?5(?:30|35|50)\s?(?:d|xd)\b|\bm550\s?d|\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive|\b5(?:35|40)ia\b",
+             "suchwoerter": ["535i", "540i", "530d", "535d", "M550d"],
              # Versicherungsauktionen/Japan ohne 5er-Kennungen; USA-Händler über uscartrader ("5 Series")
              "Modell@uscartrader": "5 Series", "Modell@hagerty": "5 Series", "modell@dupont": "5-series", "modell@mercadolibre": "serie-5", "modell@mercadolibre_ar": "serie-5", "modell@mercadolibre_cl": "serie-5", "modell@mercadolibre_uy": "serie-5", "modell@tipcars": "rada-5", "modell@picknbuy24": "5 series", "modell@viabovag": "5-serie", "modell@kavak": "serie-5", "modell@truecar": "5-series", "modell@cochesnet": "serie-5", "modell@iseecars": "5-series",
              "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
@@ -127,15 +142,15 @@ FAMILIEN = {
              "modell@autobazar": "rad-5", "modell@sauto": "rada-5", "modell@hasznaltauto": "5-os_sorozat",
              "modell@gaspedaal": "5-serie",
              # Seiten, die 535 / 540 als eigenes Modell führen: je einmal durchsuchen
-             "suchwoerter@mobilebg": ["535", "540"], "modell@mobilebg": "{wort}",
-             "suchwoerter@polovni": ["535", "540"], "modell@polovni": "{wort}",
-             "suchwoerter@sscom": ["535", "540"], "modell@sscom": "{wort}",
-             "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}",
-             "suchwoerter@carvago": ["535", "540"], "modell@carvago": "{wort}",
-             "suchwoerter@automobile_it": ["535", "540"], "modell@automobile_it": "{wort}",
-             "suchwoerter@autoplius": ["535", "540"], "modell@autoplius": "{wort}",
+             "suchwoerter@mobilebg": ["530", "535", "540", "550"], "modell@mobilebg": "{wort}",
+             "suchwoerter@polovni": ["530", "535", "540", "550"], "modell@polovni": "{wort}",
+             "suchwoerter@sscom": ["530", "535", "540", "550"], "modell@sscom": "{wort}",
+             "suchwoerter@bytbil": ["530", "535", "540", "550"], "Modell@bytbil": "{wort}",
+             "suchwoerter@carvago": ["530", "535", "540", "550"], "modell@carvago": "{wort}",
+             "suchwoerter@automobile_it": ["530", "535", "540", "550"], "modell@automobile_it": "{wort}",
+             "suchwoerter@autoplius": ["530", "535", "540", "550"], "modell@autoplius": "{wort}",
              "modell@paruvendu": "serie-5",
-             "suchwoerter@autogidas": ["535", "540"], "Modell@autogidas": "{wort}"},
+             "suchwoerter@autogidas": ["530", "535", "540", "550"], "Modell@autogidas": "{wort}"},
 }
 FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
 SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann

@@ -100,6 +100,9 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
         return None  # z. B. Totalschäden bei der C7 Z06 nicht aufnehmen
     if profil.id == "s197":
         karosserie = mustang_variante(alles)
+    elif profil.id == "s550":
+        from ..s550 import variante as s550_variante
+        karosserie = s550_variante(alles)
     elif profil.familie == "bmw5":
         karosserie = bmw_variante(alles)
     elif profil.familie == "audis6":

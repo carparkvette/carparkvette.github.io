@@ -7,7 +7,9 @@
   s5b9  – S5 B9 (Typ F5, ab 2016): wie S4 B9
 
 Die Variante enthält Karosserie, Motor (V6/V8, TFSI/TDI) und Vorfacelift/Facelift – danach kann man filtern.
-NICHT gesucht: S4 B5/B6/B7 (2.7 Biturbo / 4.2 V8 bis 2008), RS4, RS5, A4/A5.
+  s4b5  – S4 B5 (Typ 8D, 1997–2002): 2.7 V6 Biturbo, 265 PS – nur echte S4, keine A4-Umbauten
+
+NICHT gesucht: S4 B6/B7 (4.2 V8, 2003–2008), RS4, RS5, A4/A5.
 """
 import re
 
@@ -55,7 +57,8 @@ def zu_schwach(titel: str, text: str, ps, grenze: int, mindestens: int):
 def jahr_aus_vin(vin: str) -> int | None:
     vin = (vin or "").strip().upper()
     if len(vin) == 17 and vin[:3] in ("WAU", "WUA", "WA1"):
-        return {"7": 2007, "8": 2008, "9": 2009, "A": 2010, "B": 2011, "C": 2012, "D": 2013, "E": 2014, "F": 2015,
+        return {"V": 1997, "W": 1998, "X": 1999, "Y": 2000, "1": 2001, "2": 2002, "3": 2003, "4": 2004,
+                "7": 2007, "8": 2008, "9": 2009, "A": 2010, "B": 2011, "C": 2012, "D": 2013, "E": 2014, "F": 2015,
                 "G": 2016, "H": 2017, "J": 2018, "K": 2019, "L": 2020, "M": 2021, "N": 2022, "P": 2023, "R": 2024}.get(vin[9])
     return None
 
@@ -66,6 +69,8 @@ def variante(text: str, profil_id: str = "") -> str:
         art = "S4 Avant" if AVANT.search(t) else "S4 Limousine"
     else:
         art = "S5 Cabrio" if CABRIO.search(t) else "S5 Sportback" if SPORTBACK.search(t) else "S5 Coupé"
+    if profil_id == "s4b5":
+        return f"{art} · 2.7 V6 Biturbo"
     if profil_id in ("s4b9", "s5b9"):
         motor = "V6 TDI" if re.search(r"(?<![a-z])tdi\b|diesel|347\s?(?:ps|hp)|255\s?kw", t, re.I) else "V6 TFSI"
         return f"{art} · {motor}"
@@ -161,3 +166,48 @@ einstufen_s4b8 = _macher(S4, "b8")
 einstufen_s4b9 = _macher(S4, "b9")
 einstufen_s5_8t = _macher(S5, "b8")
 einstufen_s5b9 = _macher(S5, "b9")
+
+
+# ---------------------------------------------------------------- s4b5: S4 B5 2.7 V6 Biturbo (1997–2002)
+B5 = re.compile(r"\bb5\b|\b8d\b|2[.,]7\s?(?:l\s?)?(?:t\b|v6|biturbo|bi-?turbo|twin)|\bbiturbo\b|bi-?turbo|twin[- ]?turbo|\b26[05]\s?(?:ps|hp|cv|k|pk|hk)\b|\b195\s?kw", re.I)
+# Umbauten: Motortausch, A4 auf S4 umgebaut, RS4-Umbau, Swap …
+UMBAU_B5 = re.compile(r"umbau|umgebaut|swap|conversion|converted|replica|nachbau|\bclone\b|a4\b.{0,30}\bauf\s?s4|"
+                      r"motor\s?(?:tausch|wechsel)|engine swap|przeróbk\w*|přestavb\w*|ombyggd", re.I)
+
+
+def einstufen_s4b5(titel="", text="", modell="", vin="", modelljahr=None, erstzulassung=None, hubraum_l=None, ps=None):
+    kopf = f"{modell} {titel}"
+    if not S4.search(kopf):
+        return None, "kein S4 im Titel"
+    if FREMD.search(kopf):
+        return None, "andere Marke / Ankauf"
+    if not re.search(r"audi", f"{kopf} {(text or '')[:500]}", re.I):
+        return None, "kein Audi erkennbar"
+    if TEILE.search(titel or ""):
+        return None, "Teile-Anzeige"
+    if OPTIK.search(kopf) or UMBAU_B5.search(kopf):
+        return None, "Umbau / A4 mit S4-Optik – nicht gesucht"
+    if KLEINMOTOR.search(kopf) or re.search(r"(?<![a-z0-9])a\s?4\b", kopf, re.I):
+        return None, "A4 – kein echter S4"
+    if RS.search(kopf):
+        return None, "RS4 – nicht gesucht"
+    if re.search(r"\bb[6-9]\b|\b8e\b|\b8h\b|\b4[.,]2\b|\bv8\b|t?fsi|tdi|diesel", kopf, re.I):
+        return None, "andere Generation (B6–B9 / V8 / TFSI / Diesel)"
+    if hubraum_l is not None and not 2.6 <= hubraum_l <= 2.8:
+        return None, f"Hubraum {hubraum_l} l – kein 2.7 Biturbo"
+    if ps is not None and not 240 <= ps <= 300 and ps < 400:
+        return None, f"{ps} PS – kein S4 B5 (265 PS)"
+    alles = f"{kopf} {(text or '')[:3000]}"
+    umbau_text = UMBAU_B5.search((text or "")[:3000])
+    if umbau_text and re.search(r"a4|motor|engine|swap", umbau_text.string[max(0, umbau_text.start() - 60):umbau_text.end() + 60], re.I):
+        return None, "Umbau laut Beschreibung – nicht gesucht"
+    jahr, quelle = _jahr(modelljahr, vin, erstzulassung)
+    if not jahr:
+        if B5.search(kopf):
+            return VERMUTLICH, "S4 B5 laut Titel, aber kein Baujahr"
+        return None, "kein Baujahr"
+    if jahr < 1997 or jahr > 2003:
+        return None, f"{quelle} {jahr} – kein S4 B5"
+    if jahr == 2003 and not B5.search(alles):
+        return VERMUTLICH, f"{quelle} 2003: B5 oder schon B6 (V8)? Bitte prüfen"
+    return SICHER, f"S4 B5, {quelle} {jahr}"

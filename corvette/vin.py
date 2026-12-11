@@ -101,7 +101,7 @@ def pruefen(vin: str, info: dict | None, baujahr, profil: str = "c5") -> dict | 
              ("Werk " + info.get("PlantCity", "").title()) if info.get("PlantCity") else ""]
     text = " · ".join(t for t in teile if t)
     warnung = ""
-    if profil == "s197":
+    if profil in ("s197", "s550"):
         if "mustang" not in (info.get("Model") or "").lower():
             warnung = "VIN gehört zu keinem Mustang!"
         elif info.get("DisplacementL") and not 4.9 <= float(info["DisplacementL"] or 0) <= 5.9:

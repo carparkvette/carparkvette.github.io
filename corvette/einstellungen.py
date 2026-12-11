@@ -23,7 +23,7 @@ C5_MODELLJAHRE = range(1997, 2005)  # 1997, 1998, ..., 2004
 #   "c5"    = Corvette C5 (1997–2004), jeder Zustand
 #   "c6"    = Corvette C6 (2005–2013), alle Varianten, jeder Zustand
 #   "c7z06" = Corvette C7 Z06 (2015–2019), ohne Totalschäden
-AKTIVE_PROFILE = ["c5", "c6", "c7z06", "s197", "bmw5f", "bmw5g", "s6c7", "s4b8", "s4b9", "s5_8t", "s5b9"]
+AKTIVE_PROFILE = ["c5", "c6", "c7z06", "s197", "s550", "bmw5f", "bmw5g", "bmw5d", "s6c7", "s4b5", "s4b8", "s4b9", "s5_8t", "s5b9"]
 
 # Höflich zu den Webseiten sein: Sekunden Pause zwischen zwei Abrufen.
 PAUSE_ZWISCHEN_ABRUFEN = 2.0

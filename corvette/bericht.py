@@ -32,6 +32,11 @@ SUCHLINKS_S197 = [
     ("🇨🇭", "AutoScout24.ch – Mustang", "https://www.autoscout24.ch/de/s/mo-mustang/mk-ford", "s197"),
     ("🌐", "Facebook Marketplace – Mustang GT", "https://www.facebook.com/marketplace/search/?query=mustang%20gt%205.0", "s197"),
     ("📊", "Bring a Trailer – verkaufte Mustang 2011–2014", "https://bringatrailer.com/ford/mustang/", "s197"),
+    "Für den Mustang S550 V8 (selbst nachschauen / Suchauftrag anlegen)",
+    ("🇩🇪", "mobile.de – Ford Mustang ab 2015", "https://suchen.mobile.de/auto/ford-mustang.html", "s550"),
+    ("🇺🇸", "cars.com – Mustang GT 2015–2023", "https://www.cars.com/shopping/results/?makes[]=ford&models[]=ford-mustang&year_min=2015&year_max=2023", "s550"),
+    ("🇺🇸", "AutoTempest – Mustang GT 2015–2023", "https://www.autotempest.com/results?make=ford&model=mustang&minyear=2015&maxyear=2023&trim_kw=gt", "s550"),
+    ("🌐", "Facebook Marketplace – Mustang GT", "https://www.facebook.com/marketplace/search/?query=mustang%20gt%205.0", "s550"),
 ]
 SUCHLINKS_AUDI = [
     "Für Audi S4 / S5 / S6 (selbst nachschauen / Suchauftrag anlegen)",
@@ -42,6 +47,8 @@ SUCHLINKS_AUDI = [
     ("🇨🇭", "AutoScout24.ch – Audi S5", "https://www.autoscout24.ch/de/s/mo-s5/mk-audi", "s5_8t s5b9"),
     ("🇨🇭", "AutoScout24.ch – Audi S6", "https://www.autoscout24.ch/de/s/mo-s6/mk-audi", "s6c7"),
     ("🌐", "Facebook Marketplace – Audi S4", "https://www.facebook.com/marketplace/search/?query=audi%20s4", "s4b8 s4b9"),
+    ("🇩🇪", "mobile.de – Audi S4 B5 (1997–2003)", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B47%3B%3B&fr=1997%3A&frn=2003", "s4b5"),
+    ("🌐", "Facebook Marketplace – Audi S4 B5", "https://www.facebook.com/marketplace/search/?query=audi%20s4%20b5", "s4b5"),
     ("🌐", "Facebook Marketplace – Audi S5", "https://www.facebook.com/marketplace/search/?query=audi%20s5", "s5_8t s5b9"),
     ("🌐", "Facebook Marketplace – Audi S6", "https://www.facebook.com/marketplace/search/?query=audi%20s6", "s6c7"),
 ]
@@ -55,6 +62,9 @@ SUCHLINKS_BMW = [
     ("🇮🇹", "Subito – BMW 540i", "https://www.subito.it/annunci-italia/vendita/auto/?q=bmw+540i", "bmw5g"),
     ("🌐", "Facebook Marketplace – BMW 535i", "https://www.facebook.com/marketplace/search/?query=bmw%20535i", "bmw5f"),
     ("🌐", "Facebook Marketplace – BMW 540i", "https://www.facebook.com/marketplace/search/?query=bmw%20540i", "bmw5g"),
+    ("🇩🇪", "mobile.de – BMW 530d (F10/F11, 2010–2017)", "https://suchen.mobile.de/fahrzeuge/search.html?ms=3500%3B33%3B%3B&fr=2010%3A&frn=2017&ft=DIESEL", "bmw5d"),
+    ("🇩🇪", "mobile.de – BMW 535d (F10/F11, 2010–2017)", "https://suchen.mobile.de/fahrzeuge/search.html?ms=3500%3B36%3B%3B&fr=2010%3A&frn=2017&ft=DIESEL", "bmw5d"),
+    ("🌐", "Facebook Marketplace – BMW 535d / M550d", "https://www.facebook.com/marketplace/search/?query=bmw%20535d", "bmw5d"),
 ]
 
 SUCHLINKS_C7 = [
@@ -361,7 +371,7 @@ def wieder_eingestellt(autos: list[dict]) -> None:
 
 
 # Unter diesen Preisen ist es kein echter Preis, sondern ein Platzhalter (1 €, 100 €, 999 € …)
-PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000}
+PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000, "s550": 12000, "bmw5d": 4000, "s4b5": 2500}
 
 
 def platzhalter_preise(autos: list[dict]) -> None:
@@ -673,7 +683,7 @@ def erzeugen(db) -> str:
             japan_c6.append(e.replace("Exportbörsen", "Exportbörsen für die C6") if isinstance(e, str) else tuple(e[:3]) + ("c6",))
     for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7 + SUCHLINKS_S197 + SUCHLINKS_BMW + SUCHLINKS_AUDI:
         if isinstance(eintrag, str):
-            pr = "s4b8 s4b9 s5_8t s5b9 s6c7" if "Audi" in eintrag else "bmw5f bmw5g" if "BMW" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
+            pr = "s4b5 s4b8 s4b9 s5_8t s5b9 s6c7" if "Audi" in eintrag else "bmw5f bmw5g bmw5d" if "BMW" in eintrag else "s550" if "S550" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
             links += f'<h4 data-pr="{pr}">{eintrag}</h4>'
         else:
             f, n, u = eintrag[:3]
@@ -1543,6 +1553,21 @@ header p { color: #b9c6d8; margin: 6px 0 0; font-size: .85rem; }
 header, header > * { min-width: 0; max-width: 100%; }
 html, body { overflow-x: hidden; }
 .marken-reihe::-webkit-scrollbar { display: none; }
+.marken-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.marke-tab { font: inherit; font-weight: 800; font-size: .95rem; padding: 10px 6px; border-radius: 14px; cursor: pointer;
+             background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #e6edf7;
+             display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; min-width: 0;
+             transition: background .2s, transform .15s; }
+.marke-tab small { font-size: .72rem; font-weight: 600; opacity: .75; }
+.marke-tab.an { background: linear-gradient(135deg, var(--orange), var(--orange2)); border-color: transparent; color: #fff;
+                box-shadow: 0 6px 18px rgba(255,106,19,.35); }
+.marke-tab.an small { opacity: .95; }
+.marke-tab:active { transform: scale(.96); }
+.modell-reihe { padding-top: 2px; }
+@media (max-width: 480px) {
+  .marke-tab { font-size: .84rem; padding: 9px 2px; border-radius: 12px; }
+  .marke-symbol { display: none; }
+}
 .marken-name { flex: 0 0 74px; font-size: .72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8ea3bf; }
 .profile .profil { flex: 0 0 auto; font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important;
                    font-weight: 600 !important; font-size: .86rem !important; padding: 7px 13px !important; border-radius: 999px !important;
@@ -2047,22 +2072,40 @@ const AUTOS = ALLE_AUTOS.filter(a => a.pr === PROF);
 const FILTER_SCHLUESSEL = PROF === "c5" ? "c5-filter" : "filter-" + PROF;
 document.title = PROFILE[PROF] + " – alle Angebote";
 $_("titel").innerHTML = PROFILE[PROF].replace(/ \((.*)\)/, (m, jahre) => ` <small>${jahre} · alle Angebote</small>`);
-const MARKE_VON = id => /^c\d/.test(id) ? "Corvette" : id === "s197" ? "Mustang" : id.startsWith("bmw") ? "BMW" : "Audi";
-$_("profile").innerHTML = ["Corvette", "Mustang", "BMW", "Audi"].map(m => {
-  const ids = Object.keys(PROFILE).filter(id => MARKE_VON(id) === m);
-  return ids.length ? `<div class="marken-reihe"><span class="marken-name">${m}</span>` + ids.map(id =>
+const MARKE_VON = id => /^c\d/.test(id) ? "Corvette" : /^s(197|550)$/.test(id) ? "Mustang" : id.startsWith("bmw") ? "BMW" : "Audi";
+// Große Reiter = Marken; darunter nur die Modelle der gewählten Marke
+const MARKEN = ["Corvette", "Mustang", "BMW", "Audi"].filter(m => Object.keys(PROFILE).some(id => MARKE_VON(id) === m));
+const MARKE_JETZT = MARKE_VON(PROF);
+try { localStorage.setItem("marke-" + MARKE_JETZT, PROF); } catch (e) {}
+const MARKEN_SYMBOL = {Corvette: "🏁", Mustang: "🐎", BMW: "🔵", Audi: "⭕"};
+$_("profile").innerHTML =
+  `<div class="marken-tabs" role="tablist">` + MARKEN.map(m => {
+    const ids = Object.keys(PROFILE).filter(id => MARKE_VON(id) === m);
+    const summe = ids.reduce((s, id) => s + (ANZAHL[id] || 0), 0);
+    return `<button class="marke-tab${m === MARKE_JETZT ? " an" : ""}" role="tab" data-marke="${m}"><span class="marke-symbol">${MARKEN_SYMBOL[m] || ""}</span> ${m} <small>${summe}</small></button>`;
+  }).join("") + `</div>` +
+  `<div class="marken-reihe modell-reihe">` + Object.keys(PROFILE).filter(id => MARKE_VON(id) === MARKE_JETZT).map(id =>
     `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${PROFILE[id].replace(/ \(.*/, "")} ` +
-    `<small>${ANZAHL[id] || 0}</small></button>`).join("") + `</div>` : "";
-}).join("");
+    `<small>${ANZAHL[id] || 0}</small></button>`).join("") + `</div>`;
 function ladeSchleier() {
   if (document.querySelector(".lade-schleier")) return false;
   document.body.insertAdjacentHTML("beforeend", `<div class="lade-schleier"></div>`);
   return true;
 }
 $_("profile").addEventListener("click", e => {
-  const b = e.target.closest("[data-pr]"); if (!b || b.dataset.pr === PROF) return;
+  const mk = e.target.closest("[data-marke]");
+  let ziel = null;
+  if (mk) {
+    if (mk.dataset.marke === MARKE_JETZT) return;
+    const ids = Object.keys(PROFILE).filter(id => MARKE_VON(id) === mk.dataset.marke);
+    let zuletzt = null; try { zuletzt = localStorage.getItem("marke-" + mk.dataset.marke); } catch (e) {}
+    ziel = ids.includes(zuletzt) ? zuletzt : ids[0];
+  } else {
+    const b = e.target.closest("[data-pr]"); if (!b || b.dataset.pr === PROF) return;
+    ziel = b.dataset.pr;
+  }
   if (!ladeSchleier()) return;   // schon am Laden – zweites Tippen ignorieren
-  try { localStorage.setItem("c5-profil", b.dataset.pr); } catch (e) {}
+  try { localStorage.setItem("c5-profil", ziel); } catch (e) {}
   setTimeout(() => location.reload(), 30);
 });
 $_("neu-laden-knopf").addEventListener("click", e => {
@@ -3351,6 +3394,18 @@ const BEGEHRT_ALLE = {
     "Navigation": [1, ""],
   },
 };
+BEGEHRT_ALLE.s550 = {
+  "Performance Package": [8, "Performance Package (Brembo, Torsen 3.73, stärkere Kühlung) – sehr gesucht"],
+  "Recaro-Sitze": [7, "Recaro-Sitze – sehr begehrt"],
+  "MagneRide": [5, "MagneRide-Dämpfer (adaptives Fahrwerk)"],
+  "Sperrdifferenzial / 3.73": [4, "Kürzere Achse / Sperrdifferenzial"],
+  "Aktive Abgasanlage": [3, "Aktive Klappenauspuffanlage (Werk)"],
+  "Shaker-Soundsystem": [2, "Shaker / B&O Soundsystem"],
+  "Leder (Premium)": [2, "Premium-Ausstattung mit Leder"],
+  "Navigation": [1, ""],
+};
+BEGEHRT_ALLE.bmw5d = BEGEHRT_ALLE.bmw5f;
+BEGEHRT_ALLE.s4b5 = BEGEHRT_ALLE.s4b8;
 const UMBAU_MINUS = {
   "Kompressor/Turbo": [-4, "Kompressor/Turbo nachgerüstet – nicht original, Haltbarkeit und Abnahme (TÜV/MFK) unklar"],
   "Umbau/Tuning": [-3, "Tuning/Umbau – nicht original, schwer einzuschätzen"],
@@ -3423,7 +3478,7 @@ function empfehlung(a) {
   a.au.filter(n => UMBAU_MINUS[n]).forEach(n => grund(UMBAU_MINUS[n][0], `🔩 ${UMBAU_MINUS[n][1]}`));
   // Getriebe: Handschalter sind deutlich gefragter
   if (PROF.startsWith("bmw") || /^s[46]/.test(PROF) && !/schalt/i.test(a.ge || "")) {}
-  else if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei ${PROF === "s197" ? "Mustang" : "Corvette"}-Fans deutlich gefragter als Automatik` +
+  else if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei ${/^s(197|550)$/.test(PROF) ? "Mustang" : PROF.startsWith("bmw") ? "BMW" : /^s[456]/.test(PROF) ? "Audi" : "Corvette"}-Fans deutlich gefragter als Automatik` +
     (anteil("_schalter") < 0.35 ? ` (nur ${Math.round(anteil("_schalter") * 100)} % der Angebote)` : ""));
   else if (/auto/i.test(a.ge || "")) grund(-2, "Automatik – weniger gefragt als Schaltgetriebe");
   // Modell-Besonderheiten
@@ -3445,6 +3500,14 @@ function empfehlung(a) {
   if (PROF === "s197" && /boss 302/i.test(a.va || "")) grund(10, "🏁 Boss 302 – limitiertes Sondermodell mit 444 PS, sehr wertstabil");
   if (PROF === "s197" && /gt500/i.test(a.va || "")) grund(5, "🐍 Shelby GT500 – Kompressor-V8, Topmodell");
   if (PROF === "s197" && /california special/i.test(a.va || "")) grund(3, "California Special – Sonderedition");
+  if (PROF === "s550" && /gt500/i.test(a.va || "")) grund(8, "🐍 Shelby GT500 (760 PS) – Topmodell");
+  if (PROF === "s550" && /gt350/i.test(a.va || "")) grund(7, "🏁 Shelby GT350 – Flatplane-V8 mit 8.250 U/min");
+  if (PROF === "s550" && /bullitt|mach 1/i.test(a.va || "")) grund(5, "Bullitt / Mach 1 – limitierte Sondermodelle");
+  if (PROF === "s550" && a.j >= 2018) grund(3, "✨ Facelift ab 2018: 450+ PS, Digitalcockpit, 10-Gang-Automatik");
+  if (PROF === "bmw5d" && /M550d/.test(a.va || "")) grund(6, "🚀 M550d – Tri-Turbo mit 381 PS, selten");
+  if (PROF === "bmw5d" && /535d/.test(a.va || "")) grund(3, "535d – Biturbo, deutlich mehr Leistung als der 530d");
+  if (PROF === "bmw5d" && a.j >= 2014) grund(2, "Facelift (LCI) ab 07/2013");
+  if (PROF === "s4b5" && /avant/i.test(a.va || "")) grund(3, "S4 B5 Avant – gesuchter als die Limousine");
   if (PROF === "c7z06" && a.zx && a.zx.pk === "3LZ") grund(6, "💎 3LZ – höchste Ausstattungslinie (Napa, Memory, PDR …)");
   else if (PROF === "c7z06" && a.zx && a.zx.pk === "2LZ") grund(3, "2LZ – gute Ausstattungslinie");
 
@@ -4306,6 +4369,39 @@ const CHECK_MODELL = {
     ["Dach", "Targa-Dach knarzt?"],
   ],
 };
+CHECK_MODELL.s550 = [
+  ["Getriebe", "Schalter (MT82/MT82-D4): Gänge hakelig oder kratzend, vor allem kalt? Bekannte Schwäche", "Schalt"],
+  ["Getriebe", "Automatik (6R80 bis 2017, 10R80 ab 2018): harte Schaltstöße oder Ruckeln zwischen 1.–3. Gang?", "Autom"],
+  ["Motor", "Coyote Gen3 (ab 2018): Ölverbrauch fragen; Tickern im Leerlauf meist harmlos, lautes Klopfen nicht"],
+  ["Motor", "GT350 (5.2 Voodoo): Ölverbrauch/Motortausch in der Historie? Rechnungen verlangen"],
+  ["Antrieb", "Hinterachse: Heulen oder Klacken beim Gaswechsel (Differenzial, Achswellen)"],
+  ["Fahrwerk", "MagneRide (falls vorhanden): Fehlermeldung, Dämpfer dicht?"],
+  ["Karosserie", "Frontschürze/Unterboden aufgesetzt? Lack an der Haube (Steinschläge)"],
+  ["Papiere", "US-Import: Umbau auf EU-Beleuchtung und Einzelabnahme dokumentiert?"],
+  ["Tuning", "Software/Kompressor/Abgasanlage? Für TÜV und Versicherung eintragungspflichtig"],
+];
+CHECK_MODELL.bmw5d = [
+  ["Motor", "N57 (530d/535d): Steuerkette sitzt hinten – Rasseln beim Kaltstart? Bei frühen Motoren (2010–2012) Tausch nachfragen"],
+  ["Motor", "AGR-Kühler: Rückruf erledigt? Kühlmittelverlust oder weißer Rauch?"],
+  ["Motor", "Dieselpartikelfilter (DPF) und AGR-Ventil: viel Kurzstrecke? Fehlermeldungen auslesen lassen"],
+  ["Motor", "Turbolader: Pfeifen, Ölverlust, Leistungsloch? (M550d: drei Lader – teuer)"],
+  ["Motor", "Ölfiltergehäuse- und Ventildeckeldichtung: Ölgeruch, Öl unten am Motor?"],
+  ["Getriebe", "Automatik (ZF 8HP): schaltet weich, kein Ruckeln; Getriebeölwechsel gemacht? (besser alle 80.000 km)"],
+  ["Antrieb", "xDrive: Knacken beim Einparken mit Lenkeinschlag = Verteilergetriebe"],
+  ["Fahrwerk", "Zugstreben/Querlenker vorne: Poltern, Lenkrad zittert beim Bremsen"],
+  ["Elektrik", "iDrive, Kameras, Soft-Close, Standheizung durchprobieren"],
+];
+CHECK_MODELL.s4b5 = [
+  ["Motor", "Zahnriemen + Wasserpumpe (alle ca. 90.000 km / 5 Jahre): Rechnung verlangen – Riss = Motorschaden"],
+  ["Motor", "Turbolader (K03): blauer Rauch beim Gasgeben, Ölverlust, Pfeifen? Oft schon getauscht – Rechnung fragen"],
+  ["Motor", "Ventildeckeldichtungen und Kurbelgehäuseentlüftung: Öl an Krümmern / Brandgeruch?"],
+  ["Motor", "Ladedruckverlust (Schläuche, Schubumluftventil): zieht er gleichmäßig bis Drehzahl 6.000?"],
+  ["Getriebe", "6-Gang-Schalter: Kupplung und Zweimassenschwungrad – Rutschen, Rasseln im Leerlauf?", "Schalt"],
+  ["Getriebe", "Tiptronic (5HP19): ruckt beim Schalten? Ölwechsel gemacht?", "Autom"],
+  ["Fahrwerk", "Querlenker vorne (Klappern) und Antriebswellen-Manschetten"],
+  ["Karosserie", "Rost an Radläufen, Schwellern, Wagenheberaufnahmen und Kofferraumboden – Auto ist über 20 Jahre alt"],
+  ["Original", "Echter S4? Fahrgestellnummer (Typ 8D, Motorkennbuchstabe AGB/AZB) und Ausstattung prüfen – keine A4-Umbauten"],
+];
 function checkPunkte(a) {
   const modell = (CHECK_MODELL[PROF] || []).filter(x => !x[2] || (x[2] === "Schalt" && /schalt/i.test(a.ge || "")) ||
     (x[2] === "Autom" && /autom/i.test(a.ge || "")) || (x[2] === "Z06" && /z06/i.test((a.va || "") + " " + a.t)) ||
@@ -4365,6 +4461,9 @@ const REP_MODELL = {
   s197: {"Kupplung": [1200, 2200], "Reifen": [700, 1300], "Wasserpumpe": [400, 800]},
   c7z06: {"Kupplung": [2000, 3500], "Reifen": [1400, 2400], "Bremsen": [800, 2000], "Wasserpumpe": [600, 1200]},
 };
+REP_MODELL.s550 = {"Kupplung": [1500, 2600], "Reifen": [900, 1600], "Bremsen": [600, 1400]};
+REP_MODELL.bmw5d = REP_MODELL.bmw5f;
+REP_MODELL.s4b5 = {"Kupplung": [1200, 2200], "Reifen": [500, 1000], "Wasserpumpe": [700, 1300]};
 const REP_RISIKO = {"Salvage/Rebuilt-Titel": "Wertabschlag ca. 20–40 % beim Weiterverkauf", "Kilometerstand unklar": "Wert schwer einzuschätzen – Nachweise verlangen"};
 function reparatur(a) {
   const posten = [], hinweise = [];

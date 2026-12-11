@@ -148,6 +148,7 @@ def _umwandeln(c: dict, links: dict) -> Fahrzeug | None:
         km=km, land=LAENDER.get(land_code.lower(), land_code), standort=ort,
         verkaeufer=verkaeufer, zustand=zustand, zustand_details=grund, vin=vin,
         variante=mustang_variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s197"
+        else __import__("corvette.s550", fromlist=["variante"]).variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s550"
         else bmw_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "bmw5"
         else s6_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "audis6"
         else s4s5_variante(f"{titel} {trim} {build.get('body_type') or ''} {build.get('engine') or ''}", profil.id) if profil.familie in ("audis4", "audis5")

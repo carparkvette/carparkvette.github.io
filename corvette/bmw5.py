@@ -61,7 +61,8 @@ def bmw_variante(text: str) -> str:
     t = (text or "").lower()
     touring = re.search(r"touring|kombi|combi|\bf11\b|\bg31\b|estate|wagon|universal|\bbreak\b|\bsw\b|stationwagon|"
                         r"stationcar|kombinovan|karavan|kombik|wagen\b", t)
-    return f"{modell_aus_text(text) or '5er'} {'Touring' if touring else 'Limousine'}"
+    name = diesel_modell(text) or modell_aus_text(text) or "5er"
+    return f"{name} {'Touring' if touring else 'Limousine'}"
 
 
 def _jahr_im_text(alles: str) -> int | None:
@@ -135,3 +136,53 @@ def einstufen_f(titel="", text="", modell="", vin="", modelljahr=None, erstzulas
 
 def einstufen_g(titel="", text="", modell="", vin="", modelljahr=None, erstzulassung=None, hubraum_l=None, ps=None):
     return _einstufen("g", titel, text, modell, modelljahr, erstzulassung, ps)
+
+
+# ---------------------------------------------------------------- bmw5d: F10/F11 Diesel 530d / 535d / M550d
+# F10 Limousine / F11 Touring, 2010–2017 (Vor-Facelift und Facelift). 530d 245/258 PS, 535d 299/313 PS, M550d 381 PS.
+# NICHT: 520d/525d, 530d/540d der G-Reihe (ab 2017), E60/E61, Gran Turismo (F07), alle Benziner.
+M_DIESEL = re.compile(r"\bm?5(?:30|35|50)\s?(?:d|xd)\b|\bm?5(?:30|35|50)d\s?x[- ]?drive|\bm550\s?d\b|\bm550d", re.I)
+
+
+def diesel_modell(text: str) -> str:
+    m = M_DIESEL.search(text or "")
+    if not m:
+        return ""
+    zahl = re.search(r"5(30|35|50)", m.group(0)).group(0)
+    name = "M550d" if zahl == "550" else f"{zahl}d"
+    return name + (" xDrive" if re.search(r"x[- ]?drive", text or "", re.I) else "")
+
+
+def einstufen_d(titel="", text="", modell="", vin="", modelljahr=None, erstzulassung=None, hubraum_l=None, ps=None):
+    kopf = f"{modell} {titel}"
+    alles = f"{kopf} {(text or '')[:3000]}"
+    if not M_DIESEL.search(kopf):
+        lose = re.search(r"\bbmw\b.*\b5(?:30|35|50)\b(?![.,]\d)", kopf, re.I)
+        if not (lose and re.search(r"diesel|dyzel|nafta|gasóleo|gasolio|dízel|дизел", alles, re.I)):
+            return None, "kein 530d/535d/M550d im Titel"
+        kopf = re.sub(r"\b(5(?:30|35|50))\b", r"\1d", kopf, count=1)
+    if re.search(r"\b(?:1[12]8|3[23]0|4[23]0|6[34]0|7[34]0)\s?[id]\b|\bx[3-7]\b|\bn57\w*\b|двигател|silnik\b|\bengine\b|\bmotor\s+(?:n57|komplett|defekt)", kopf, re.I):
+        return None, "nennt andere Modelle / Motor – vermutlich ein Teil"
+    if GT.search(kopf):
+        return None, "5er Gran Turismo – nicht gesucht"
+    if E_REIHE.search(kopf):
+        return None, "ältere Baureihe (E60/E61)"
+    if G_REIHE.search(kopf) or G60.search(kopf):
+        return None, "G-Reihe – nicht gesucht (nur F10/F11)"
+    if re.search(r"\b5(?:30|35|40|50)\s?(?:i|xi)\b|benzin(?!er)|petrol", kopf, re.I) and not M_DIESEL.search(kopf):
+        return None, "Benziner – nicht in diesem Reiter"
+    if hubraum_l is not None and not 2.9 <= hubraum_l <= 3.1:
+        return None, f"Hubraum {hubraum_l} l – kein 3.0 Diesel"
+    if ps is not None and ps < 235:
+        return None, f"nur {ps} PS – kein 530d/535d/M550d"
+    jahr = modelljahr or erstzulassung or _jahr_im_text(alles.lower())
+    quelle = "Modelljahr" if modelljahr else "Erstzulassung" if erstzulassung else "Jahr im Text"
+    if not jahr:
+        if F_REIHE.search(alles):
+            return VERMUTLICH, f"{diesel_modell(kopf)} F10/F11 laut Text, aber kein Baujahr"
+        return None, "kein Baujahr / keine Erstzulassung"
+    if jahr < 2010 or jahr > 2017:
+        return None, f"{quelle} {jahr} – außerhalb 2010–2017 (F10/F11)"
+    if jahr == 2017 and not F_REIHE.search(alles) and not LCI.search(alles):
+        return VERMUTLICH, f"{quelle} 2017: F10 oder schon G30? Bitte prüfen"
+    return SICHER, f"{diesel_modell(kopf)}, {quelle} {jahr}"

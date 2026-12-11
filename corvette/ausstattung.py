@@ -144,7 +144,7 @@ def getriebe(feld: str, titel: str, beschreibung: str, variante: str) -> str:
 
 def ausstattung(titel: str, beschreibung: str, profil: str = "c5") -> list[str]:
     text = f"{titel or ''}\n{(beschreibung or '')[:6000]}"
-    liste = _S197_MUSTER if profil == "s197" else _BMW_MUSTER if (profil or "").startswith("bmw") \
+    liste = _S197_MUSTER if profil in ("s197", "s550") else _BMW_MUSTER if (profil or "").startswith("bmw") \
         else _AUDI_MUSTER if (profil or "")[:2] in ("s4", "s5", "s6") else _AUSST_MUSTER
     return [name for name, muster in liste if muster.search(text)]
 
