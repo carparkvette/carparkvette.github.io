@@ -8,8 +8,8 @@ NEUE SEITE HINZUFÜGEN:
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
 from . import (mobilede, autobazar, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, classiccars,
-               copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
-               mobilebg, olx_bg, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, tcv, uscartrader, willhaben, zweitehands)
+               classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
+               mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
 SEITEN = [
     # USA / Kanada
@@ -29,6 +29,10 @@ SEITEN = [
     marktplaats,
     zweitehands,
     gaspedaal,       # sammelt über 40 niederländische Seiten
+    classictrader,   # Klassiker-Börse (DE, ganz Europa, auch Auktionen)
+    # Südeuropa
+    standvirtual,    # Portugal (wie Otomoto)
+    olx_pt,          # Portugal
     # Skandinavien
     blocket,
     finn,
@@ -58,4 +62,4 @@ SEITEN = [
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
 SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "carsensor", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
-           "autovit", "mobilebg", "autobazar", "polovni", "sscom"}
+           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader"}

@@ -5,6 +5,7 @@ from . import otomoto
 
 NAME = "Autovit"
 KUERZEL = "autovit"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 BASIS = "https://www.autovit.ro/autoturisme"
 
 

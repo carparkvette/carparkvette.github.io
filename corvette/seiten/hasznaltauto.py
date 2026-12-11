@@ -46,7 +46,7 @@ def suchen(melde=print):
                 funde[fz.schluessel] = fz
         if gesamt and gelesen >= gesamt:
             break
-    melde(f"  {gelesen} von {gesamt or '?'} Corvette-Anzeigen gelesen")
+    melde(f"  {gelesen} von {gesamt or '?'} Anzeigen gelesen")
     if gesamt and gelesen < gesamt * 0.9:
         raise SeitenFehler(f"Hasznaltauto: nur {gelesen} von {gesamt} gelesen")
     return list(funde.values())

@@ -11,7 +11,7 @@ import urllib.parse
 
 from .. import profile
 from .baukasten import fahrzeug_bauen
-from .werkzeug import SeitenFehler, abrufen
+from .werkzeug import Teilergebnis, SeitenFehler, abrufen
 
 EINHEIT_KM = {"SCANDINAVIAN_MILE": 10, "KILOMETER": 1, "MILE": 1.609344}
 
@@ -31,9 +31,10 @@ def suchen(basis: str, kuerzel: str, land: str, melde=print):
         letzte = ((daten.get("metadata") or {}).get("paging") or {}).get("last", 1)
         if not docs or seite >= letzte:
             break
-    melde(f"  {gelesen} von {gesamt} Corvette-Anzeigen gelesen")
+    melde(f"  {gelesen} von {gesamt} Anzeigen gelesen")
     if gesamt and gelesen < gesamt * 0.9:
-        raise SeitenFehler(f"{basis}: nur {gelesen} von {gesamt} gelesen")
+        # zu viele Treffer (allgemeines Suchwort): Gefundenes behalten, aber nichts als "offline" markieren
+        raise Teilergebnis(f"{basis}: nur {gelesen} von {gesamt} gelesen", list(funde.values()))
     return list(funde.values())
 
 

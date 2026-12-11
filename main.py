@@ -46,11 +46,12 @@ def _seiten_durchsuchen(db, nur=None):
     for seite in SEITEN:
         if nur and seite.KUERZEL not in nur:
             continue
+        if seite.KUERZEL in profile.FAMILIEN[profile.FAMILIE].get("ohne_seiten", ()):
+            continue
         print(f"\n=== {seite.NAME}{'' if profile.FAMILIE == 'corvette' else ' · ' + profile.F('Modell')} ===")
         start = datenbank.jetzt()
         try:
-            funde = seite.suchen(print)
-            vollstaendig, fehler = True, ""
+            funde, vollstaendig, fehler = _mit_suchwoertern(seite)
         except Uebersprungen as grund:
             print(f"  übersprungen: {grund}")
             continue
@@ -76,6 +77,31 @@ def _seiten_durchsuchen(db, nur=None):
         print(f"  {len(funde)} Autos gefunden: {stat['neu']} neu, {stat['preis_geaendert']} mit "
               f"Preisänderung, {stat['verschwunden']} nicht mehr online, {stat['wieder_da']} wieder da")
     return neue, billiger, weg
+
+
+def _mit_suchwoertern(seite):
+    """Freitext-Seiten (FREITEXT = True) suchen bei BMW nacheinander "535i" und "540i";
+    die Treffer werden zusammengelegt. Gibt (funde, vollständig, fehler) zurück."""
+    woerter = profile.SUCHWOERTER(seite.KUERZEL) if getattr(seite, "FREITEXT", False) else [None]
+    if len(woerter) == 1:
+        try:
+            return seite.suchen(print), True, ""
+        finally:
+            profile.SUCHWORT = None
+    alle, vollstaendig, fehler = {}, True, ""
+    try:
+        for wort in woerter:
+            profile.SUCHWORT = wort
+            print(f"  Suchwort „{wort}“:")
+            try:
+                funde = seite.suchen(print)
+            except Teilergebnis as teil:
+                funde, vollstaendig, fehler = teil.funde, False, str(teil)
+            for fz in funde:
+                alle[fz.schluessel] = fz
+    finally:
+        profile.SUCHWORT = None
+    return list(alle.values()), vollstaendig, fehler
 
 
 def _ein_foto_laden(zeile):

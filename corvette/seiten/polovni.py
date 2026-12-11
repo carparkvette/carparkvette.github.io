@@ -11,6 +11,7 @@ from .werkzeug import abrufen, json_aus_skript
 
 NAME = "Polovni Automobili"
 KUERZEL = "polovni"
+FREITEXT = True   # bei BMW: je eine Suche für 535 und 540
 def _basis():
     return f"https://www.polovniautomobili.com/auto-oglasi/pretraga?brand={profile.F('marke')}&model%5B%5D={profile.F('modell')}"
 
@@ -25,7 +26,7 @@ def suchen(melde=print):
             funde[str(r["id"])] = _umwandeln(r)
         if seite >= (sr.get("pageCount") or 1):
             break
-    melde(f"  {len(funde)} von {gesamt} Corvette-Anzeigen gelesen")
+    melde(f"  {len(funde)} von {gesamt} Anzeigen gelesen")
     return [fz for fz in funde.values() if fz]
 
 

@@ -7,6 +7,8 @@ import re
 
 from .. import profile
 from ..c5 import einstufen, vin_im_text
+from ..audis6 import variante as s6_variante
+from ..bmw5 import bmw_variante
 from ..fahrzeug import LAENDER, Fahrzeug
 from ..waehrung import in_euro
 from ..zustand import bestimme_zustand
@@ -97,6 +99,10 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
         return None  # z. B. Totalschäden bei der C7 Z06 nicht aufnehmen
     if profil.id == "s197":
         karosserie = mustang_variante(alles)
+    elif profil.familie == "bmw5":
+        karosserie = bmw_variante(alles)
+    elif profil.familie == "audis6":
+        karosserie = s6_variante(alles)
     elif profil.id == "c7z06":
         karosserie = variante(re.sub(r"z[\s-]?0?6", "", alles, flags=re.I))
     else:

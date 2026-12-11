@@ -32,7 +32,7 @@ def suchen(melde=print):
             break
     if not funde and gesamt:
         raise SeitenFehler("Autobazar: keine Inserate im Seitencode – wurde die Seite umgebaut?")
-    melde(f"  {len(funde)} von {gesamt or '?'} Corvette-Anzeigen gelesen")
+    melde(f"  {len(funde)} von {gesamt or '?'} Anzeigen gelesen")
     return [fz for fz in funde.values() if fz]
 
 

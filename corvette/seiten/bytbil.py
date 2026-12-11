@@ -13,6 +13,7 @@ from .werkzeug import abrufen
 
 NAME = "Bytbil"
 KUERZEL = "bytbil"
+FREITEXT = True   # bei BMW: je eine Suche für 535 und 540
 def _basis():
     return f"https://www.bytbil.com/bil?Makes={profile.F('Marke')}&Models={profile.F('Modell')}"
 
@@ -34,7 +35,7 @@ def suchen(melde=print):
                 neu += 1
         if not neu or f"Page={seite + 1}&" not in code.replace("&amp;", "&"):
             break
-    melde(f"  {len(funde)} Corvette-Anzeigen gelesen")
+    melde(f"  {len(funde)} Anzeigen gelesen")
     return [fz for fz in funde.values() if fz]
 
 

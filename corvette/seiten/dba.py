@@ -3,6 +3,7 @@ from . import _nordisch_technik
 
 NAME = "DBA.dk"
 KUERZEL = "dba"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 
 
 def suchen(melde=print):

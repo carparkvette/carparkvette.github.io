@@ -50,13 +50,13 @@ def _suchen(melde, von, bis):
             neu += 1
         if not neu or (gesamt is not None and len(funde) >= gesamt):
             break
-    melde(f"  {len(funde)} von {gesamt if gesamt is not None else '?'} Corvette-Anzeigen (Baujahr {von}–{bis}) gelesen")
+    melde(f"  {len(funde)} von {gesamt if gesamt is not None else '?'} Anzeigen (Baujahr {von}–{bis}) gelesen")
     return funde
 
 
 def _umwandeln(o: dict):
     auto = o.get("autogegevens") or {}
-    allg, gesch, motor = auto.get("algemeen") or {}, auto.get("geschiedenis") or {}, auto.get("motor") or {}
+    allg, gesch, motor = (x if isinstance(x, dict) else {} for x in (auto.get("algemeen"), auto.get("geschiedenis"), auto.get("motor")))
     anb = (o.get("aanbieder") or {}).get("aanbiedergegevens") or {}
     portale = o.get("portalen") or []
     foto = (o.get("gpFotos") or {}).get("fotoGroot") or ""

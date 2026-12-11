@@ -32,7 +32,7 @@ def suchen(basis: str, kuerzel: str, heimatland: str, melde=print):
                 funde[fz.schluessel] = fz
         if not inserate or gelesen >= gesamt:
             break
-    melde(f"  {gelesen} von {gesamt} Corvette-Anzeigen gelesen")
+    melde(f"  {gelesen} von {gesamt} Anzeigen gelesen")
     if gesamt and gelesen < gesamt * 0.9:
         raise SeitenFehler(f"{basis}: nur {gelesen} von {gesamt} gelesen")
     return list(funde.values())

@@ -3,6 +3,7 @@ from . import _marktplatz_technik
 
 NAME = "2dehands"
 KUERZEL = "2dehands"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 
 
 def suchen(melde=print):

@@ -6,7 +6,9 @@ Welche Profile aktiv sind, steht in einstellungen.py (AKTIVE_PROFILE).
 import re
 from dataclasses import dataclass, field
 
-from . import c5, c6, c7z06, s197
+import sys
+
+from . import audis6, bmw5, c5, c6, c7z06, s197
 
 
 @dataclass
@@ -45,6 +47,21 @@ PROFILE = {
         einstufen=s197.einstufen, jahr_aus_vin=s197.jahr_aus_vin, such_jahre=(2010, 2014), kw_min=290,
         familie="mustang",
     ),
+    "bmw5f": Profil(
+        id="bmw5f", name="BMW 535i F10/F11 Facelift (2013–2017)", kurz="535 F10 LCI", modelljahre=range(2013, 2018),
+        einstufen=bmw5.einstufen_f, jahr_aus_vin=bmw5.jahr_aus_vin, such_jahre=(2013, 2017), kw_min=220,
+        versicherungsauktionen=False, familie="bmw5",
+    ),
+    "bmw5g": Profil(
+        id="bmw5g", name="BMW 540i G30/G31 (2017–2023)", kurz="540i G30", modelljahre=range(2017, 2024),
+        einstufen=bmw5.einstufen_g, jahr_aus_vin=bmw5.jahr_aus_vin, such_jahre=(2017, 2023), kw_min=245,
+        versicherungsauktionen=False, familie="bmw5",
+    ),
+    "s6c7": Profil(
+        id="s6c7", name="Audi S6 C7 4.0 TFSI (2012–2018)", kurz="S6 C7", modelljahre=range(2012, 2019),
+        einstufen=audis6.einstufen, jahr_aus_vin=audis6.jahr_aus_vin, such_jahre=(2012, 2018), kw_min=300,
+        versicherungsauktionen=False, familie="audis6",
+    ),
 }
 
 # Fahrzeugfamilien: Jede Suchseite läuft einmal pro Familie (Corvette, Mustang).
@@ -57,13 +74,58 @@ FAMILIEN = {
                 "MARKE": "FORD", "MODELL": "MUSTANG", "voll": "Ford Mustang",
                 "titel": r"mustang|\bboss ?302\b|\bgt ?500\b|\bshelby\b", "as24": ["29|2149||"],
                 "atca_mmmv": "29|||", "atca_cat": "ma29gr2149"},
+    "audis6": {"marke": "audi", "modell": "s6", "Marke": "Audi", "Modell": "S6", "MARKE": "AUDI", "MODELL": "S6", "voll": "Audi S6",
+               "titel": r"(?<![a-z0-9])s\s?6(?![0-9])",
+               "ohne_seiten": {"tcv", "sbtjapan", "carsensor", "goonetex", "classictrader", "mobilede", "bringatrailer"},
+               "modell@autobazar": "s6", "modell@hasznaltauto": "s6", "modell@gaspedaal": "s6",
+               # Nordische Seiten: "s6" allein findet tausende Handys/Teile
+               "suchwoerter@finn": ["audi s6"], "suchwoerter@blocket": ["audi s6"], "suchwoerter@dba": ["audi s6"],
+               "Modell@uscartrader": "S6"},
+    # BMW 5er: viele Seiten nennen den 5er anders – "modell@<kuerzel>" überschreibt den Wert für eine Seite.
+    # Fehlt ein Wert, wird die Seite für BMW übersprungen (siehe F()).
+    "bmw5": {"marke": "bmw", "modell": "5er", "Marke": "BMW", "Modell": "5er", "MARKE": "BMW", "voll": "BMW 5er",
+             "titel": r"\b53[5]\s?(?:[id]|xi|xd)\b|\b535(?:i|d)?\s?x[- ]?drive|\b540\s?i\b|\b540i?\s?x[- ]?drive",
+             "suchwoerter": ["535i", "540i"],   # keine Diesel
+             # Versicherungsauktionen/Japan ohne 5er-Kennungen; USA-Händler über uscartrader ("5 Series")
+             "Modell@uscartrader": "5 Series",
+             "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
+                             "tcv", "sbtjapan", "carsensor", "goonetex",
+                             "classictrader", "mobilede"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
+             "modell@otomoto": "seria-5/q-{wort}", "modell@autovit": "seria-5/q-{wort}", "modell@standvirtual": "serie-5/q-{wort}",
+             "modell@autobazar": "rad-5", "modell@sauto": "rada-5", "modell@hasznaltauto": "5-os_sorozat",
+             "modell@gaspedaal": "5-serie",
+             # Seiten, die 535 / 540 als eigenes Modell führen: je einmal durchsuchen
+             "suchwoerter@mobilebg": ["535", "540"], "modell@mobilebg": "{wort}",
+             "suchwoerter@polovni": ["535", "540"], "modell@polovni": "{wort}",
+             "suchwoerter@sscom": ["535", "540"], "modell@sscom": "{wort}",
+             "suchwoerter@bytbil": ["535", "540"], "Modell@bytbil": "{wort}"},
 }
 FAMILIE = None   # wird während der Suche gesetzt; None = alle Profile (z. B. für die Übersicht)
+SUCHWORT = None  # bei Freitext-Seiten das gerade gesuchte Wort (BMW: "535i" …); F("modell") liefert es dann
 
 
-def F(schluessel: str) -> str:
-    """Wert der gerade durchsuchten Fahrzeugfamilie, z. B. F("modell") -> "corvette" / "mustang"."""
-    return FAMILIEN[FAMILIE or "corvette"][schluessel]
+def F(schluessel: str):
+    """Wert der gerade durchsuchten Fahrzeugfamilie, z. B. F("modell") -> "corvette" / "mustang".
+
+    Eine Seite kann einen eigenen Wert haben: "modell@otomoto" gilt nur für otomoto.py.
+    Fehlt der Wert für eine Familie ganz, wird die Seite für diese Familie übersprungen."""
+    werte = FAMILIEN[FAMILIE or "corvette"]
+    seite = sys._getframe(1).f_globals.get("__name__", "").rsplit(".", 1)[-1]
+    if f"{schluessel}@{seite}" in werte:
+        wert = werte[f"{schluessel}@{seite}"]
+        return wert.format(wort=SUCHWORT or "") if isinstance(wert, str) and "{wort}" in wert else wert
+    if SUCHWORT and schluessel == "modell":
+        return SUCHWORT
+    if schluessel in werte:
+        return werte[schluessel]
+    from .seiten.werkzeug import Uebersprungen
+    raise Uebersprungen(f"für {werte.get('voll', FAMILIE)} hier nicht eingerichtet")
+
+
+def SUCHWOERTER(seite: str = "") -> list[str]:
+    """Suchbegriffe für Seiten mit Freitextsuche: Corvette/Mustang = Modellname, BMW = 535i und 540i (keine Diesel)."""
+    werte = FAMILIEN[FAMILIE or "corvette"]
+    return werte.get(f"suchwoerter@{seite}") or werte.get("suchwoerter") or [werte["modell"]]
 
 
 def familien() -> list[str]:
@@ -84,6 +146,13 @@ def erkennen(**angaben) -> tuple[Profil | None, str | None, str]:
         if titel and re.search(r"(?i)\b(corvette|camaro|challenger|charger|mach[- ]?e|explorer|focus|fiesta|ranger|f-?150|raptor)\b", titel) \
                 and not re.search(r"(?i)mustang", titel):
             return None, None, "Titel nennt ein anderes Modell"
+        for p in aktive():
+            sicherheit, grund = p.einstufen(**angaben)
+            if sicherheit:
+                return p, sicherheit, grund
+            gruende.append(grund)
+        return None, None, "; ".join(gruende)
+    if FAMILIE in ("bmw5", "audis6"):
         for p in aktive():
             sicherheit, grund = p.einstufen(**angaben)
             if sicherheit:

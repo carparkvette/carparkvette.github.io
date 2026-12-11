@@ -103,6 +103,17 @@ def pruefen(vin: str, info: dict | None, baujahr, profil: str = "c5") -> dict | 
             warnung = f"VIN sagt {info['DisplacementL']} l Motor – kein 5,0-l-V8!"
         elif baujahr and info.get("ModelYear") and str(baujahr) != info["ModelYear"]:
             warnung = f"Inserat sagt {baujahr}, VIN sagt Modelljahr {info['ModelYear']}"
+    elif profil.startswith("bmw"):
+        modell = f"{info.get('Model') or ''} {info.get('Trim') or ''} {info.get('Series') or ''}".lower()
+        if "bmw" not in (info.get("Make") or "").lower():
+            warnung = "VIN gehört zu keinem BMW!"
+        elif ("535" in modell and profil == "bmw5g") or ("540" in modell and profil == "bmw5f"):
+            warnung = f"VIN sagt {info.get('Model')} – anderes Modell als im Inserat"
+    elif profil.startswith("s6"):
+        if "audi" not in (info.get("Make") or "").lower():
+            warnung = "VIN gehört zu keinem Audi!"
+        elif info.get("Model") and "s6" not in info["Model"].lower():
+            warnung = f"VIN sagt {info['Model']} – kein S6!"
     elif "corvette" not in (info.get("Model") or "").lower():
         warnung = "VIN gehört zu keiner Corvette!"
     elif profil == "c7z06" and info.get("Trim") and "Z06" not in info["Trim"].upper():

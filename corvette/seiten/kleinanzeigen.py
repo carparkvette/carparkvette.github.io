@@ -14,6 +14,7 @@ from .werkzeug import SeitenFehler, abrufen, zahl_aus_text
 
 NAME = "Kleinanzeigen"
 KUERZEL = "kleinanzeigen"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 BASIS = "https://www.kleinanzeigen.de"
 MAX_SEITEN = 50
 
@@ -25,7 +26,7 @@ def _suche(schaden=False):
 def suchen(melde=print):
     beschaedigt = {a["id"] for a in _alle_anzeigen(_suche(True))}
     anzeigen = _alle_anzeigen(_suche())
-    melde(f"  {len(anzeigen)} Corvette-Anzeigen ab EZ 1997 gelesen ({len(beschaedigt)} als beschädigt markiert)")
+    melde(f"  {len(anzeigen)} Anzeigen ab EZ 1997 gelesen ({len(beschaedigt)} als beschädigt markiert)")
     funde = []
     for a in anzeigen:
         fz = _umwandeln(a, a["id"] in beschaedigt)

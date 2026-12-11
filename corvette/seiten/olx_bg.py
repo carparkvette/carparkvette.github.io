@@ -4,6 +4,7 @@ from . import _olx_technik
 
 NAME = "OLX.bg"
 KUERZEL = "olx_bg"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 
 
 def suchen(melde=print):

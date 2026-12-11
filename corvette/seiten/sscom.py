@@ -13,6 +13,7 @@ from .werkzeug import abrufen
 
 NAME = "ss.com"
 KUERZEL = "sscom"
+FREITEXT = True   # bei BMW: je eine Suche für 535 und 540
 def _basis():
     return f"https://www.ss.com/lv/transport/cars/{profile.F('marke')}/{profile.F('modell')}/"
 
@@ -31,7 +32,7 @@ def suchen(melde=print):
         # ss.com zeigt bei zu hoher Seitenzahl wieder Seite 1 – dann gibt es nichts Neues
         if not neu or f"page{seite + 1}.html" not in seitencode:
             break
-    melde(f"  {len(funde)} Corvette-Anzeigen gelesen")
+    melde(f"  {len(funde)} Anzeigen gelesen")
     return [fz for fz in funde.values() if fz]
 
 

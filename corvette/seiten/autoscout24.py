@@ -37,6 +37,19 @@ TEILSUCHEN = {
         ("29|2149||", 2010, 2014, None, 290),
         ("29|2149||", 2015, None, 312, 290),
     ],
+    "bmw5f": [  # BMW 535 (Modell 1653): nur 535i mit 225 kW (535d hat 220/230 kW – Diesel nicht gesucht)
+        ("13|1653||", 2013, 2018, 227, 223),
+    ],
+    "bmw5g": [  # BMW 540 (Modell 1654): 540i G30 250 kW (540d bis 2020 235 kW, danach auch 250 kW – Erkennung sortiert)
+        ("13|1654||", 2016, 2018, 260, 245),
+        ("13|1654||", 2019, 2020, 260, 245),
+        ("13|1654||", 2021, 2022, 260, 245),
+        ("13|1654||", 2023, 2024, 260, 245),
+    ],
+    "s6c7": [  # Audi S6 (Modell 1633): C7 hat 309 bzw. 331 kW
+        ("9|1633||", 2012, 2015, 340, 300),
+        ("9|1633||", 2016, 2019, 340, 300),
+    ],
     "c7z06": [  # Z06: 478 kW – ab 440 kW bleiben nur Z06/ZR1/C8 übrig, die Erkennung sortiert
         ("16380|||", 2014, None, None, 440),
         ("19|1689||", 2014, None, None, 440),
@@ -104,5 +117,6 @@ def _umwandeln(l: dict):
         plz=ort.get("zip") or "", erstzulassung=ez, modell=f"{v.get('make', '')} {v.get('model', '')}",
         fotos=fotos, verkaeufer=haendler, ps=ps_aus_text(details.get("Leistung")),
         getriebe=details.get("Getriebe") or "",
+        beschreibung=" · ".join(str(x) for x in (v.get("fuel") or details.get("Kraftstoff"), details.get("Leistung"), v.get("variant"), v.get("motorTypeName"), v.get("subtitle")) if x),
         nur_c5_modell=(v.get("model") == "C5"),
     )

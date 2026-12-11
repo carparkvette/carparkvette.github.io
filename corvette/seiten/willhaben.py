@@ -11,6 +11,7 @@ from .werkzeug import SeitenFehler, abrufen, json_aus_skript
 
 NAME = "willhaben"
 KUERZEL = "willhaben"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 BASIS = "https://www.willhaben.at"
 FOTO_BASIS = "https://cache.willhaben.at/mmo/"
 PRO_SEITE = 100

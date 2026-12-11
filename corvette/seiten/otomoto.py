@@ -11,6 +11,7 @@ from .werkzeug import SeitenFehler, abrufen, json_aus_skript
 
 NAME = "Otomoto"
 KUERZEL = "otomoto"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 BASIS = "https://www.otomoto.pl/osobowe"
 
 
@@ -28,7 +29,7 @@ def suchen(melde=print, basis=None, kuerzel=KUERZEL, land="PL", name=NAME):
                 funde[fz.schluessel] = fz
         if not kanten or gelesen >= gesamt:
             break
-    melde(f"  {gelesen} von {gesamt} Corvette-Anzeigen gelesen")
+    melde(f"  {gelesen} von {gesamt} Anzeigen gelesen")
     if gesamt and gelesen < gesamt * 0.9:
         raise SeitenFehler(f"{name}: nur {gelesen} von {gesamt} gelesen")
     return list(funde.values())
@@ -59,7 +60,7 @@ def _umwandeln(n: dict, kuerzel=KUERZEL, land="PL"):
         titel=" ".join(x for x in (n.get("title"), n.get("shortDescription")) if x),
         link=n.get("url") or "", online_seit=n.get("createdAt"), land_code=land, preis=geld.get("units"),
         waehrung=geld.get("currencyCode") or "PLN", km=p.get("mileage"),
-        ort=", ".join(x for x in (stadt, region) if x), erstzulassung=p.get("year") or "",
+        ort=", ".join(x for x in (stadt, region) if x), erstzulassung=p.get("year") or p.get("first_registration_year") or "",
         modell=f"{p.get('make', '')} {p.get('model', '')}",
         fotos=[bild.get("x2") or bild.get("x1")] if bild else [],
         verkaeufer="Privat" if verk.get("__typename") == "PrivateSeller" else (verk.get("name") or "Händler"),

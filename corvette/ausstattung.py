@@ -61,9 +61,32 @@ AUSSTATTUNG_S197 = [
     ("Laguna Seca", r"laguna seca"),
     ("Sperrdifferenzial / 3.73", r"3[.,]73|torsen|limited slip|sperrdiff\w*"),
 ]
+AUSSTATTUNG_BMW = [
+    # BMW 535i F10/F11 LCI und 540i G30/G31
+    ("M Sportpaket", r"m[- ]?sport(?:paket|packet|pakiet|pack|package|line)?\b|\bm[- ]?paket|\bm[- ]?pack\b|\bm[- ]?pakiet|\bmsport"),
+    ("M Performance", r"m[- ]?performance"),
+    ("xDrive (Allrad)", r"x[- ]?drive"),
+    ("Head-up-Display", r"head[- ]?up|\bhud\b"),
+    ("Harman Kardon", r"harman|\bh\s?/?\s?&?\s?k\b"),
+    ("Bowers & Wilkins", r"bowers|\bb\s?&\s?w\b"),
+    ("Standheizung", r"standheiz|webasto|parking heater|standvärme|värmare|ogrzewanie postojowe|nezávislé topení"),
+    ("Panoramadach / Schiebedach", r"panorama|schiebedach|glasdach|sunroof|moonroof|\bgsd\b|\bshd\b|soltak|szyberdach|taklucka"),
+    ("Soft-Close", r"soft[- ]?close"),
+    ("Komfortsitze", r"komfortsitz|comfort seats?|komfortstolar|fotele komfort"),
+    ("Sitzbelüftung", r"belüft|ventilated seats|ventilace|wentylacja"),
+    ("Integral-Aktivlenkung", r"aktivlenkung|integral active steering|integral[- ]?aktiv"),
+    ("Adaptives Fahrwerk", r"adaptive drive|\bedc\b|adaptiv(?:es)? fahrwerk|dynamic damper|dynamische dämpfer"),
+    ("Laserlicht / Adaptive LED", r"laser\s?licht|laserlight|adaptive[n]? led|led[- ]?scheinwerfer|adaptive led"),
+    ("Driving Assistant Plus / ACC", r"driving assistant|\bacc\b|abstandstempomat|active cruise|aktiver geschwindigkeitsregler|adaptiv(?:er)? tempomat"),
+    ("Nachtsicht", r"night ?vision|nachtsicht"),
+    ("Anhängerkupplung", r"anhängerkupplung|\bahk\b|towbar|tow hitch|\bdrag\b|hak holowniczy|tažné"),
+    ("Scheckheft / Service lückenlos", r"scheckheft|lückenlos|full service history|serwisowan|servisní knížka|servicebok"),
+    ("Unfallfrei", r"unfallfrei|accident[- ]free|bezwypadkow|nehavarovan|olycksfri"),
+]
 # Für den Mustang nur diese Corvette-Begriffe mitprüfen (Z51, HUD … gibt es dort nicht)
 GEMEINSAM = {"Kompressor/Turbo", "Glasdach", "Navigation", "Klappenauspuff (NPP)", "Umbau/Tuning", "Originalzustand/Sammler"}
 _AUSST_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG]
+_BMW_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_BMW] + [x for x in _AUSST_MUSTER if x[0] == "Umbau/Tuning"]
 _S197_MUSTER = [(name, re.compile(m, re.I)) for name, m in AUSSTATTUNG_S197] + [x for x in _AUSST_MUSTER if x[0] in GEMEINSAM]
 
 
@@ -99,7 +122,7 @@ def getriebe(feld: str, titel: str, beschreibung: str, variante: str) -> str:
 
 def ausstattung(titel: str, beschreibung: str, profil: str = "c5") -> list[str]:
     text = f"{titel or ''}\n{(beschreibung or '')[:6000]}"
-    liste = _S197_MUSTER if profil == "s197" else _AUSST_MUSTER
+    liste = _S197_MUSTER if profil == "s197" else _BMW_MUSTER if (profil or "").startswith("bmw") else _AUSST_MUSTER
     return [name for name, muster in liste if muster.search(text)]
 
 

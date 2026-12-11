@@ -3,6 +3,7 @@ from . import _bazos_technik
 
 NAME = "Bazoš.sk"
 KUERZEL = "bazos_sk"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 
 
 def suchen(melde=print):

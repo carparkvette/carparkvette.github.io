@@ -22,6 +22,7 @@ from .werkzeug import SeitenFehler, Uebersprungen, abrufen
 
 NAME = "eBay (offizielle Schnittstelle)"
 KUERZEL = "ebay"
+FREITEXT = True   # bei BMW: Suche nach 535i und 540i
 ZUGANG = PROJEKT_ORDNER / "ebay_zugang.txt"
 # (Marktplatz, Kategorie "Autos", Land, Name)
 MAERKTE = [

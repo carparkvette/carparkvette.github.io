@@ -13,6 +13,7 @@ from .werkzeug import abrufen
 
 NAME = "Mobile.bg"
 KUERZEL = "mobilebg"
+FREITEXT = True   # bei BMW: je eine Suche für 535 und 540
 def _basis():
     return f"https://www.mobile.bg/obiavi/avtomobili-dzhipove/{profile.F('marke')}/{profile.F('modell')}"
 
@@ -43,7 +44,7 @@ def suchen(melde=print):
                 neu += 1
         if not neu or f"/p-{seite + 1}" not in code:
             break
-    melde(f"  {len(funde)} von {gesamt or '?'} Corvette-Anzeigen gelesen")
+    melde(f"  {len(funde)} von {gesamt or '?'} Anzeigen gelesen")
     return [fz for fz in funde.values() if fz]
 
 
