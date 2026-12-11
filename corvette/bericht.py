@@ -1484,6 +1484,157 @@ html.dunkel .smart-hinweis { background: #2e1065; color: #ddd6fe; border-color: 
 .smart-box { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px; padding: 10px 14px; margin: 10px 0; color: #3b0764; }
 html.dunkel .smart-box { background: #1e1b4b; color: #e9d5ff; border-color: #6d28d9; }
 </style>
+<style>
+/* =====================================================================
+   Carpark-Design 2027 – hell & klar (angelehnt an große Autobörsen):
+   Marineblau für Kopf/Text, Orange für Aktionen, weiße Karten, sanfte Animationen
+   ===================================================================== */
+:root { --navy: #0d1b2e; --navy2: #16304f; --orange: #ff6a13; --orange2: #ff8a3d; --blau: #1f6feb;
+        --akzent: #ff6a13; --akzent-dunkel: #d9530a; --akzent-hell: #fff1e8;
+        --bg: #f3f5f8; --karte: #fff; --text: #14213a; --leise: #64748b; --linie: #e3e8ef;
+        --schatten: 0 1px 2px rgba(13,27,46,.05), 0 6px 20px rgba(13,27,46,.07);
+        --kopf-schrift: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html { -webkit-tap-highlight-color: transparent; }
+button, a, summary, label, .chip, .auto, select { touch-action: manipulation; }
+body { background: var(--bg); color: var(--text); }
+
+/* ---- Kopf ---- */
+header { background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%) !important; color: #fff;
+         padding: 16px 20px 18px; padding-top: max(16px, env(safe-area-inset-top)); overflow: visible; }
+header::before, header::after { display: none !important; }
+header h1 { font-family: var(--kopf-schrift); text-transform: none; letter-spacing: -.3px; font-weight: 800;
+            font-size: 1.5rem; margin: 0 0 2px; padding-right: 56px; }
+header h1::after { display: none; }
+header h1 small { font-weight: 500; opacity: .7; font-size: .8rem; display: block; margin-top: 2px; }
+header p { color: #b9c6d8; margin: 6px 0 0; font-size: .85rem; }
+.logo-zeile { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .8rem; letter-spacing: 1.5px;
+              text-transform: uppercase; color: var(--orange2); margin-bottom: 6px; }
+.logo-zeile::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--orange);
+                      box-shadow: 0 0 0 4px rgba(255,106,19,.25); animation: puls 2.4s ease-in-out infinite; }
+.dunkel-knopf { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.18) !important; }
+
+/* Fahrzeugauswahl nach Marken */
+.profile { display: flex !important; flex-direction: column; gap: 8px; margin: 12px 0 4px !important; }
+.marken-reihe { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.marken-reihe::-webkit-scrollbar { display: none; }
+.marken-name { flex: 0 0 74px; font-size: .72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8ea3bf; }
+.profile .profil { flex: 0 0 auto; font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important;
+                   font-weight: 600 !important; font-size: .86rem !important; padding: 7px 13px !important; border-radius: 999px !important;
+                   background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important; color: #e6edf7 !important;
+                   cursor: pointer; transition: background .2s, transform .15s, box-shadow .2s; white-space: nowrap; }
+.profile .profil:active { transform: scale(.96); }
+.profile .profil.an { background: #fff !important; color: var(--navy) !important; border-color: #fff !important;
+                      box-shadow: 0 4px 14px rgba(0,0,0,.25) !important; }
+.profile .profil small { background: rgba(255,255,255,.14) !important; color: inherit; border-radius: 999px; padding: 1px 7px; margin-left: 5px; font-size: .74rem; }
+.profile .profil.an small { background: var(--orange) !important; color: #fff; }
+
+/* Große Aktions-Knöpfe: Neu laden, Teile-Finder, mobile.de */
+.aktionen-leiste { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 2px; }
+.aktion { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; font: inherit;
+          font-weight: 700; font-size: .95rem; text-decoration: none !important; cursor: pointer; border: 0;
+          transition: transform .15s ease, box-shadow .2s ease, background .2s; }
+.aktion:active { transform: scale(.97); }
+.aktion.haupt { background: linear-gradient(135deg, var(--orange), var(--orange2)); color: #fff !important;
+                box-shadow: 0 6px 18px rgba(255,106,19,.45); }
+.aktion.teile { background: #fff; color: var(--navy) !important; box-shadow: 0 6px 18px rgba(0,0,0,.2); position: relative; }
+.aktion.teile .neu-schild { background: var(--orange); color: #fff; font-size: .68rem; padding: 2px 7px; border-radius: 999px;
+                            letter-spacing: .5px; animation: puls 2.4s ease-in-out infinite; }
+.aktion.leise { background: rgba(255,255,255,.1); color: #fff !important; border: 1px solid rgba(255,255,255,.2); }
+.aktion.dreht .ik { display: inline-block; animation: drehen .8s linear infinite; }
+@media (hover: hover) { .aktion.haupt:hover { box-shadow: 0 8px 24px rgba(255,106,19,.6); transform: translateY(-1px); }
+                        .aktion.teile:hover { transform: translateY(-1px); } }
+.heimat-zeile button, .neu-laden { background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.2) !important; color: #fff !important; }
+
+/* ---- Ansichten: Reiterleiste klebt oben ---- */
+.ansicht { position: sticky; top: 0; z-index: 30; margin: 0 !important; border-radius: 0 !important; padding: 6px 12px !important;
+           background: #fff !important;
+           border-bottom: 1px solid var(--linie); gap: 2px !important; overflow-x: auto; overflow-y: visible; scrollbar-width: none; }
+.ansicht::-webkit-scrollbar { display: none; }
+.ansicht > button, .mehr-ansicht > summary { flex: 0 0 auto !important; position: relative; background: transparent !important; box-shadow: none !important;
+           color: var(--leise) !important; font-weight: 650; font-size: .92rem; padding: 10px 12px !important; border-radius: 10px; }
+.ansicht > button::after, .mehr-ansicht > summary::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 3px;
+           border-radius: 3px; background: var(--orange); transform: scaleX(0); transition: transform .25s ease; }
+.ansicht > button.an, .mehr-ansicht.an > summary { color: var(--navy) !important; }
+.ansicht > button.an::after, .mehr-ansicht.an > summary::after { transform: scaleX(1); }
+.ansicht > button:active { background: #eef2f7 !important; }
+.mehr-ansicht { position: static; flex: 0 0 auto; }
+.mehr-ansicht > summary { list-style: none; cursor: pointer; white-space: nowrap; }
+.mehr-ansicht > summary::-webkit-details-marker { display: none; }
+.mehr-menue { position: fixed; right: 12px; top: auto; margin-top: 6px; z-index: 40; background: #fff; border: 1px solid var(--linie);
+              border-radius: 14px; box-shadow: 0 16px 40px rgba(13,27,46,.18); padding: 6px; display: flex; flex-direction: column; min-width: 210px;
+              animation: aufklappen .18s ease; }
+.mehr-menue button { text-align: left; border: 0; background: transparent; padding: 11px 12px; border-radius: 9px; font: inherit;
+                     font-weight: 600; color: var(--text); cursor: pointer; }
+.mehr-menue button:hover, .mehr-menue button.an { background: #f1f5f9; }
+.mehr-menue button.an { color: var(--orange); }
+
+/* ---- Filter ---- */
+.filter { margin: 14px 14px 0 !important; border-radius: 16px !important; border: 1px solid var(--linie) !important;
+          box-shadow: var(--schatten) !important; background: var(--karte) !important; }
+.filter select, .filter input { border-radius: 10px !important; border: 1px solid #d5dde8 !important; background: #fff; min-height: 40px; }
+.filter select:focus, .filter input:focus { outline: 3px solid rgba(31,111,235,.18) !important; border-color: var(--blau) !important; }
+.fg-titel { color: var(--navy); }
+.chip { border-radius: 999px !important; transition: background .15s, color .15s, transform .12s; }
+.chip:active { transform: scale(.95); }
+.chip.an { background: var(--navy) !important; border-color: var(--navy) !important; color: #fff !important; }
+.filter-knopf { font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important;
+                background: var(--navy) !important; color: #fff !important; border: 0 !important; border-radius: 12px !important; padding: 12px !important; }
+
+/* ---- Karten ---- */
+.auto { border-radius: 16px !important; border: 1px solid var(--linie) !important; box-shadow: var(--schatten) !important;
+        animation: einblenden .4s ease both; }
+.auto:nth-child(2) { animation-delay: .04s; } .auto:nth-child(3) { animation-delay: .08s; } .auto:nth-child(4) { animation-delay: .12s; }
+.auto:nth-child(5) { animation-delay: .16s; } .auto:nth-child(6) { animation-delay: .2s; } .auto:nth-child(n+7) { animation-delay: .24s; }
+@media (hover: hover) { .auto:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(13,27,46,.06), 0 18px 40px rgba(13,27,46,.14) !important; } }
+.preis { font-family: var(--kopf-schrift) !important; color: var(--navy); font-size: 1.55rem !important; letter-spacing: -.3px !important; }
+.fakten > span { background: #f1f4f8 !important; color: #334155; }
+.m-neu { background: linear-gradient(135deg, var(--orange), var(--orange2)) !important; }
+.k1 { background: linear-gradient(135deg, var(--orange), var(--orange2)) !important; box-shadow: 0 4px 14px rgba(255,106,19,.35) !important; border: 0; }
+.k2 { background: #eef2f7 !important; color: var(--navy) !important; }
+.reiter.an { box-shadow: 0 -3px 0 var(--orange) inset !important; }
+.mehr-karten { background: var(--navy) !important; color: #fff !important; border-radius: 12px !important; border: 0 !important; }
+.empf-kopf, .suchlinks, .d-fenster { border-radius: 16px !important; }
+.suchlinks a { border-radius: 10px; }
+.stern.an { background: var(--orange) !important; }
+
+/* Lade-Schleier beim Fahrzeugwechsel */
+.lade-schleier { position: fixed; inset: 0; z-index: 9999; background: rgba(243,245,248,.75); backdrop-filter: blur(4px);
+                 display: flex; align-items: center; justify-content: center; animation: einblenden .2s ease; }
+.lade-schleier::after { content: ""; width: 44px; height: 44px; border-radius: 50%; border: 4px solid #d5dde8;
+                        border-top-color: var(--orange); animation: drehen .7s linear infinite; }
+.leer-merk { text-align: center; padding: 40px 20px; color: var(--leise); grid-column: 1 / -1; }
+
+@keyframes einblenden { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes aufklappen { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- Dunkel ---- */
+html.dunkel { --bg: #0b1220; --karte: #121b2c; --text: #e6edf7; --leise: #94a3b8; --linie: #1f2b40; }
+html.dunkel body { background: var(--bg) !important; }
+html.dunkel header { background: linear-gradient(135deg, #060b14, #0f1d33) !important; }
+html.dunkel .ansicht { background: #0b1220 !important; }
+html.dunkel .ansicht > button.an, html.dunkel .mehr-ansicht.an > summary { color: #fff !important; }
+html.dunkel .mehr-menue { background: #121b2c; }
+html.dunkel .mehr-menue button { color: #e6edf7; } html.dunkel .mehr-menue button:hover { background: #1a2740; }
+html.dunkel .filter select, html.dunkel .filter input { background: #0f1828 !important; border-color: #2a3a55 !important; color: #e6edf7; }
+html.dunkel .chip.an { background: var(--orange) !important; border-color: var(--orange) !important; }
+html.dunkel .preis, html.dunkel .fg-titel { color: #fff; }
+html.dunkel .fakten > span { background: #1a2740 !important; color: #cbd5e1; }
+html.dunkel .k2 { background: #1a2740 !important; color: #e6edf7 !important; }
+html.dunkel .lade-schleier { background: rgba(11,18,32,.75); }
+html.dunkel .aktion.teile { background: #e6edf7; }
+
+@media (max-width: 700px) {
+  header { padding: 12px 14px 14px; }
+  header h1 { font-size: 1.25rem; }
+  .marken-name { flex-basis: 62px; font-size: .66rem; }
+  .aktion { padding: 9px 12px; font-size: .88rem; }
+  .aktionen-leiste { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filter { margin: 10px 10px 0 !important; }
+}
+</style>
 <script>
 // Dunkelmodus sofort setzen (bevor die Seite gezeichnet wird) – gemerkt im Browser,
 // sonst wie am Handy eingestellt (iPhone: Einstellungen → Anzeige → Dunkel)
@@ -1499,24 +1650,31 @@ try {
 <button type="button" class="dunkel-knopf" id="dunkel-knopf" title="Hell / Dunkel umschalten"
   onclick="const an = document.documentElement.classList.toggle('dunkel'); try { localStorage.setItem('c5-dunkel', an ? '1' : '0'); } catch (e) {} this.textContent = an ? '☀️' : '🌙';">🌙</button>
 <script>try { if (document.documentElement.classList.contains("dunkel")) document.getElementById("dunkel-knopf").textContent = "☀️"; } catch (e) {}</script>
+  <div class="logo-zeile">Carpark · Autosuche</div>
   <h1 id="titel">Corvette – alle Angebote</h1>
   <nav class="profile" id="profile"></nav>
-  <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span>
-     <button type="button" class="neu-laden" onclick="location.reload()">🔄 neu laden</button>
-     <a class="neu-laden" href="teile.html" style="text-decoration:none">🔧 Teile-Finder</a>
-     <a class="neu-laden" href="mobilede.html" style="text-decoration:none" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a></p>
+  <div class="aktionen-leiste">
+    <button type="button" class="aktion haupt" id="neu-laden-knopf"><span class="ik">🔄</span> Neu laden</button>
+    <a class="aktion teile" href="teile.html">🔧 Teile-Finder <span class="neu-schild">S4 + Corvette</span></a>
+    <a class="aktion leise" href="mobilede.html" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a>
+  </div>
+  <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span></p>
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 
 <nav class="ansicht" id="ansicht">
   <button type="button" data-ansicht="liste" class="an">🚗 Alle Angebote</button>
   <button type="button" data-ansicht="empf">🏆 Empfehlungen</button>
-  <button type="button" data-ansicht="wieder">🔁 Wieder eingestellt <span id="wieder-zahl"></span></button>
+  <button type="button" data-ansicht="merk">⭐ Merkliste <span id="merk-zahl"></span></button>
   <button type="button" data-ansicht="wunsch">🎯 Wunschauto <span id="wunsch-zahl"></span></button>
-  <button type="button" data-ansicht="woche">📅 Woche</button>
-  <button type="button" data-ansicht="markt">📈 Markt</button>
-  <button type="button" data-ansicht="karte">🗺 Karte</button>
-  <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
+  <button type="button" data-ansicht="wieder">🔁 Wieder da <span id="wieder-zahl"></span></button>
+  <details class="mehr-ansicht" id="mehr-ansicht"><summary>⋯ Mehr</summary>
+    <div class="mehr-menue">
+      <button type="button" data-ansicht="woche">📅 Woche</button>
+      <button type="button" data-ansicht="markt">📈 Markt &amp; Preise</button>
+      <button type="button" data-ansicht="karte">🗺 Karte</button>
+      <button type="button" data-ansicht="weg">🚫 Ausgeblendet <span id="weg-zahl"></span></button>
+    </div></details>
 </nav>
 
 <div class="filter zu" id="filter">
@@ -1817,14 +1975,40 @@ const AUTOS = ALLE_AUTOS.filter(a => a.pr === PROF);
 const FILTER_SCHLUESSEL = PROF === "c5" ? "c5-filter" : "filter-" + PROF;
 document.title = PROFILE[PROF] + " – alle Angebote";
 $_("titel").innerHTML = PROFILE[PROF].replace(/ \((.*)\)/, (m, jahre) => ` <small>${jahre} · alle Angebote</small>`);
-$_("profile").innerHTML = Object.entries(PROFILE).map(([id, name]) =>
-  `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${name.replace(/ \(.*/, "")} ` +
-  `<small>${ANZAHL[id] || 0}</small></button>`).join("");
+const MARKE_VON = id => /^c\d/.test(id) ? "Corvette" : id === "s197" ? "Mustang" : id.startsWith("bmw") ? "BMW" : "Audi";
+$_("profile").innerHTML = ["Corvette", "Mustang", "BMW", "Audi"].map(m => {
+  const ids = Object.keys(PROFILE).filter(id => MARKE_VON(id) === m);
+  return ids.length ? `<div class="marken-reihe"><span class="marken-name">${m}</span>` + ids.map(id =>
+    `<button class="profil${id === PROF ? " an" : ""}" data-pr="${id}">${PROFILE[id].replace(/ \(.*/, "")} ` +
+    `<small>${ANZAHL[id] || 0}</small></button>`).join("") + `</div>` : "";
+}).join("");
+function ladeSchleier() {
+  if (document.querySelector(".lade-schleier")) return false;
+  document.body.insertAdjacentHTML("beforeend", `<div class="lade-schleier"></div>`);
+  return true;
+}
 $_("profile").addEventListener("click", e => {
   const b = e.target.closest("[data-pr]"); if (!b || b.dataset.pr === PROF) return;
+  if (!ladeSchleier()) return;   // schon am Laden – zweites Tippen ignorieren
   try { localStorage.setItem("c5-profil", b.dataset.pr); } catch (e) {}
-  location.reload();
+  setTimeout(() => location.reload(), 30);
 });
+$_("neu-laden-knopf").addEventListener("click", e => {
+  if (!ladeSchleier()) return;
+  e.currentTarget.classList.add("dreht");
+  setTimeout(() => location.reload(), 30);
+});
+// Doppeltippen abfangen: derselbe Knopf innerhalb von 450 ms zählt nur einmal
+(() => {
+  let zuletzt = null, zeit = 0;
+  document.addEventListener("click", e => {
+    const el = e.target.closest("button, a, summary, [data-k], [data-ansicht], [data-empf-detail]");
+    if (!el) return;
+    const jetzt = performance.now();
+    if (el === zuletzt && jetzt - zeit < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    zuletzt = el; zeit = jetzt;
+  }, true);
+})();
 document.querySelectorAll(".links [data-pr]").forEach(el => el.hidden = !el.dataset.pr.split(" ").includes(PROF));
 function $_(id) { return document.getElementById(id); }
 const ZUSTAENDE = ["Totalschaden / Salvage", "Unfall / Schaden", "Defekt / Bastlerfahrzeug",
@@ -1947,6 +2131,10 @@ const RUECKRUFE = __RUECKRUFE__;
 const SCHN = __SCHN__;
 let MERK = {};
 try { MERK = JSON.parse(localStorage.getItem("c5-merk") || "{}"); } catch (e) {}
+function merkZahl() {
+  const n = AUTOS.filter(x => MERK[x.k]).length, z = document.getElementById("merk-zahl");
+  if (z) z.textContent = n ? `(${n})` : "";
+}
 // Angeschaute Inserate (Detailansicht geöffnet oder Originalinserat angeklickt): Schlüssel -> Datum
 let GESEHEN = {};
 try { GESEHEN = JSON.parse(localStorage.getItem("c5-gesehen") || "{}"); } catch (e) {}
@@ -1963,6 +2151,7 @@ document.addEventListener("auxclick", e => { const l = e.target.closest && e.tar
 function merkSichern() {
   try { localStorage.setItem("c5-merk", JSON.stringify(MERK)); } catch (e) {}
   $("merk-anzahl").textContent = Object.keys(MERK).length;
+  merkZahl();
 }
 const VOR_3_TAGEN = Date.now() - 3 * 864e5;
 // Letzter Besuch (je Reiter): Wer länger als 30 Minuten weg war, bekommt "neu seit deinem letzten Besuch" angezeigt
@@ -2142,7 +2331,7 @@ function zeigen() {
     return pk === "3LZ";
   };
 
-  let liste = AUTOS.filter(a => !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && !(SMART_MODUS() === "aus" && SMART[a.k]) &&
+  let liste = AUTOS.filter(a => ANSICHT === "merk" ? !!MERK[a.k] : !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && !(SMART_MODUS() === "aus" && SMART[a.k]) &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
     (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
     passt(faAn, a.fa) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
@@ -2200,7 +2389,8 @@ function zeigen() {
   const alle = [...gruppen.values()];
   RESTGRUPPEN = alle.slice(KARTEN_SCHRITT);
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
-    `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`;
+    (ANSICHT === "merk" ? `<div class="leer-merk">⭐ Noch nichts gemerkt.<br>Tippe auf einer Karte auf den Stern – das Auto landet hier.</div>`
+     : `<div class="leer-hinweis">Keine Autos passen zu diesen Filtern.</div>`);
   karteBeobachten();
   besuchHinweis();
   GEFILTERT = liste;
@@ -3343,7 +3533,11 @@ function ansichtSetzen(v) {
   ANSICHT = v;
   try { localStorage.setItem("ansicht-" + PROF, v); } catch (e) {}
   document.querySelectorAll("[data-ansicht]").forEach(b => b.classList.toggle("an", b.dataset.ansicht === v));
-  const liste = v === "liste";
+  const mehr = document.getElementById("mehr-ansicht");
+  if (mehr) { mehr.open = false; mehr.classList.toggle("an", ["woche", "markt", "karte", "weg"].includes(v)); }
+  const liste = v === "liste" || v === "merk";
+  if (liste && ansichtSetzen.vorher !== undefined && (ansichtSetzen.vorher === "merk") !== (v === "merk")) zeigen();
+  ansichtSetzen.vorher = v;
   [$("liste"), $("info"), document.getElementById("besuch-box"), document.querySelector(".top-box"), document.getElementById("zuletzt")]
     .forEach(x => { if (x && x.style) x.style.display = liste ? "" : "none"; });
   const box = $("empf");
@@ -3506,7 +3700,20 @@ document.addEventListener("click", e => {
   if (n && $("wieder-zahl")) $("wieder-zahl").textContent = `(${n})`;
 })();
 wegZahl();
+merkZahl();
 ansichtSetzen(ANSICHT);
+(() => {
+  const m = document.getElementById("mehr-ansicht");
+  if (!m) return;
+  m.addEventListener("toggle", () => {
+    if (!m.open) return;
+    const r = m.querySelector("summary").getBoundingClientRect(), menue = m.querySelector(".mehr-menue");
+    menue.style.top = Math.round(r.bottom + 4) + "px";
+    menue.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+  });
+  document.addEventListener("click", e => { if (m.open && !m.contains(e.target)) m.open = false; });
+  addEventListener("scroll", () => { if (m.open) m.open = false; }, {passive: true});
+})();
 
 // ================= Import-Fahrplan =================
 function importFahrplan(a) {
