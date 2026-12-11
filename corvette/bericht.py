@@ -588,6 +588,7 @@ def erzeugen(db) -> str:
     uebers = uebersetzen.alle(db)
     km_extra = inserat_text.km_alle(db)
     ki_bilder = bildki.alle(db)
+    ki_farben = bildki.farben(db)
     autos = []
     for z in zeilen:
         volltext, liste = texte.get(z["schluessel"], ("", []))
@@ -631,7 +632,9 @@ def erzeugen(db) -> str:
             "c5g": z["c5_grund"] or "", "art": z["art"] or "", "ae": z["auktion_ende"] or "", "os": z["online_seit"] or "", "ps": z["ps"],
             "d": luftlinie_km(z["lat"], z["lon"]),
             "ko": [round(z["lat"], 3), round(z["lon"], 3)] if z["lat"] is not None and z["lon"] is not None else None,
-            "fa": ausstattung.farbe(z["farbe"], z["titel"], text, _deutsch(uebers.get(z["schluessel"]))),
+            "fa": ausstattung.farbe(z["farbe"], z["titel"], text, _deutsch(uebers.get(z["schluessel"]))) or ki_farben.get(z["schluessel"], ""),
+            # fq = Farbe nur vom Foto geschätzt (KI), nicht aus dem Inserat
+            "fq": not ausstattung.farbe(z["farbe"], z["titel"], text, _deutsch(uebers.get(z["schluessel"]))) and bool(ki_farben.get(z["schluessel"])),
             "ge": ausstattung.getriebe(z["getriebe"], z["titel"], text, z["variante"]),
             "au": ausstattung.ausstattung(z["titel"], text, z["profil"] or "c5", liste, _deutsch(uebers.get(z["schluessel"]))),
             # weiß man genug über das Auto, um "hat X nicht" zu sagen? (Beschreibung oder Ausstattungsliste vorhanden)
@@ -2675,7 +2678,7 @@ function zeigen() {
   let nSicher = -1;
   // Bei Farb-/Ausstattungsfilter: sicher passende Autos zuerst, die ohne Angabe danach
   if (faAn.size || ausst.length) {
-    const sicher = a => (!faAn.size || faAn.has(a.fa || "-")) && ausst.every(x => a.au.includes(x));
+    const sicher = a => (!faAn.size || (faAn.has(a.fa || "-") && !a.fq)) && ausst.every(x => a.au.includes(x));
     const s = liste.filter(sicher);
     nSicher = new Set(s.map(a => a.gr)).size;
     liste = s.concat(liste.filter(a => !sicher(a)));
@@ -2691,7 +2694,7 @@ function zeigen() {
   $("gesamt").textContent = `${zahl(online)} online`;
   const mehrfach = [...gruppen.values()].filter(g => g.length > 1).length;
   $("info").textContent = `${zahl(gruppen.size)} Autos` + (mehrfach ? ` · ${mehrfach} auf mehreren Seiten` : "");
-  if (nSicher >= 0 && nSicher < gruppen.size) $("info").textContent += ` · davon ${zahl(nSicher)} sicher passend (oben), Rest ohne Angabe`;
+  if (nSicher >= 0 && nSicher < gruppen.size) $("info").textContent += ` · davon ${zahl(nSicher)} sicher passend (oben), darunter Farbe nur vom Foto geschätzt oder ohne Angabe`;
   const alle = [...gruppen.values()];
   RESTGRUPPEN = alle.slice(KARTEN_SCHRITT);
   $("liste").innerHTML = alle.length ? alle.slice(0, KARTEN_SCHRITT).map(gruppenKarte).join("") + mehrMarke() :
@@ -2817,7 +2820,7 @@ function karte(a, inGruppe) {
   const ezText = a.ez && String(a.ez).slice(0, 4) !== String(a.j) ? `EZ ${esc(a.ez)}` : "";
   const fakten = [a.j && `<b>${a.j}</b>`, ezText, a.km != null && `${zahl(a.km)} km${a.kq ? ' <small title="aus dem Inseratstext/der Inseratsseite gelesen">(lt. Inserat)</small>' : ''}`,
                   a.ps && `${a.ps} PS`, a.va && esc(a.va), esc(a.ge || a.g || ""),
-                  esc(a.f || a.fa || "")].filter(Boolean);
+                  esc(a.f || (a.fa ? a.fa + (a.fq ? " (lt. Foto)" : "") : ""))].filter(Boolean);
   const paketText = a.zx ? `<div class="paket">${a.zx.pk ? `<b class="pk pk-${a.zx.pk.slice(0, 1)}">${esc(a.zx.pk)}</b>` +
       `<small> ${a.zx.pq === "VIN" ? "laut VIN ✔" : esc(a.zx.pq || "")}</small>` : `<b class="pk">Paket ?</b><small> nicht angegeben</small>`}` +
       ` · <span title="3LZ 3 · 2LZ 1 · Z07 3 · Keramik 2 · Comp-Sitze 2 · Carbon-Aero/-Dach, Lift, PDR, Sondermodell je 1">` +
@@ -3760,7 +3763,7 @@ function empfKarte(r, platz) {
       <div class="preis">${a.p ? zahl(a.p) + " " + esc(a.w) : "Preis auf Anfrage"}${a.w !== "EUR" && a.e ? ` <small>≈ ${zahl(a.e)} €</small>` : ""}</div>
       ${a.dp && a.dp !== a.e ? `<div class="klein">fertig ${IN_CH ? "in der Schweiz" : "in Deutschland"} ≈ ${zahl(a.dp)} €${IN_CH ? ` (≈ ${zahl(chf(a.dp))} CHF)` : ""}</div>` : ""}
       <div class="titel">${esc(a.t)}</div>
-      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.va, a.ge, a.fa, `${FLAGGE[a.la] || ""} ${esc(a.la)}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.va, a.ge, a.fa && a.fa + (a.fq ? " (lt. Foto)" : ""), `${FLAGGE[a.la] || ""} ${esc(a.la)}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
       <div class="empf-warum">Warum?</div>
       <ul class="empf-gruende">${r.gruende.map(([p, text]) =>
         `<li class="${p > 0 ? "plus" : p < 0 ? "minus" : ""}"><span>${p > 0 ? "+" + Math.round(p) : p < 0 ? Math.round(p) : "±0"}</span><div>${text}</div></li>`).join("")}</ul>
@@ -3783,7 +3786,7 @@ function wiederKarte(a) {
     </button>
     <div class="empf-inhalt">
       <div class="titel">${esc(a.t)}</div>
-      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.fa, `${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+      <div class="fakten">${[a.j, a.km != null ? zahl(a.km) + " km" : "", a.fa && a.fa + (a.fq ? " (lt. Foto)" : ""), `${FLAGGE[a.la] || ""} ${esc(a.la)}${a.o ? " · " + esc(a.o) : ""}`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
       <div class="wieder-zeitleiste">
         <div><small>VORHER</small><b>${w.p ? zahl(w.p) + " " + esc(w.w) : "?"}</b><span>${esc(w.q)} · ${datum(w.gef)} – ${datum(w.off)}${w.km != null ? " · " + zahl(w.km) + " km" : ""}</span>
           ${w.l ? `<a href="${esc(w.l)}" target="_blank" rel="noopener noreferrer">altes Inserat</a>` : ""}</div>
