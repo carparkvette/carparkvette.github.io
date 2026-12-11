@@ -75,6 +75,8 @@ SHOPS = [
     ("www.corvettecentral.com", "Corvette Central", "US", "sitemap", 400, "vette"),
     ("www.lingenfelter.com", "Lingenfelter", "US", "sitemap", 300, "vette"),
     ("www.rpidesigns.com", "RPIDesigns", "US", "sitemap", 300, "vette"),
+    ("www.rallysportdirect.com", "RallySport Direct", "US", "shopify", 60, "beide"),
+    ("www.redline360.com", "Redline360", "US", "shopify", 60, "beide"),
     # --- Marktplätze (oft gebraucht) ---
     ("kleinanzeigen.de", "Kleinanzeigen", "DE", "kleinanzeigen", 0),
     ("ebay", "eBay", "DE", "ebay", 0),
