@@ -5,6 +5,7 @@ passiert direkt im Browser – auch auf dem Handy.
 """
 import json
 import os
+import html as html_lib
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -16,7 +17,7 @@ from .entfernung import luftlinie_km
 from .zustand import bestimme_zustand
 from .seiten import SEITEN
 
-QUELLEN_NAMEN = {s.KUERZEL: s.NAME for s in SEITEN}
+QUELLEN_NAMEN = {s.KUERZEL: s.NAME for s in SEITEN} | {"mobilede_web": "mobile.de"}
 
 # Seiten, die Programme sperren – hier nur als Link zum selbst Nachschauen.
 # Tipp: Auf diesen Seiten einen kostenlosen E-Mail-Suchauftrag anlegen.
@@ -493,6 +494,46 @@ def _jahr_ersatz(z, text: str):
     return int(m.group(1)) if m and von <= int(m.group(1)) <= bis else None
 
 
+def mobilede_seite(ordner) -> None:
+    """mobilede.html: Anleitung + Lesezeichen „📥 Zu Carpark“ für den mobile.de-Import aus der eigenen Browser-Sitzung."""
+    import os
+    import urllib.parse
+    from pathlib import Path
+    code = (Path(__file__).parent / "lesezeichen.js").read_text(encoding="utf-8")
+    code = "\n".join(z for z in code.splitlines() if not z.strip().startswith("//"))
+    code = re.sub(r"\s*\n\s*", " ", code).strip()
+    code = code.replace("__REPO__", os.environ.get("GITHUB_REPOSITORY") or "carparkvette/carparkvette.github.io")
+    link = "javascript:" + urllib.parse.quote(code, safe="(){};,=+'!*/:.?&[]<>|")
+    seite = f"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mobile.de → Carpark</title><style>
+body{{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:20px;line-height:1.55;color:#0f172a;background:#f8fafc}}
+h1{{font-size:1.5rem}} .knopf{{display:inline-block;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;padding:14px 22px;border-radius:14px;
+font-weight:700;text-decoration:none;font-size:1.1rem;box-shadow:0 8px 20px rgba(37,99,235,.3)}} ol li{{margin:8px 0}}
+textarea{{width:100%;height:90px;font-size:.75rem;border-radius:10px;border:1px solid #cbd5e1;padding:8px}}
+.box{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px;margin:16px 0}} button{{padding:10px 16px;border-radius:10px;border:0;background:#0f172a;color:#fff;font-weight:600}}
+small{{color:#64748b}}</style></head><body>
+<p><a href="index.html">← zurück zur Übersicht</a></p>
+<h1>📥 mobile.de-Autos zu Carpark holen</h1>
+<p>mobile.de erlaubt Programmen keinen Zugriff (Sperre + robots.txt), und die offizielle Schnittstelle gibt es nur mit Händler-/API-Konto.
+Erlaubt ist aber, dass <b>du selbst</b> mobile.de ansiehst und die angezeigten Autos mit einem Lesezeichen übernimmst.
+Die Cloud erkennt, bewertet und übersetzt sie dann wie alle anderen.</p>
+<div class="box"><b>Am PC:</b> Diesen Knopf in die Lesezeichenleiste ziehen:<br><br>
+<a class="knopf" href="{html_lib.escape(link)}">📥 Zu Carpark</a></div>
+<div class="box"><b>Am iPhone/Android:</b>
+<ol><li>Diese Seite als Lesezeichen speichern (Teilen → Lesezeichen), Name: <b>Zu Carpark</b>.</li>
+<li>Den Code unten kopieren: <button onclick="navigator.clipboard.writeText(document.getElementById('c').value);this.textContent='✔ kopiert'">Code kopieren</button></li>
+<li>Lesezeichen bearbeiten und die Adresse durch den kopierten Code ersetzen.</li></ol>
+<textarea id="c" readonly>{html_lib.escape(link)}</textarea></div>
+<div class="box"><b>So benutzt du es:</b><ol>
+<li>mobile.de öffnen, deine Suche aufrufen (z. B. Corvette C5, BMW 540i, Audi S4 …) – gern nach „Neueste zuerst“ sortiert.</li>
+<li>Lesezeichen <b>Zu Carpark</b> antippen → GitHub öffnet sich mit fertigem Text → <b>„Submit new issue“</b> tippen.</li>
+<li>Fertig. Beim nächsten Cloud-Lauf (spätestens ~30 Min.) sind die Autos auf der Seite. Das geht auch auf einer einzelnen Anzeige.</li></ol>
+<small>Es wird nur gelesen, was du gerade siehst. Autos, die 21 Tage lang nicht erneut übernommen werden, gelten als offline.
+Du musst bei GitHub angemeldet sein (gleiches Konto wie das Projekt).</small></div>
+</body></html>"""
+    (Path(ordner) / "mobilede.html").write_text(seite, encoding="utf-8")
+
+
 def erzeugen(db) -> str:
     zeilen, verlauf = datenbank.alle(db)
     pausen = datenbank.pausen(db)
@@ -637,6 +678,10 @@ def erzeugen(db) -> str:
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
                    .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
     BERICHT_DATEI.write_text(html, encoding="utf-8")
+    try:
+        mobilede_seite(BERICHT_DATEI.parent)
+    except Exception as f:  # noqa: BLE001 – die Hauptseite soll trotzdem entstehen
+        print(f"  mobilede.html nicht erstellt: {f}")
     _app_symbol(BERICHT_DATEI.parent / "icon.png")
     _aufs_handy(html)
     return str(BERICHT_DATEI)
@@ -1458,7 +1503,8 @@ try {
   <nav class="profile" id="profile"></nav>
   <p>Stand: __STAND__<span id="naechste"></span> · <span id="gesamt"></span>
      <button type="button" class="neu-laden" onclick="location.reload()">🔄 neu laden</button>
-     <a class="neu-laden" href="teile.html" style="text-decoration:none">🔧 Teile-Finder S4</a></p>
+     <a class="neu-laden" href="teile.html" style="text-decoration:none">🔧 Teile-Finder S4</a>
+     <a class="neu-laden" href="mobilede.html" style="text-decoration:none" title="mobile.de-Autos per Lesezeichen übernehmen">📥 mobile.de</a></p>
   <p class="heimat-zeile"><span id="heimat-text"></span> <button type="button" id="heimat-knopf"></button></p>
 </header>
 

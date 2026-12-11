@@ -16,7 +16,7 @@ from .seiten.werkzeug import abrufen, flight_text
 
 # Diese Seiten werden nicht geöffnet: kein Verkäufertext (Versicherungsauktionen), gesperrt,
 # oder der Text kommt schon vollständig aus der Suche.
-NICHT_HOLEN = {"iaai", "copart", "copart_ca", "gaspedaal", "mobilede", "mobilebg", "ebay"}
+NICHT_HOLEN = {"mobilede_web", "iaai", "copart", "copart_ca", "gaspedaal", "mobilede", "mobilebg", "ebay"}
 PAUSE_PRO_SEITE = 2.0   # Sekunden zwischen zwei Inseraten derselben Webseite
 MAX_ZEICHEN = 6000
 

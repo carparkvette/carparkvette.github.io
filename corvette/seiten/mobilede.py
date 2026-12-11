@@ -44,8 +44,23 @@ def _inserat_id(link: str) -> str:
         if not ziel:
             break
         link = unquote(ziel)
-    m = re.search(r"[?&](?:id|adId|ad_id)=(\d{6,})", unquote(link))
-    return m.group(1) if m and "mobile" in link else ""
+    m = re.search(r"[?&](?:id|adId|ad_id|classifiedId)=(\d{6,})", unquote(link))
+    if m and "mobile" in link:
+        return m.group(1)
+    # neueres Format: …mobile.de/…/<titel>-<id>.html oder /inserat/<id>
+    m = re.search(r"mobile\.de/[^\s\"']*?(?:[/-])(\d{8,10})(?:\.html|[/?#&]|$)", unquote(link))
+    return m.group(1) if m else ""
+
+
+def _diagnose(betreff: str, html: str) -> str:
+    """Kurzbeschreibung einer Mail ohne persönliche Daten (Ziffern unkenntlich) – für das öffentliche Protokoll."""
+    hosts = {}
+    for link in re.findall(r'<a[^>]+href="([^"]+)"', html, re.I):
+        u = urlparse(html_lib.unescape(link))
+        muster = f"{u.netloc}{re.sub(r'[0-9a-f]{6,}|\d+', '#', u.path)[:50]}"
+        hosts[muster] = hosts.get(muster, 0) + 1
+    top = sorted(hosts.items(), key=lambda x: -x[1])[:6]
+    return f"Betreff „{re.sub(r'\d', '#', betreff)[:70]}“, {len(html)} Zeichen, Links: " + ", ".join(f"{m}×{n}" for m, n in top)
 
 
 def _html_der_mail(nachricht) -> str:
@@ -131,6 +146,10 @@ def suchen(melde=print):
     melde(f"  {len(mails)} mobile.de-E-Mails der letzten {TAGE_ZURUECK} Tage gelesen, {len(autos)} Inserate darin")
     if mails and not autos:
         melde("  ACHTUNG: In den E-Mails wurden keine Inserate erkannt – bitte Bescheid geben (Format geändert?)")
+        for nachricht in mails[:5]:
+            betreff = "".join(x.decode(c or "utf-8", "replace") if isinstance(x, bytes) else x
+                              for x, c in decode_header(nachricht.get("Subject", "")))
+            melde("    Diagnose: " + _diagnose(betreff, _html_der_mail(nachricht)))
     funde = []
     for a in autos.values():
         fz = fahrzeug_bauen(

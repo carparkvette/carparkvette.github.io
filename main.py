@@ -10,13 +10,14 @@ Aufruf:
 """
 import hashlib
 import json
+import os
 import queue
 import sys
 import threading
 import time
 import webbrowser
 
-from corvette import bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen
+from corvette import mobilede_import, bericht, datenbank, entfernung, melden, profile, vin, inserat_text, uebersetzen
 from corvette.einstellungen import DATEN_ORDNER, FOTO_ORDNER, FOTOS_HERUNTERLADEN
 from corvette.seiten import SCHNELL, SEITEN
 from corvette.seiten.werkzeug import SeitenFehler, Teilergebnis, Uebersprungen, abrufen
@@ -183,6 +184,10 @@ def main():
 
     if "--nur-bericht" not in argumente:
         neue, billiger, weg = alle_seiten_durchsuchen(db, nur)
+        if os.environ.get("CORVETTE_CLOUD"):
+            # mobile.de-Autos, die der Nutzer per Lesezeichen aus seiner Browser-Sitzung geschickt hat
+            print("\n=== mobile.de (Import per Lesezeichen) ===")
+            print(f"  {mobilede_import.aus_issues(db)} Autos übernommen")
         if FOTOS_HERUNTERLADEN:
             # beim großen (nächtlichen) Lauf auch früher fehlgeschlagene Fotos nochmal versuchen
             fotos_herunterladen(db, nochmal="--schnell" not in argumente)
