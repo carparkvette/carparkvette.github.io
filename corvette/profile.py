@@ -122,7 +122,7 @@ FAMILIEN = {
              "Modell@uscartrader": "5 Series",
              "ohne_seiten": {"iaai", "copart", "copart_ca", "autotraderca", "bringatrailer", "classiccars",
                              "tcv", "sbtjapan", "carsensor", "goonetex",
-                             "classictrader", "mobilede"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
+                             "classictrader", "mobilede", "pistonheads"},  # Classic Trader: nur Klassiker; mobile.de: nur über Suchauftrags-Mails
              "modell@otomoto": "seria-5/q-{wort}", "modell@autovit": "seria-5/q-{wort}", "modell@standvirtual": "serie-5/q-{wort}",
              "modell@autobazar": "rad-5", "modell@sauto": "rada-5", "modell@hasznaltauto": "5-os_sorozat",
              "modell@gaspedaal": "5-serie",

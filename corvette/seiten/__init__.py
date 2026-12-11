@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
@@ -18,6 +18,7 @@ SEITEN = [
     copart,          # Unfall-Auktionen
     copart_ca,       # Unfall-Auktionen Kanada
     kijiji,          # Kanada (Kleinanzeigen)
+    pistonheads,     # Großbritannien
     autotraderca,    # Kanada, größte Autobörse
     bringatrailer,   # Online-Auktionen
     classiccars,     # Liebhaber-Börse (langsam, ca. 12 Minuten)
@@ -68,4 +69,4 @@ SEITEN = [
 # Langsame Seiten (uscartrader, IAAI, Copart, ClassicCars, OLX, Hasznaltauto) laufen nur 1× täglich.
 SCHNELL = {"bringatrailer", "autotraderca", "tcv", "goonetex", "sbtjapan", "carsensor", "autoscout24", "mobilede", "kleinanzeigen", "ebay", "willhaben", "marktplaats", "zweitehands",
            "gaspedaal", "blocket", "finn", "dba", "bytbil", "otomoto", "sauto", "bazos_cz", "bazos_sk",
-           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "autoplius", "paruvendu", "autogidas"}
+           "autovit", "mobilebg", "autobazar", "polovni", "sscom", "standvirtual", "classictrader", "automobile_it", "olx_pt", "autoplius", "paruvendu", "autogidas", "pistonheads", "kijiji"}
