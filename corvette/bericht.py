@@ -2719,7 +2719,7 @@ function karte(a, inGruppe) {
       ${a.imp.ch ? "Schätzung für die Schweiz. Beim Kauf in der EU kann man sich die dortige Mehrwertsteuer bei der Ausfuhr oft zurückholen." : ""}
       ${/Totalschaden|Unfall|Defekt/.test(a.z) ? "<br>⚠ Reparaturkosten sind nicht eingerechnet!" : ""}
       <button type="button" class="k3 imp-knopf" data-impopt="1">⚙️ Anpassen: Umbau, Treuhand, Fahrzeugcheck …</button>
-      ${importFahrplan(a)}</details>` : "";
+      </details>` : "";
   // Marktvergleich
   const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland (Marktvergleich immer auf DE-Basis)">` +
     (a.ab <= -3 ? `💰 ${-a.ab} % unter dem Marktpreis (≈ ${zahl(a.mw)} €)` : a.ab >= 3 ? `${a.ab} % über dem Marktpreis (≈ ${zahl(a.mw)} €)` : `fairer Preis (Markt ≈ ${zahl(a.mw)} €)`) + `</div>`;
