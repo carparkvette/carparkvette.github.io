@@ -173,7 +173,8 @@ def _jahr_aus_text(text: str) -> int | None:
 
 def _variante(titel: str, build: dict) -> str:
     alles = f"{titel} {build.get('trim', '')} {build.get('version', '')} {build.get('body_type', '')}".lower()
-    if "z06" in alles and not re.search(r"\b20(1[5-9])\b", titel):
+    from .baukasten import ist_z06
+    if ist_z06(f"{titel} {build.get('trim', '')}") and not re.search(r"\b20(1[5-9])\b", titel) and "conv" not in alles:
         return "Z06"
     if "convertible" in alles or "conv" in alles or "cabrio" in alles:
         return "Cabrio"

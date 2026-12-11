@@ -112,7 +112,7 @@ def fahrzeug_bauen(*, quelle: str, quell_id, titel: str, link: str, land_code: s
     elif profil.id == "c7z06":
         karosserie = variante(re.sub(r"z[\s-]?0?6", "", alles, flags=re.I))
     else:
-        karosserie = variante(alles)
+        karosserie = variante(alles, titel=f"{modell} {titel}")
 
     return Fahrzeug(
         quelle=quelle, quell_id=str(quell_id), titel=titel, link=link,
@@ -152,9 +152,39 @@ def mustang_variante(text: str) -> str:
     return "GT Cabrio" if cabrio else "GT Coupé"
 
 
-def variante(text: str) -> str:
+# "Z06-Felgen", "Z06 Style", "Z06-Spoiler" … sind Zubehör, keine echte Z06
+_Z06 = re.compile(r"(?<![a-z0-9])z[\s-]?0?6(?![0-9a-z])", re.I)
+# im Text: Zubehör-Wörter direkt bei „Z06“ (Z06-Felgen, Z06 Style, Z06-Spoiler, Z06-Bremsen …)
+_Z06_ZUBEHOER = re.compile(r"felg\w*|wheels?(?! ?(?:drive|horse|hp))|rims?|räder|style[ds]?|look|optik|replica|nachbau|tribute|clone|spoiler|wing|"
+                           r"flügel|brakes?|bremse\w*|calipers?|sitze?|seats?|badges?|emblem\w*|schriftzug|haube|hood|"
+                           r"stoßstange|bumper|exhaust|auspuff|intake|ansaug\w*|nocken\w*|clutch|kupplung|"
+                           r"lenkrad|steering|kotflügel|fender|splitter|grill\w*|teile|parts|umbau|conversion|converted|"
+                           r"\blike\b|ähnlich|springs?|federn|sway|stabi\w*|suspension|fahrwerk|felgi|kola|velgen|fälgar|jantes|cerchi|llantas", re.I)
+# im Titel nur die eindeutigen Fälle
+_Z06_TITEL_NEIN = re.compile(r"felg\w*|wheels?(?! ?(?:drive|horse|hp))|rims?|räder|style[ds]?|look|optik|replica|nachbau|tribute|clone|umbau|"
+                             r"conversion|\blike\b|ähnlich|felgi|velgen|fälgar|jantes|cerchi|llantas", re.I)
+CABRIO = re.compile(r"convertible|cabrio|roadster|spider|décapotable|cabriolet|kabriolet|\bcab\b|\bconv\b", re.I)
+
+
+def ist_z06(titel: str, text: str = "") -> bool:
+    """Echte Z06? „Z06“ im Titel oder in der Beschreibung – aber nicht, wenn direkt davor/dahinter
+    ein Zubehör-Wort steht (Z06-Felgen, Z06 Style, Z06-Spoiler, Z06-Bremsen …)."""
+    for quelle, nein, weite in ((titel or "", _Z06_TITEL_NEIN, 15), ((text or "")[:3000], _Z06_ZUBEHOER, 18)):
+        for m in _Z06.finditer(quelle):
+            # Zubehör-Wort, das innerhalb der Weite beginnt (Rest des Textes bleibt für "wheel horsepower" sichtbar)
+            zubehoer = any(z.start() <= m.end() + weite
+                           for z in [nein.search(quelle, max(0, m.start() - weite))] if z)
+            if not zubehoer:
+                return True
+    return False
+
+
+def variante(text: str, titel: str | None = None) -> str:
+    """titel getrennt angeben, dann zählt „Z06“ im Text nur ohne Zubehör-Wort; C5/C6 Z06 gab es nie als Cabrio."""
     t = text.lower()
-    if "z06" in t:
+    cabrio = CABRIO.search(t)
+    z06 = ist_z06(titel, text) if titel is not None else ("z06" in t)
+    if z06 and not (cabrio and titel is not None):
         return "Z06"
     if re.search(r"\bzr-?1\b", t):
         return "ZR1"

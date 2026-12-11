@@ -490,6 +490,15 @@ def utc(zeit):
     return zeit + "Z" if E.CLOUD and zeit and len(zeit) == 19 else zeit
 
 
+def _z06_pruefen(z, text: str) -> str:
+    """C5/C6: früher reichte „Z06“ irgendwo im Text (z. B. „Z06-Felgen“) für die Variante Z06 – hier nachkorrigieren."""
+    va = z["variante"] or ""
+    if z["profil"] in ("c5", "c6") and "Z06" in va:
+        from .seiten.baukasten import variante
+        return variante(f"{z['titel'] or ''} {text or ''}", titel=z["titel"] or "")
+    return va
+
+
 def _jahr_ersatz(z, text: str):
     """Baujahr, wenn die Seite keins liefert: aus der Erstzulassung, sonst aus Titel/Inseratstext."""
     p = profile.PROFILE.get(z["profil"] or "c5")
@@ -578,7 +587,7 @@ def erzeugen(db) -> str:
             "p": z["preis"], "w": z["waehrung"], "e": z["preis_eur"],
             "km": z["km"] if z["km"] is not None else (km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")),
             "kq": z["km"] is None and bool(km_extra.get(z["schluessel"]) or inserat_text.km_aus_text(f"{z['titel']}\n{text}")), "la": z["land"] or "?", "o": z["standort"], "v": z["verkaeufer"],
-            "z": zustand, "zd": zustand_grund, "vin": z["vin"], "va": bildki.variante_anpassen(z["variante"], p.familie if p else "", f"{z['titel']} {text}", ki_bilder.get(z["schluessel"])),
+            "z": zustand, "zd": zustand_grund, "vin": z["vin"], "va": bildki.variante_anpassen(_z06_pruefen(z, text), p.familie if p else "", f"{z['titel']} {text}", ki_bilder.get(z["schluessel"])),
             "f": z["farbe"], "g": z["getriebe"], "b": text[:3000] if z["online"] else text[:400],
             # aus dem Inseratstext erkannt: Ausstattung, Mängel, Reparaturen, Umbauten, Pluspunkte
             "mk": merkmale.analysieren(text, liste, z["titel"]) if z["online"] else {},
