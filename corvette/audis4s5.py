@@ -18,7 +18,7 @@ S4 = re.compile(r"(?<![a-z0-9])s\s?4(?![0-9a-z]|-t[üu]r)", re.I)
 S5 = re.compile(r"(?<![a-z0-9])s\s?5(?![0-9a-z]|-t[üu]r)", re.I)
 FREMD = re.compile(r"mercedes|\bamg\b|\bmini\b|cooper|\bbmw\b|samsung|galaxy|porsche|skoda|seat|\bvw\b|volkswagen|ankauf|wir kaufen|kaufe\b", re.I)
 RS = re.compile(r"\brs\s?[45]\b", re.I)
-B9 = re.compile(r"\bb9\b|\b8w\b|\bf5\b|\b354\s?(?:ps|hp|cv|k)\b|\b260\s?kw|\b347\s?(?:ps|hp|cv|k)\b|\b255\s?kw|\btdi\b|diesel|mild[- ]?hybrid", re.I)
+B9 = re.compile(r"\bb9\b|\b8w\b|\bf5\b|\b354\s?(?:ps|hp|cv|k)\b|\b260\s?kw|\b347\s?(?:ps|hp|cv|k)\b|\b255\s?kw|(?<![a-z])tdi\b|diesel|mild[- ]?hybrid", re.I)
 B8 = re.compile(r"\bb8(?:\.5)?\b|\b8k\b|\b8t\b|\b8f\b|\b333\s?(?:ps|hp|cv|k)\b|\b245\s?kw", re.I)
 ALT = re.compile(r"\bb[5-7]\b|\b8e\b|\b8h\b|\b2[.,]7\s?(?:t|biturbo|bi-?turbo)|\bbiturbo\b|\b4[.,]2\b(?=.*\bs4\b)", re.I)
 V8 = re.compile(r"\bv8\b|4[.,]2\s?(?:l|fsi|v8)?\b|\b354\s?(?:ps|hp)\b", re.I)
@@ -43,7 +43,7 @@ def variante(text: str, profil_id: str = "") -> str:
     else:
         art = "S5 Cabrio" if CABRIO.search(t) else "S5 Sportback" if SPORTBACK.search(t) else "S5 Coupé"
     if profil_id in ("s4b9", "s5b9"):
-        motor = "V6 TDI" if re.search(r"\btdi\b|diesel|347\s?(?:ps|hp)|255\s?kw", t, re.I) else "V6 TFSI"
+        motor = "V6 TDI" if re.search(r"(?<![a-z])tdi\b|diesel|347\s?(?:ps|hp)|255\s?kw", t, re.I) else "V6 TFSI"
         return f"{art} · {motor}"
     jahr = re.search(r"\b(20[01]\d)\b", t)
     fl = bool(LCI.search(t)) or bool(jahr and int(jahr.group(1)) >= 2013)
