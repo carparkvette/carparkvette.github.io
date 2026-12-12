@@ -44,7 +44,7 @@ def ergaenzen(db):
             antwort = json.loads(abrufen(
                 VIN_ADRESSE, daten=urllib.parse.urlencode({"format": "json", "data": ";".join(stapel)}).encode(),
                 kennung=PROGRAMM_KENNUNG, kopfzeilen={"Content-Type": "application/x-www-form-urlencoded"},
-                versuche=2, zeitlimit=60, pause=1))
+                versuche=2, zeitlimit=20, pause=1))
         except Exception as f:  # noqa: BLE001
             print(f"  VIN-Abfrage ging nicht: {f}")
             break
@@ -65,7 +65,7 @@ def ergaenzen(db):
             continue
         try:
             antwort = json.loads(abrufen(RUECKRUF_ADRESSE.format(marke=marke, modell=modell, jahr=jahr), kennung=PROGRAMM_KENNUNG,
-                                         versuche=2, zeitlimit=60, pause=1))
+                                         versuche=2, zeitlimit=20, pause=1))
         except Exception as f:  # noqa: BLE001
             print(f"  Rückruf-Abfrage ging nicht: {f}")
             break

@@ -291,11 +291,13 @@ def main():
             fotos_herunterladen(db, nochmal="--schnell" not in argumente)
         # Nebenschritte: ein Fehler darin darf nie die ganze Suche (und die neue Übersicht) verhindern
         def schritt(name, f, *args):
+            t0 = time.time()
             try:
                 f(*args)
             except Exception as fehler:  # noqa: BLE001
                 db.rollback()
                 print(f"\n  ACHTUNG: Schritt „{name}“ ging diesmal nicht: {type(fehler).__name__}: {fehler}")
+            print(f"  [{name}: {round(time.time() - t0)} s]", flush=True)
         schritt("Wächter (Selbstprüfung)", waechter.pruefen, db)
         # KI schaut die Hauptfotos an (Karosserie, Transporter/LKW statt Auto) – nur wenn installiert
         schritt("KI-Bildprüfung", bildki.ergaenzen, db, 120 if "--schnell" in argumente else 2400)
@@ -304,7 +306,9 @@ def main():
         # Inseratstexte lesen (Ausstattung/Mängel/Reparaturen): kurz bei jedem Lauf, lange nachts
         schritt("Inseratstexte", inserat_text.ergaenzen, db, 180 if "--schnell" in argumente else 2700)
         # fremdsprachige Texte ins Deutsche übersetzen (nur wenn der Übersetzer installiert ist)
-        schritt("Übersetzen", lambda: uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 150 if "--schnell" in argumente else 2400))
+        # Übersetzen ist sehr langsam (ca. 20 s je Text) – darum nur im großen Nachtlauf, nicht halbstündlich
+        if "--schnell" not in argumente:
+            schritt("Übersetzen", lambda: uebersetzen.ergaenzen(db, uebersetzen.anzeige_texte(db), 2400))
         schritt("Meldungen", melden.melden, db, neue, billiger, weg)
 
     datei = bericht.erzeugen(db)
