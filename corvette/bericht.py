@@ -749,6 +749,7 @@ def erzeugen(db) -> str:
                        "auktion": E.AUKTION_GEBUEHR_USA}))
                    .replace("__HERO__", _hero_bilder())
                    .replace("__KI_BERATER__", (Path(__file__).parent / "ki_berater.js").read_text(encoding="utf-8").replace("</", "<\\/"))
+                   .replace("__ABGLEICH__", (Path(__file__).parent / "abgleich.js").read_text(encoding="utf-8").replace("</", "<\\/"))
                    .replace("__CLOUD__", "true" if E.CLOUD else "false")
                    .replace("__DATEN_VERSION__", version)
                    .replace("__PROFIL_KURZ__", json.dumps({p.id: p.kurz for p in profile.aktive()}, ensure_ascii=False)))
@@ -1790,12 +1791,14 @@ header.mit-bild .kopf-klein, header.mit-bild h1 small { text-shadow: 0 1px 6px r
   background: linear-gradient(135deg, #be123c, #e11d48); box-shadow: 0 4px 14px rgba(225,29,72,.35); z-index: 2; }
 .cherry-link:hover { filter: brightness(1.1); }
 .cherry-link span { opacity: .9; }
-@media (max-width: 560px) { .cherry-link { padding: 7px 11px; font-size: .78rem; right: 58px; } .cherry-link span { display: none; } }
+@media (max-width: 700px) { .cherry-link { padding: 5px 9px !important; font-size: .85rem !important; right: 58px; gap: 2px; }
+  .cherry-link b, .cherry-link span { display: none !important; } }
 /* ===== Aufgeräumt (Dez. 2026): weniger auf einmal ===== */
 .kopf-klein { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: .8rem; opacity: .8; margin: 6px 0 0; }
 .kopf-klein .heimat-zeile { margin: 0; display: inline-flex; gap: 6px; align-items: center; }
 .kopf-klein #heimat-knopf { font-size: .75rem; padding: 2px 8px; }
 .waechter { margin-top: 6px !important; font-size: .78rem; }
+.mehr-menue[hidden] { display: none !important; }
 .mehr-menue hr { border: 0; border-top: 1px solid var(--linie, #e5e7eb); margin: 4px 6px; }
 .mehr-menue a { display: block; text-decoration: none; color: inherit; padding: 11px 12px; border-radius: 9px; font: inherit; }
 .mehr-menue a:hover { background: #f1f5f9; }
@@ -4066,13 +4069,20 @@ if (__CLOUD__ && typeof document !== "undefined" && document.createElement) {
 (() => {
   const m = document.getElementById("mehr-ansicht");
   if (!m) return;
+  // Menü aus der wischbaren Leiste holen: sonst schneidet die Leiste es am Handy (v. a. iPhone) ab
+  const menue = m.querySelector(".mehr-menue");
+  document.body.appendChild(menue);
+  menue.hidden = true;
   m.addEventListener("toggle", () => {
+    menue.hidden = !m.open;
     if (!m.open) return;
-    const r = m.querySelector("summary").getBoundingClientRect(), menue = m.querySelector(".mehr-menue");
+    const r = m.querySelector("summary").getBoundingClientRect();
     menue.style.top = Math.round(r.bottom + 4) + "px";
-    menue.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+    menue.style.right = Math.max(8, Math.round(innerWidth - Math.min(r.right, innerWidth))) + "px";
   });
-  document.addEventListener("click", e => { if (m.open && !m.contains(e.target)) m.open = false; });
+  menue.addEventListener("click", e => { if (e.target.closest("button, a")) setTimeout(() => { m.open = false; }, 0); });
+  document.addEventListener("click", e => { if (m.open && !m.contains(e.target) && !menue.contains(e.target)) m.open = false; });
+  addEventListener("scroll", () => { if (m.open) m.open = false; }, {passive: true});
   addEventListener("scroll", () => { if (m.open) m.open = false; }, {passive: true});
 })();
 
@@ -5116,6 +5126,7 @@ if (typeof window !== "undefined" && window.addEventListener) {
   } catch (e) {}
 }
 __KI_BERATER__
+__ABGLEICH__
 </script>
 </body>
 </html>

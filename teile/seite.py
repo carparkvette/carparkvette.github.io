@@ -72,6 +72,21 @@ details.aktionen summary { cursor:pointer; font-weight:700; }
 details.aktionen li { margin:5px 0; }
 code { background:#facc15; color:#111; padding:1px 6px; border-radius:5px; font-weight:800; }
 .leer { text-align:center; color:var(--leise); padding:40px 0; }
+/* Handy: Kopf nicht festkleben (wäre höher als der Bildschirm), Modelle als wischbare Leiste */
+@media (max-width:700px) {
+  header { position:static; backdrop-filter:none; padding:10px 12px 8px; }
+  h1 { font-size:1.12em; }
+  .tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; margin:10px -12px 8px; padding:0 12px; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:0 0 auto; padding:9px 12px; font-size:.92em; }
+  .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-12px; margin-right:-12px; padding:0 12px 2px; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:0 0 auto; }
+  .leiste { gap:6px; }
+  .leiste select, .schalter { padding:7px 10px; font-size:.88em; }
+  input[type=search] { flex-basis:100%; padding:9px 11px; }
+  main { padding:12px 12px 60px; }
+}
 </style>
 </head>
 <body>
