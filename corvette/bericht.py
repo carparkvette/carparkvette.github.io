@@ -39,7 +39,7 @@ SUCHLINKS_S197 = [
     ("🌐", "Facebook Marketplace – Mustang GT", "https://www.facebook.com/marketplace/search/?query=mustang%20gt%205.0", "s550"),
 ]
 SUCHLINKS_AUDI = [
-    "Für Audi S4 / S5 / S6 (selbst nachschauen / Suchauftrag anlegen)",
+    "Für Audi S4 / S5 / S6 / S7 (selbst nachschauen / Suchauftrag anlegen)",
     ("🇩🇪", "mobile.de – Audi S4", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B47%3B%3B&fr=2009%3A", "s4b8 s4b9"),
     ("🇩🇪", "mobile.de – Audi S5", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B48%3B%3B&fr=2007%3A", "s5_8t s5b9"),
     ("🇩🇪", "mobile.de – Audi S6", "https://suchen.mobile.de/fahrzeuge/search.html?ms=1900%3B14%3B%3B&fr=2012%3A&frn=2018", "s6c7"),
@@ -51,6 +51,8 @@ SUCHLINKS_AUDI = [
     ("🌐", "Facebook Marketplace – Audi S4 B5", "https://www.facebook.com/marketplace/search/?query=audi%20s4%20b5", "s4b5"),
     ("🌐", "Facebook Marketplace – Audi S5", "https://www.facebook.com/marketplace/search/?query=audi%20s5", "s5_8t s5b9"),
     ("🌐", "Facebook Marketplace – Audi S6", "https://www.facebook.com/marketplace/search/?query=audi%20s6", "s6c7"),
+    ("🇨🇭", "AutoScout24.ch – Audi S7", "https://www.autoscout24.ch/de/s/mo-s7/mk-audi", "s7c7"),
+    ("🌐", "Facebook Marketplace – Audi S7", "https://www.facebook.com/marketplace/search/?query=audi%20s7", "s7c7"),
 ]
 SUCHLINKS_BMW = [
     "Für den BMW 535i / 540i (selbst nachschauen / Suchauftrag anlegen)",
@@ -377,7 +379,7 @@ def wieder_eingestellt(autos: list[dict]) -> None:
 
 
 # Unter diesen Preisen ist es kein echter Preis, sondern ein Platzhalter (1 €, 100 €, 999 € …)
-PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000, "s550": 12000, "bmw5d": 4000, "s4b5": 2500}
+PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s7c7": 6000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000, "s550": 12000, "bmw5d": 4000, "s4b5": 2500}
 
 
 def _fantasiepreis(p) -> bool:
@@ -739,7 +741,7 @@ def erzeugen(db) -> str:
             japan_c6.append(e.replace("Exportbörsen", "Exportbörsen für die C6") if isinstance(e, str) else tuple(e[:3]) + ("c6",))
     for eintrag in SUCHLINKS + SUCHLINKS_C6 + japan_c6 + SUCHLINKS_C7 + SUCHLINKS_S197 + SUCHLINKS_BMW + SUCHLINKS_AUDI:
         if isinstance(eintrag, str):
-            pr = "s4b5 s4b8 s4b9 s5_8t s5b9 s6c7" if "Audi" in eintrag else "bmw5f bmw5g bmw5d" if "BMW" in eintrag else "s550" if "S550" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
+            pr = "s4b5 s4b8 s4b9 s5_8t s5b9 s6c7 s7c7" if "Audi" in eintrag else "bmw5f bmw5g bmw5d" if "BMW" in eintrag else "s550" if "S550" in eintrag else "s197" if "Mustang" in eintrag else "c7z06" if "Z06" in eintrag else "c6" if "C6" in eintrag else "c5"
             links += f'<h4 data-pr="{pr}">{eintrag}</h4>'
         else:
             f, n, u = eintrag[:3]
@@ -2810,7 +2812,7 @@ function karte(a, inGruppe) {
   }
   if (GESEHEN[a.k]) marken.push(`<span class="marke m-gesehen" title="Von dir angeschaut am ${datum(GESEHEN[a.k])}">👁 angeschaut ${datum(GESEHEN[a.k])}</span>`);
   if (a.um) marken.push(`<span class="marke m-vermutlich" title="Im Inserat: „${esc(a.um)}“ – sieht anders aus als eine Serien-Corvette">Umbau/Nachbau</span>`);
-  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
+  if (a.c5 !== "sicher") marken.push(`<span class="marke m-vermutlich" title="Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6|s7)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist: ${esc(a.c5g)} – bitte im Inserat nachprüfen">❔ wahrscheinlich ${KURZ}</span>`);
   if (a.vc && a.vc.warnung) marken.push(`<span class="marke m-teurer" title="${esc(a.vc.warnung)}">⚠ VIN prüfen</span>`);
   // Import-Rechner
   const inChf = eur => IN_CH ? ` <small>(≈ ${zahl(chf(eur))} CHF)</small>` : "";
@@ -2835,7 +2837,7 @@ function karte(a, inGruppe) {
     `${amp[0]}<small>${a.ab != null && a.ab <= -SCHN ? "sehr günstig" : amp[1]}</small></span>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
-  const rr = /^(bmw|s4|s5|s6)/.test(PROF) ? [] : RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
+  const rr = /^(bmw|s4|s5|s6|s7)/.test(PROF) ? [] : RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
   const vinText = a.vc ? `<br><b>VIN-Check (US-Behörde):</b> <span class="${a.vc.ok ? "vin-ok" : "vin-warn"}">${a.vc.ok ? "✔" : "⚠"} ${esc(a.vc.text)}${a.vc.warnung ? " – " + esc(a.vc.warnung) : ""}</span>` : "";
   const rueckText = rr.length ? `<details class="rueck"><summary>🔧 ${rr.length} Rückruf${rr.length > 1 ? "e" : ""} für Modelljahr ${rjahr} – beim Kauf nachfragen, ob erledigt</summary><ul>` +
     rr.map(r => `<li><b>${esc(r.teil)}</b> (${esc(r.nr)}): ${esc(r.text)}</li>`).join("") + `</ul></details>` : "";
@@ -2890,7 +2892,7 @@ function karte(a, inGruppe) {
       <details class="k-details"><summary>Mehr Infos <span class="klein">Zustand · Import · Mängel · Checkliste</span></summary>
         ${dealText}
         ${imp}
-        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
+        <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${/^(s197|bmw|s4|s5|s6|s7)/.test(PROF) ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${fakten.length ? `<b>Daten:</b> ${fakten.join(" · ")}<br>` : ""}${a.v ? `<b>Verkäufer:</b> ${esc(a.v)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${mkText}
         ${reparaturBox(a)}
@@ -3019,7 +3021,7 @@ function merkmalBlock(a) {
   }
   if (a.al && a.al.length) h += `<details class="mk-seite"><summary>Ausstattungsliste der Seite (${a.al.length})${a.alu ? " · 🌐 übersetzt" : ""}</summary>${(a.alu || a.al).map(esc).join(" · ")}${a.alu ? `<details class="orig"><summary>Original</summary>${a.al.map(esc).join(" · ")}</details>` : ""}</details>`;
   const alles = JSON.stringify(mk);
-  const check = (PROF.startsWith("bmw") ? BMW_CHECK : /^s[456]/.test(PROF) ? AUDI_CHECK : PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
+  const check = (PROF.startsWith("bmw") ? BMW_CHECK : /^s[4567]/.test(PROF) ? AUDI_CHECK : PROF === "c7z06" ? C7_CHECK : PROF === "c6" ? C6_CHECK : C5_CHECK).map(([n, re, frage]) => `<li class="${re.test(alles) ? "erwaehnt" : ""}"><b>${n}:</b> ${frage}</li>`).join("");
   let hinweis;
   if (!a.tx) hinweis = "Der Inseratstext wird gerade nach und nach eingelesen (bei jedem Suchlauf ein Stück, nachts viel). Schau später nochmal – oder öffne das Inserat.";
   else if (!h) hinweis = /IAAI|Copart/.test(a.q) ? "Versicherungsauktion: Es gibt keinen Verkäufertext – die Schadensangaben der Auktion stehen oben beim Zustand." : "Im Inserat steht nichts Auswertbares zu Ausstattung, Mängeln oder Reparaturen.";
@@ -3620,6 +3622,7 @@ BEGEHRT_ALLE.s550 = {
 };
 BEGEHRT_ALLE.bmw5d = BEGEHRT_ALLE.bmw5f;
 BEGEHRT_ALLE.s4b5 = BEGEHRT_ALLE.s4b8;
+BEGEHRT_ALLE.s7c7 = BEGEHRT_ALLE.s6c7;
 const UMBAU_MINUS = {
   "Kompressor/Turbo": [-4, "Kompressor/Turbo nachgerüstet – nicht original, Haltbarkeit und Abnahme (TÜV/MFK) unklar"],
   "Umbau/Tuning": [-3, "Tuning/Umbau – nicht original, schwer einzuschätzen"],
@@ -3693,7 +3696,7 @@ function empfehlung(a) {
   }
   a.au.filter(n => UMBAU_MINUS[n]).forEach(n => grund(UMBAU_MINUS[n][0], `🔩 ${UMBAU_MINUS[n][1]}`));
   // Getriebe: Handschalter sind deutlich gefragter
-  if (PROF.startsWith("bmw") || /^s[46]/.test(PROF) && !/schalt/i.test(a.ge || "")) {}
+  if (PROF.startsWith("bmw") || /^s[467]/.test(PROF) && !/schalt/i.test(a.ge || "")) {}
   else if (/schalt/i.test(a.ge || "")) grund(PROF === "c7z06" ? 9 : 8, `🕹 Schaltgetriebe – bei ${/^s(197|550)$/.test(PROF) ? "Mustang" : PROF.startsWith("bmw") ? "BMW" : /^s[456]/.test(PROF) ? "Audi" : "Corvette"}-Fans deutlich gefragter als Automatik` +
     (anteil("_schalter") < 0.35 ? ` (nur ${Math.round(anteil("_schalter") * 100)} % der Angebote)` : ""));
   else if (/auto/i.test(a.ge || "")) grund(-2, "Automatik – weniger gefragt als Schaltgetriebe");
@@ -3704,6 +3707,7 @@ function empfehlung(a) {
   if (/^s[45]/.test(PROF) && /schalt/i.test(a.ge || "")) grund(3, "Handschalter – beim S4/S5 selten");
   if (PROF === "s6c7" && /avant/i.test(a.va || "")) grund(2, "S6 Avant – gefragter als die Limousine");
   if (PROF === "s6c7" && a.j >= 2015) grund(4, "✨ Facelift (ab 2015): 450 PS, Matrix-LED möglich");
+  if (PROF === "s7c7" && a.j >= 2015) grund(4, "✨ Facelift (ab 2015): 450 PS, Matrix-LED möglich");
   if (PROF === "bmw5f" && /xdrive/i.test(a.va || "")) grund(2, "xDrive – Allrad, im Winter angenehm");
   if (PROF === "bmw5f" && /touring/i.test(a.va || "")) grund(2, "Touring (Kombi) – als 535i selten");
   if (PROF === "bmw5f" && a.c5 !== "sicher" && a.j === 2013) grund(-3, "EZ 2013: ob schon Facelift (ab 07/2013), im Inserat prüfen (LED-Rückleuchten, Blinker im Spiegel)");
@@ -3753,7 +3757,7 @@ function empfehlung(a) {
   if (a.wd && a.wd.e && a.e && a.e < a.wd.e) grund(4, `🔁 Wurde neu eingestellt und ist jetzt ${zahl(a.wd.e - a.e)} € günstiger als vorher`);
   const seit = a.os || a.gef, tage = (Date.now() - new Date(seit)) / 864e5;
   if (tage > 60) grund(3, `⏳ Seit ${vorText(seit).replace("vor ", "")} online – Spielraum zum Verhandeln`);
-  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist – im Inserat prüfen`);
+  if (a.c5 !== "sicher") grund(-4, `❔ Nicht 100 % sicher, ob es ${/^(s197|bmw|s4|s5|s6|s7)/.test(PROF) ? "ein" : "eine"} ${KURZ} ist – im Inserat prüfen`);
   if (a.vc && a.vc.warnung) grund(-8, `⚠️ VIN-Prüfung: ${esc(a.vc.warnung)}`);
   herkunft(a).g.forEach(([pk, text]) => grund(pk, text));
   if (a.d != null && a.d < 300) grund(4, `📍 Nur ca. ${zahl(a.d)} km von dir – leicht anzuschauen`);
@@ -4674,6 +4678,7 @@ document.addEventListener("change", e => {
 
 // ================= Reparaturkosten (grobe Werkstatt-Schätzung Deutschland, inkl. Arbeit) =================
 // [von, bis] in Euro; je Modell abweichende Werte in REP_MODELL
+CHECK_MODELL.s7c7 = CHECK_MODELL.s6c7;
 const REP_KOSTEN = {
   "Rost": [300, 3000, "je nach Stelle – am Rahmen deutlich teurer"],
   "Undichtigkeit / Ölverlust": [200, 1500, "z. B. Ölwannen- oder Ventildeckeldichtung"],

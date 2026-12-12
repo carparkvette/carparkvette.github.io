@@ -19,7 +19,7 @@ BASIS = "https://www.gumtree.com"
 PAUSE = 60.0
 # Pfad je Fahrzeugfamilie (Marke/Modell wie in den Gumtree-Adressen)
 PFADE = {"corvette": "chevrolet/corvette", "mustang": "ford/mustang", "bmw5": "bmw/5-series",
-         "audis4": "audi/s4", "audis5": "audi/s5", "audis6": "audi/s6"}
+         "audis4": "audi/s4", "audis5": "audi/s5", "audis6": "audi/s6", "audis7": "audi/s7"}
 
 
 def _pfad():

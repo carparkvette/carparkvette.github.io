@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import sys
 
-from . import audis4s5, audis6, bmw5, c5, c6, c7z06, s197, s550
+from . import audis4s5, audis6, audis7, bmw5, c5, c6, c7z06, s197, s550
 
 
 @dataclass
@@ -74,6 +74,11 @@ PROFILE = {
         einstufen=audis6.einstufen, jahr_aus_vin=audis6.jahr_aus_vin, such_jahre=(2012, 2018), kw_min=300,
         versicherungsauktionen=False, familie="audis6",
     ),
+    "s7c7": Profil(
+        id="s7c7", name="Audi S7 C7 4.0 TFSI (2012–2018)", kurz="S7 C7", modelljahre=range(2012, 2019),
+        einstufen=audis7.einstufen, jahr_aus_vin=audis7.jahr_aus_vin, such_jahre=(2012, 2018), kw_min=300,
+        versicherungsauktionen=False, familie="audis7",
+    ),
     "s4b8": Profil(
         id="s4b8", name="Audi S4 B8 / B8.5 Facelift 3.0 TFSI (2009–2016)", kurz="S4 B8", modelljahre=range(2009, 2017),
         einstufen=audis4s5.einstufen_s4b8, jahr_aus_vin=audis4s5.jahr_aus_vin, such_jahre=(2009, 2016), kw_min=240,
@@ -118,6 +123,12 @@ FAMILIEN = {
                # Nordische Seiten: "s6" allein findet tausende Handys/Teile
                "suchwoerter@finn": ["audi s6"], "suchwoerter@blocket": ["audi s6"], "suchwoerter@dba": ["audi s6"],
                "Modell@uscartrader": "S6"},
+    "audis7": {"marke": "audi", "modell": "s7", "Marke": "Audi", "Modell": "S7", "MARKE": "AUDI", "MODELL": "S7", "voll": "Audi S7",
+               "titel": r"(?<![a-z0-9])s\s?7(?![0-9])",
+               "ohne_seiten": {"tcv", "sbtjapan", "carsensor", "goonetex", "carfromjapan", "picknbuy24", "pickles", "streetside", "corvettemike", "vettefinders", "corvettetrader", "proteam", "classictrader", "mobilede", "bringatrailer"},
+               "modell@autobazar": "s7", "modell@hasznaltauto": "s7", "modell@gaspedaal": "s7",
+               "suchwoerter@finn": ["audi s7"], "suchwoerter@blocket": ["audi s7"], "suchwoerter@dba": ["audi s7"],
+               "Modell@uscartrader": "S7"},
     "audis4": {"marke": "audi", "modell": "s4", "Marke": "Audi", "Modell": "S4", "MARKE": "AUDI", "MODELL": "S4", "voll": "Audi S4",
                "titel": r"(?<![a-z0-9])s\s?4(?![0-9])",
                "ohne_seiten": {"tcv", "sbtjapan", "carsensor", "goonetex", "carfromjapan", "picknbuy24", "pickles", "streetside", "corvettemike", "vettefinders", "corvettetrader", "proteam", "classictrader", "mobilede", "bringatrailer"},
@@ -225,7 +236,7 @@ def erkennen(**angaben) -> tuple[Profil | None, str | None, str]:
                 return p, sicherheit, grund
             gruende.append(grund)
         return None, None, "; ".join(gruende)
-    if _fam() in ("bmw5", "audis6", "audis4", "audis5"):
+    if _fam() in ("bmw5", "audis6", "audis7", "audis4", "audis5"):
         for p in aktive():
             sicherheit, grund = p.einstufen(**angaben)
             if sicherheit:

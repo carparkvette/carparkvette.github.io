@@ -217,7 +217,7 @@ def ausstattung(titel: str, beschreibung: str, profil: str = "c5", *weitere) -> 
     extra = "\n".join("\n".join(w) if isinstance(w, (list, tuple)) else (w or "") for w in weitere)
     text = f"{titel or ''}\n{(beschreibung or '')[:6000]}\n{extra[:6000]}"
     liste = _S197_MUSTER if profil in ("s197", "s550") else _BMW_MUSTER if (profil or "").startswith("bmw") \
-        else _AUDI_MUSTER if (profil or "")[:2] in ("s4", "s5", "s6") else _AUSST_MUSTER
+        else _AUDI_MUSTER if (profil or "")[:2] in ("s4", "s5", "s6", "s7") else _AUSST_MUSTER
     return [name for name, muster in liste if _gefunden(muster, text)]
 
 

@@ -150,7 +150,7 @@ def _umwandeln(c: dict, links: dict) -> Fahrzeug | None:
         variante=mustang_variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s197"
         else __import__("corvette.s550", fromlist=["variante"]).variante(f"{titel} {trim} {beschreibung[:800]}") if profil.id == "s550"
         else bmw_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "bmw5"
-        else s6_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie == "audis6"
+        else s6_variante(f"{titel} {trim} {build.get('body_type') or ''}") if profil.familie in ("audis6", "audis7")
         else s4s5_variante(f"{titel} {trim} {build.get('body_type') or ''} {build.get('engine') or ''}", profil.id) if profil.familie in ("audis4", "audis5")
         else _variante(titel, build), farbe=c.get("base_ext_color") or c.get("exterior_color") or "",
         getriebe={"Automatic": "Automatik", "Manual": "Schaltgetriebe"}.get(build.get("transmission"), build.get("transmission") or ""),

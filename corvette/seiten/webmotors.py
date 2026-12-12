@@ -13,7 +13,7 @@ KUERZEL = "webmotors"
 BASIS = "https://www.webmotors.com.br/carros/estoque/"
 MAX_SEITEN = 5
 PFADE = {"corvette": ["chevrolet/corvette"], "mustang": ["ford/mustang"], "bmw5": ["bmw/535i", "bmw/540i"],
-         "audis4": ["audi/s4"], "audis5": ["audi/s5"], "audis6": ["audi/s6"]}
+         "audis4": ["audi/s4"], "audis5": ["audi/s5"], "audis6": ["audi/s6"], "audis7": ["audi/s7"]}
 
 
 def suchen(melde=print):

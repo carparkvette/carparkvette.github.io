@@ -15,7 +15,8 @@ PFADE = {'corvette': ['chevrolet/corvette'],
          'bmw5': ['bmw/5-series'],
          'audis4': ['audi/s4'],
          'audis5': ['audi/s5'],
-         'audis6': ['audi/s6']}
+         'audis6': ['audi/s6'],
+         'audis7': ['audi/s7']}
 
 
 def suchen(melde=print):

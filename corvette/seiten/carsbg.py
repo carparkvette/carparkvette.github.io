@@ -8,7 +8,7 @@ import re
 
 from .. import profile
 from .baukasten import fahrzeug_bauen
-from .werkzeug import Teilergebnis, abrufen
+from .werkzeug import Teilergebnis, Uebersprungen, abrufen
 
 NAME = "CARS.BG (Bulgarien)"
 KUERZEL = "carsbg"
@@ -23,6 +23,8 @@ def _text(x: str) -> str:
 
 
 def suchen(melde=print):
+    if profile.FAMILIE not in MODELLE:
+        raise Uebersprungen("Modell bei cars.bg nicht eingerichtet")
     marke, modelle = MODELLE[profile.FAMILIE]
     basis = f"{BASIS}/carslist.php?brandId={marke}" + "".join(f"&models[]={m}" for m in modelle)
     funde, gelesen, gesehen = {}, 0, set()

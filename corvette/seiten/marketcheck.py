@@ -38,6 +38,7 @@ SUCHE = {
     "audis4": ({"make": "Audi", "model": "S4", "year_range": "1997-2025"}, 1),
     "audis5": ({"make": "Audi", "model": "S5", "year_range": "2007-2025"}, 1),
     "audis6": ({"make": "Audi", "model": "S6", "year_range": "2012-2018"}, 1),
+    "audis7": ({"make": "Audi", "model": "S7", "year_range": "2012-2018"}, 1),
 }
 
 

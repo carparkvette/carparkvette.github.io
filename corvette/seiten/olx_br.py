@@ -14,7 +14,7 @@ BASIS = "https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/"
 MAX_SEITEN = 5
 PAUSE = 8.0   # sperrt sonst nach ~15 schnellen Abrufen kurz (403)
 PFADE = {"corvette": ["gm-chevrolet/corvette"], "mustang": ["ford/mustang"], "bmw5": ["bmw/535i", "bmw/540i"],
-         "audis4": ["audi/s4"], "audis5": ["audi/s5"], "audis6": ["audi/s6"]}
+         "audis4": ["audi/s4"], "audis5": ["audi/s5"], "audis6": ["audi/s6"], "audis7": ["audi/s7"]}
 
 
 def _anzeigen(h: str) -> list[dict]:
