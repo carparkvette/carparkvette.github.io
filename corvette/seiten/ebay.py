@@ -97,6 +97,12 @@ def suchen(melde=print):
     return list(funde.values())
 
 
+def _verkaeufer_art(t: dict) -> str:
+    """Nur "Händler"/"Privat" – keine eBay-Benutzernamen speichern (eBay-Regel zur Kontolöschung)."""
+    art = ((t.get("seller") or {}).get("sellerAccountType") or "").upper()
+    return {"BUSINESS": "Händler", "INDIVIDUAL": "Privat"}.get(art, "")
+
+
 def _umwandeln(t: dict, markt_land: str):
     preis = t.get("price") or t.get("currentBidPrice") or {}
     ort = t.get("itemLocation") or {}
@@ -108,7 +114,7 @@ def _umwandeln(t: dict, markt_land: str):
         preis=float(preis["value"]) if preis.get("value") else None, waehrung=preis.get("currency") or "EUR",
         ort=", ".join(x for x in (ort.get("postalCode"), ort.get("city"), ort.get("stateOrProvince")) if x),
         plz=ort.get("postalCode") or "", beschreibung=t.get("shortDescription") or "",
-        fotos=bilder, verkaeufer=(t.get("seller") or {}).get("username") or "",
+        fotos=bilder, verkaeufer=_verkaeufer_art(t),
         art=" / ".join(arten) or "Festpreis",
         schaden="damaged" if "damage" in (t.get("condition") or "").lower() else "",
     )

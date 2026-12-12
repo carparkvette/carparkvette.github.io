@@ -66,6 +66,8 @@ def oeffnen() -> sqlite3.Connection:
         if spalte not in vorhanden:
             db.execute(f"ALTER TABLE fahrzeuge ADD COLUMN {spalte} {typ}")
     db.execute("UPDATE fahrzeuge SET profil='c5' WHERE profil IS NULL OR profil=''")
+    # eBay: keine Benutzernamen von Verkäufern behalten (eBay-Regel "Marketplace Account Deletion")
+    db.execute("UPDATE fahrzeuge SET verkaeufer='' WHERE quelle='ebay' AND verkaeufer NOT IN ('', 'Händler', 'Privat')")
     db.commit()
     return db
 
