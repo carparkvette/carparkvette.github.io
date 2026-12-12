@@ -722,6 +722,7 @@ def erzeugen(db) -> str:
         daten = "(window.AUTODATEN || [])"
         _app_dateien(BERICHT_DATEI.parent)
         lader = ("<script>(function(){var p='c5';try{p=localStorage.getItem('c5-profil')||'c5'}catch(e){}"
+                 "var h=location.hash.match(/[#&]p=(\\w+)/);if(h){p=h[1];try{localStorage.setItem('c5-profil',p)}catch(e){}}"
                  f"var P={json.dumps(list(profil_namen))};if(P.indexOf(p)<0)p=P[0];"
                  f"document.write('<script src=\"daten_'+p+'.js?v={version}\"><\\/script>');}})();</script>")
     else:
@@ -2109,6 +2110,10 @@ let RESTGRUPPEN = [], KARTEN_BEOBACHTER = null;
 const PROFILE = __PROFILE__;
 let PROF = "c5";
 try { PROF = localStorage.getItem("c5-profil") || "c5"; } catch (e) {}
+// Geteilter Link (…/#p=c6&a=<auto>) öffnet den passenden Reiter
+const GETEILT = (() => { const m = /[#&]a=([^&]+)/.exec(location.hash), q = /[#&]p=(\w+)/.exec(location.hash);
+  if (q) { PROF = q[1]; try { localStorage.setItem("c5-profil", PROF); } catch (e) {} }
+  return m ? decodeURIComponent(m[1]) : ""; })();
 if (!PROFILE[PROF]) PROF = Object.keys(PROFILE)[0];
 // Teile-Finder passend zum gewählten Modell öffnen (für Modelle ohne Teile-Reiter: Hinweis statt S4-Teilen)
 document.addEventListener("click", e => {
@@ -3289,16 +3294,20 @@ function meldung(text) {
   m.textContent = text; m.classList.add("sichtbar");
   clearTimeout(meldung.t); meldung.t = setTimeout(() => m.classList.remove("sichtbar"), 2500);
 }
+function autoLink(a) {
+  return `${location.origin}${location.pathname}#p=${PROF}&a=${encodeURIComponent(a.k)}`;
+}
 async function teilen(a) {
   const preis = a.p ? `${zahl(a.p)} ${a.w}` : "Preis auf Anfrage";
-  const text = `${a.t} – ${preis}${a.j ? ", " + a.j : ""}${a.km != null ? ", " + zahl(a.km) + " km" : ""}, ${a.la}${a.o ? " (" + a.o + ")" : ""}`;
+  const text = `🚗 ${a.t} – ${preis}${a.j ? ", " + a.j : ""}${a.km != null ? ", " + zahl(a.km) + " km" : ""}, ${a.la}${a.o ? " (" + a.o + ")" : ""}`;
+  const url = autoLink(a);
   try {
-    if (navigator.share) { await navigator.share({title: a.t, text, url: a.l}); return; }
-    await navigator.clipboard.writeText(`${text}\n${a.l}`);
+    if (navigator.share) { await navigator.share({title: a.t, text, url}); return; }
+    await navigator.clipboard.writeText(`${text}\n${url}`);
     meldung("📋 Link kopiert – jetzt einfügen und verschicken");
   } catch (e) {
     if (e && e.name === "AbortError") return;
-    prompt("Link zum Kopieren:", a.l);
+    prompt("Link zum Kopieren:", url);
   }
 }
 document.addEventListener("click", e => {
@@ -5130,6 +5139,14 @@ try { if (!localStorage.getItem("paket-v2")) { $("f-paket").value = "ohne1"; loc
 paketKnoepfe();
 zuletztZeigen();
 zeigen();
+if (GETEILT) {
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  setTimeout(() => {
+    const a = AUTOS.find(x => x.k === GETEILT);
+    if (a) { detailOeffnen(a); if (!a.on) meldung("Dieses Auto ist nicht mehr online"); }
+    else meldung("Dieses Auto gibt es auf der Seite nicht mehr");
+  }, 300);
+}
 
 // ---- Automatisch aktualisieren ----
 // Der PC sucht im Hintergrund regelmäßig neu. Ist diese Seite offen, lädt sie sich alle
