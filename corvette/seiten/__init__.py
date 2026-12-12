@@ -7,7 +7,7 @@ NEUE SEITE HINZUFÜGEN:
 2. Unten importieren und in die Liste SEITEN eintragen.
 Eine Seite vorübergehend abschalten: Zeile mit # auskommentieren.
 """
-from . import (carandclassic, corvettetrader, gumtree, marketcheck, proteam, autotrack, sprzedajemy, guloggratis, biltorvet, rkmotors, kupujemprodajem, jofogas, cochescom, custojusto, bilhandel, autotalli, gratka, olxba, autobg, mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, streetside, corvettemike, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
+from . import (carandclassic, carswitch, corvettetrader, gumtree, marketcheck, mudah, olx_br, one2car, webmotors, proteam, autotrack, sprzedajemy, guloggratis, biltorvet, rkmotors, kupujemprodajem, jofogas, cochescom, custojusto, bilhandel, autotalli, gratka, olxba, autobg, mobilede, automobile_it, autobazar, autoplius, paruvendu, autogidas, kijiji, pistonheads, autoria, carfromjapan, dupont, vettefinders, mercadolibre, olx_ua, tipcars, hagerty, picknbuy24, mercadolibre_ar, mercadolibre_cl, mercadolibre_uy, exchangeandmart, viabovag, kavak, carscoza, bilweb, bonhams, truecar, cochesnet, iseecars, pcarmarket, pickles, marktde, ricardo, carsbg, streetside, corvettemike, autoscout24, autotraderca, carsensor, autovit, bazos_cz, bazos_sk, blocket, bringatrailer, bytbil, carvago, classiccars,
                classictrader, copart, copart_ca, dba, ebay, finn, gaspedaal, goonetex, hasznaltauto, iaai, kleinanzeigen, marktplaats,
                mobilebg, olx_bg, olx_pl, olx_pt, olx_ro, otomoto, polovni, sauto, sbtjapan, sscom, standvirtual, tcv, uscartrader, willhaben, zweitehands)
 
@@ -95,6 +95,11 @@ SEITEN = [
     guloggratis,     # Dänemark (Kleinanzeigen) – neu Dez. 2026
     biltorvet,       # Dänemark (Händler) – neu Dez. 2026
     rkmotors,        # USA (Sportwagen-Händler) – neu Dez. 2026
+    mudah,           # Malaysia – neu Dez. 2026
+    one2car,         # Thailand (1× täglich) – neu Dez. 2026
+    carswitch,       # Emirate – neu Dez. 2026
+    webmotors,       # Brasilien – neu Dez. 2026
+    olx_br,          # Brasilien – neu Dez. 2026
     marketcheck,     # USA (offizielle Schnittstelle, Gratis-Paket, 1× täglich) – neu Dez. 2026
     gumtree,         # UK (Kleinanzeigen, 1× täglich) – neu Dez. 2026
     carandclassic,   # UK/Europa (Liebhaberautos, 1× täglich) – neu Dez. 2026

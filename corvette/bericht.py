@@ -2338,7 +2338,7 @@ const vorText = s => {
     : tage < 730 ? `vor ${Math.round(tage / 30.4)} Monaten` : `vor ${Math.round(tage / 365)} Jahren`;
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const FLAGGE = {"USA": "🇺🇸", "Kanada": "🇨🇦", "Japan": "🇯🇵", "Australien": "🇦🇺", "Neuseeland": "🇳🇿", "Deutschland": "🇩🇪", "Österreich": "🇦🇹", "Schweiz": "🇨🇭",
+const FLAGGE = {"Malaysia": "🇲🇾", "Thailand": "🇹🇭", "Emirate": "🇦🇪", "Brasilien": "🇧🇷", "USA": "🇺🇸", "Kanada": "🇨🇦", "Japan": "🇯🇵", "Australien": "🇦🇺", "Neuseeland": "🇳🇿", "Deutschland": "🇩🇪", "Österreich": "🇦🇹", "Schweiz": "🇨🇭",
                 "Niederlande": "🇳🇱", "Belgien": "🇧🇪", "Luxemburg": "🇱🇺", "Frankreich": "🇫🇷", "Italien": "🇮🇹",
                 "Spanien": "🇪🇸", "Portugal": "🇵🇹", "Polen": "🇵🇱", "Tschechien": "🇨🇿", "Slowakei": "🇸🇰",
                 "Ungarn": "🇭🇺", "Rumänien": "🇷🇴", "Bulgarien": "🇧🇬", "Schweden": "🇸🇪", "Norwegen": "🇳🇴",
