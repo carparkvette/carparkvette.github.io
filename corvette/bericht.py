@@ -303,15 +303,21 @@ def gruppen_bilden(autos: list[dict]) -> None:
 
     # Europa: km oft gerundet (45.000) – gleiches Baujahr, exakt gleicher km-Stand, gleiches Land,
     # Preis höchstens 10 % auseinander, auf verschiedenen Seiten oder im selben Ort
+    # Ist der km-Stand "krumm" (26.232) und der Preis fast gleich, darf das Baujahr um 1 abweichen:
+    # die eine Seite nennt das Modelljahr, die andere die Erstzulassung.
     nach_km = {}
     for i, a in enumerate(autos):
         if a["j"] and a["km"] and a["km"] >= 5000 and a["e"]:
-            nach_km.setdefault((a.get("pr"), a["j"], a["km"], a["la"]), []).append(i)
+            nach_km.setdefault((a.get("pr"), a["km"], a["la"]), []).append(i)
     for liste in nach_km.values():
         for pos, i in enumerate(liste):
             for j in liste[pos + 1:]:
                 a, b = autos[i], autos[j]
-                if abs(a["e"] - b["e"]) > 0.10 * max(a["e"], b["e"]) or verschieden(a, b):
+                if abs(a["j"] - b["j"]) > 1 or verschieden(a, b):
+                    continue
+                if a["j"] != b["j"] and (a["km"] % 1000 == 0 or abs(a["e"] - b["e"]) > 0.03 * max(a["e"], b["e"])):
+                    continue
+                if abs(a["e"] - b["e"]) > 0.10 * max(a["e"], b["e"]):
                     continue
                 if a["qk"] != b["qk"] or (_ort(a) and _ort(a) == _ort(b)):
                     verbinden(i, j, False)
@@ -374,13 +380,22 @@ def wieder_eingestellt(autos: list[dict]) -> None:
 PLATZHALTER_UNTER = {"c5": 3000, "c6": 6000, "c7z06": 15000, "s197": 5000, "bmw5f": 3000, "bmw5g": 8000, "s6c7": 5000, "s4b8": 3000, "s4b9": 10000, "s5_8t": 3000, "s5b9": 10000, "s550": 12000, "bmw5d": 4000, "s4b5": 2500}
 
 
+def _fantasiepreis(p) -> bool:
+    """99.999, 111.111, 123.456, 999.999 … – solche Preise sind Platzhalter, kein echter Preis."""
+    try:
+        s = str(int(float(p)))
+    except (TypeError, ValueError):
+        return False
+    return len(s) >= 5 and (len(set(s)) == 1 or s in "1234567890" or s in "9876543210")
+
+
 def platzhalter_preise(autos: list[dict]) -> None:
     """Preise wie 1 € sind Platzhalter: wie „Preis auf Anfrage“ behandeln (kein Schnäppchen, kein Marktvergleich).
     Auktionen ausgenommen – dort ist ein niedriges Startgebot normal."""
     for a in autos:
         if a["ak"] == "Auktion" or not a["e"]:
             continue
-        if a["e"] < PLATZHALTER_UNTER.get(a.get("pr"), 3000):
+        if a["e"] < PLATZHALTER_UNTER.get(a.get("pr"), 3000) or _fantasiepreis(a["p"]):
             a["ph"], a["p"], a["e"], a["imp"] = a["p"], None, None, None
 
 
@@ -667,11 +682,11 @@ def erzeugen(db) -> str:
     for a in autos:
         a["dp"] = bewertung.vergleichspreis(a)
     platzhalter_preise(autos)
+    gruppen_bilden(autos)   # vor der Preis-Ampel: dasselbe Auto auf mehreren Seiten zählt nur einmal
     bewertung.schnaeppchen_bewerten(autos)
     markt = {p.id: bewertung.markt_statistik([a for a in autos if a["pr"] == p.id], p.modelljahre)
              for p in profile.aktive()}
     profil_namen = {p.id: p.name for p in profile.aktive()}
-    gruppen_bilden(autos)
     wieder_eingestellt(autos)
     echtheit(autos, fotocheck.fingerabdruecke(db))
     for a in autos:
@@ -967,7 +982,8 @@ VORLAGE = r"""<!DOCTYPE html>
   .markt th { text-align: right; color: var(--leise); font-weight: 600; }
   .markt td:first-child, .markt th:first-child { text-align: left; }
   .deal { font-size: .82rem; color: #15803d; font-weight: 600; }
-  .deal.teuer { color: #b45309; }
+  .deal.teuer { color: #b45309; } .deal.pruefen { color: #9a3412; font-weight: 500; }
+  .k-markt.pruefen { background: #ffedd5; color: #9a3412; } html.dunkel .k-markt.pruefen { background: #431407; color: #fdba74; }
   .vin-ok { color: #15803d; } .vin-warn { color: #b91c1c; font-weight: 600; }
   .rueck li { margin: 3px 0; }
   .stern { position: absolute; right: 8px; top: 8px; width: 38px; height: 38px; border-radius: 50%; border: 0;
@@ -1967,8 +1983,10 @@ try {
       <label>Marktvergleich
         <select id="f-deal">
           <option value="">alle</option>
-          <option value="s">💰 nur Schnäppchen</option>
-          <option value="f">günstiger als der Markt</option>
+          <option value="s">🟢 nur sehr günstige</option>
+          <option value="f">🟢 günstig</option>
+          <option value="ff">🟢 günstig oder 🟡 fair</option>
+          <option value="p">⚠️ auffällig billig (prüfen)</option>
         </select></label>
       <div class="mw-feld" id="art-box-feld"><span class="mw-titel">Angebotsart</span>
         <details class="mw" id="art-box"><summary><span id="art-text">Alle</span></summary>
@@ -2636,7 +2654,7 @@ function zeigen() {
 
   let liste = AUTOS.filter(a => ANSICHT === "merk" ? !!MERK[a.k] : !AUSGEBLENDET[a.k] && (!NUR_MIT_FOTOS() || hatFotos(a)) && !(SMART_MODUS() === "aus" && SMART[a.k]) &&
     (!pmin || (a[pfeld] != null && a[pfeld] >= pmin)) &&
-    (!deal || (a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.ab < 0))) &&
+    (!deal || (deal === "p" ? a.pa === "?" : deal === "ff" ? (a.pa === "g" || a.pa === "f") : a.ab != null && (deal === "s" ? a.ab <= -SCHN : a.pa === "g"))) &&
     (passt(faAn, a.fa) || (!a.fa && faUnbek)) && passt(geAn, a.ge) && passt(akAn, a.ak) &&
     (ausst.every(x => a.au.includes(x)) || (!a.ai && auUnbek)) &&
     paketPasst(a) && (!punkteMin || ((a.zx && a.zx.pt) || 0) >= punkteMin) &&
@@ -2799,11 +2817,17 @@ function karte(a, inGruppe) {
       ${/Totalschaden|Unfall|Defekt/.test(a.z) ? "<br>⚠ Reparaturkosten sind nicht eingerechnet!" : ""}
       <button type="button" class="k3 imp-knopf" data-impopt="1">⚙️ Anpassen: Umbau, Treuhand, Fahrzeugcheck …</button>
       </details>` : "";
-  // Marktvergleich
-  const dealText = a.ab == null ? "" : `<div class="deal${a.ab > 0 ? " teuer" : ""}" title="Verglichen mit ${a.vn} ähnlichen Autos (Baujahr ±1, ähnliche km, gleicher Zustand) – Preise fertig in Deutschland (Marktvergleich immer auf DE-Basis)">` +
-    (a.ab <= -3 ? `💰 ${-a.ab} % unter dem Marktpreis (≈ ${zahl(a.mw)} €)` : a.ab >= 3 ? `${a.ab} % über dem Marktpreis (≈ ${zahl(a.mw)} €)` : `fairer Preis (Markt ≈ ${zahl(a.mw)} €)`) + `</div>`;
-  const marktBadge = a.ab == null ? "" : `<span class="k-markt ${a.ab <= -SCHN ? "top" : a.ab <= -3 ? "gut" : a.ab >= 3 ? "teuer" : "fair"}" title="Verglichen mit ähnlichen Autos – Markt ≈ ${zahl(a.mw)} € (fertig in DE)">` +
-    `${a.ab <= -3 ? "−" + (-a.ab) + " %" : a.ab >= 3 ? "+" + a.ab + " %" : "fair"}<small>${a.ab <= -SCHN ? "Schnäppchen" : "zum Markt"}</small></span>`;
+  // Preis-Ampel (Vergleich mit ähnlichen Autos derselben Variante und Region; Ausreißer und Doppel-Inserate zählen nicht)
+  const AMPEL = {g: ["🟢", "günstig", "gut"], f: ["🟡", "fair", "fair"], t: ["🔴", "teuer", "teuer"],
+                 "?": ["⚠️", "prüfen", "pruefen"], i: ["🚢", "Import", "pruefen"]};
+  const amp = AMPEL[a.pa];
+  const mwTxt = a.mw ? `Marktwert ähnlicher Autos ≈ ${zahl(a.mw)} € (${a.vn} Vergleichsautos, Preise fertig in DE)` : "";
+  const dealText = !amp ? "" : `<div class="deal${a.pa === "t" ? " teuer" : a.pa === "?" || a.pa === "i" ? " pruefen" : ""}">` + (
+    a.pa === "?" ? `⚠️ Auffällig billig${a.mw ? ` – ähnliche Autos kosten ≈ ${zahl(a.mw)} €` : ""}. Oft eine Anzahlung, ein Import-Angebot ohne Transport/Zoll, ein Schaden oder ein Lockangebot – Inserat genau lesen.`
+    : a.pa === "i" ? "🚢 Import-/Auktionsangebot: der Preis ist meist ohne Transport, Zoll oder Reparatur."
+    : `${amp[0]} Preis ${amp[1]} – ${mwTxt}`) + `</div>`;
+  const marktBadge = !amp ? "" : `<span class="k-markt ${a.ab != null && a.ab <= -SCHN ? "top" : amp[2]}" title="${esc(mwTxt || amp[1])}">` +
+    `${amp[0]}<small>${a.ab != null && a.ab <= -SCHN ? "sehr günstig" : amp[1]}</small></span>`;
   // VIN-Check und Rückrufe
   const rjahr = (a.vc && a.vc.jahr) || a.j;
   const rr = /^(bmw|s4|s5|s6)/.test(PROF) ? [] : RUECKRUFE[PROF === "s197" ? "mustang:" + rjahr : rjahr] || [];
@@ -3149,10 +3173,10 @@ function topSchnaeppchen() {
   const top = AUTOS.filter(a => a.on && !AUSGEBLENDET[a.k] && hatFotos(a) && a.ab != null && a.ab <= -SCHN && a.e && a.img)
     .sort((x, y) => x.ab - y.ab).filter((a, i, l) => l.findIndex(b => b.gr === a.gr) === i).slice(0, 8);
   if (top.length < 2) return;
-  $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am weitesten unter dem Marktpreis</small></summary>
+  $("liste").insertAdjacentHTML("beforebegin", `<details class="top-box" open><summary>🏆 Top-Schnäppchen gerade (${top.length}) <small>– am günstigsten im Vergleich zu ähnlichen Autos</small></summary>
     <div class="top-leiste">${top.map(a => `<button type="button" class="top-karte" data-top="${esc(a.k)}">
       <img loading="lazy" src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
-      <span class="top-prozent">−${-a.ab} %</span>
+      <span class="top-prozent">🟢 Markt ≈ ${zahl(a.mw)} €</span>
       <b>${zahl(a.e)} €</b><small>${a.j || ""} · ${a.km != null ? zahl(a.km) + " km" : "km ?"} · ${FLAGGE[a.la] || ""} ${esc(a.la)}</small>
       <small>${esc(a.z)}</small></button>`).join("")}</div></details>`);
   document.querySelector(".top-leiste").addEventListener("click", e => {
@@ -3212,7 +3236,7 @@ function vglZeigen() {
     ["", a => `<td><img src="${esc(a.img || "")}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'"><div class="vgl-titel">${esc(a.t)}</div></td>`],
     ["Preis", a => zelle(a, a.e ? `${zahl(a.e)} €` : "?", "e", bp)],
     [`Fertig ${ZIEL_KURZ}`, a => zelle(a, a.dp ? `${zahl(a.dp)} €${IN_CH ? `<br><small>≈ ${zahl(chf(a.dp))} CHF</small>` : ""}` : "?", "dp", bdp)],
-    ["Marktvergleich", a => zelle(a, a.ab == null ? "–" : a.ab <= -3 ? `💰 ${-a.ab} % darunter` : a.ab >= 3 ? `${a.ab} % darüber` : "fair", "ab", bab)],
+    ["Preis-Ampel", a => zelle(a, ({g: "🟢 günstig", f: "🟡 fair", t: "🔴 teuer", "?": "⚠️ prüfen", i: "🚢 Import"})[a.pa] || "–", "ab", bab)],
     ["Preisänderung", a => { const pa = preisAenderung(a); return `<td>${pa ? `${pa.diff < 0 ? "📉 −" : "📈 +"}${zahl(Math.abs(pa.diff))} ${esc(a.w)}` : "–"}</td>`; }],
     ["Baujahr", a => zelle(a, a.j || "?", "j", bj)],
     ["Kilometer", a => zelle(a, a.km != null ? zahl(a.km) : "?", "km", bkm)],
@@ -3639,10 +3663,12 @@ function empfehlung(a) {
   if (a.ab != null) {
     const pk = Math.max(-30, Math.min(40, -a.ab * 1.5));
     grund(pk, a.ab <= -3
-      ? `💰 <b>${-a.ab} % unter dem Marktwert</b>: ${a.vn} ähnliche Autos (Baujahr ±1, ähnliche km, gleicher Zustand) kosten fertig in Deutschland im Mittel ${zahl(a.mw)} €`
-      : a.ab >= 3 ? `💸 ${a.ab} % über dem Marktwert (ähnliche Autos: ${zahl(a.mw)} €)`
-      : `⚖ Preis liegt im Marktdurchschnitt (ähnliche Autos: ${zahl(a.mw)} €)`);
-  } else if (!a.e) grund(-10, "❔ Kein Preis angegeben – erst beim Verkäufer anfragen");
+      ? `🟢 <b>Günstig</b>: ${a.vn} ähnliche Autos (gleiche Variante, Baujahr ±1, ähnliche km, gleicher Zustand) kosten fertig in Deutschland im Mittel ${zahl(a.mw)} €`
+      : a.ab >= 3 ? `🔴 Teurer als ähnliche Autos (Marktwert ≈ ${zahl(a.mw)} €)`
+      : `🟡 Fairer Preis (ähnliche Autos: ${zahl(a.mw)} €)`);
+  } else if (a.pa === "?") grund(-5, `⚠️ Auffällig billig (ähnliche Autos ≈ ${zahl(a.mw)} €) – Anzahlung, Import ohne Zoll, Schaden oder Lockangebot? Genau prüfen`);
+  else if (a.pa === "i") grund(-5, "🚢 Import-/Auktionsangebot – Preis meist ohne Transport, Zoll oder Reparatur");
+  else if (!a.e) grund(-10, "❔ Kein Preis angegeben – erst beim Verkäufer anfragen");
   else g.push([0, "❔ Kein Marktvergleich möglich – zu wenige ähnliche Autos online"]);
 
   // Begehrte Werks-Ausstattung (seltene Extras zählen etwas mehr)
@@ -4322,9 +4348,9 @@ function echtheit(a) {
     stufe = "hoch";
     gruende.push(`gleiche ${[...new Set(billiger.flatMap(x => x.g))].join(" / ").replace(/gleiche[sr]? /g, "")} wie ein anderes Inserat, aber ${Math.round((1 - a.e / billiger[0].e) * 100)} % billiger`);
   }
-  if (a.ab != null && a.ab <= -40 && a.ak !== "Auktion" && !/schaden|salvage|defekt|total/i.test(a.z || "")) {
+  if (a.pa === "?" && a.ak !== "Auktion" && !/schaden|salvage|defekt|total/i.test(a.z || "")) {
     stufe = "hoch";
-    gruende.push(`${-a.ab} % unter dem Marktwert – zu gut, um wahr zu sein?`);
+    gruende.push(`viel billiger als ähnliche Autos (≈ ${zahl(a.mw)} €) – zu gut, um wahr zu sein?`);
   }
   return {stufe, gruende, kurz: gruende[0] || "", treffer: tr};
 }
@@ -4359,7 +4385,7 @@ function verhandlung(a) {
   let rabatt = 4;
   g.push("Üblicher Spielraum bei Gebrauchtwagen: ca. 3–5 %");
   if (a.ab != null && a.ab > 3) { const r = Math.min(10, a.ab / 2); rabatt += r; g.push(`Preis liegt ${a.ab} % über vergleichbaren Autos`); }
-  if (a.ab != null && a.ab <= -15) { rabatt -= 2; g.push(`Schon ${-a.ab} % unter dem Markt – wenig Luft, eher schnell zuschlagen`); }
+  if (a.ab != null && a.ab <= -15) { rabatt -= 2; g.push(`Schon deutlich unter dem Markt – wenig Luft, eher schnell zuschlagen`); }
   if (tage > 120) { rabatt += 5; g.push(`Steht schon ${tage} Tage – der Verkäufer wartet lange`); }
   else if (tage > 60) { rabatt += 3; g.push(`Steht schon ${tage} Tage`); }
   else if (tage > 30) { rabatt += 1; g.push(`Seit ${tage} Tagen online`); }
