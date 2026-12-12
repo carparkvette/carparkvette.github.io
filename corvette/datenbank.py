@@ -8,7 +8,7 @@
 import json
 import sqlite3
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .einstellungen import DATEN_ORDNER, DATENBANK_DATEI
 from .fahrzeug import Fahrzeug
@@ -68,6 +68,9 @@ def oeffnen() -> sqlite3.Connection:
     db.execute("UPDATE fahrzeuge SET profil='c5' WHERE profil IS NULL OR profil=''")
     # eBay: keine Benutzernamen von Verkäufern behalten (eBay-Regel "Marketplace Account Deletion")
     db.execute("UPDATE fahrzeuge SET verkaeufer='' WHERE quelle='ebay' AND verkaeufer NOT IN ('', 'Händler', 'Privat')")
+    # MarketCheck liefert nur neue Inserate: nach 45 Tagen ohne neue Meldung gilt ein Auto als weg
+    db.execute("UPDATE fahrzeuge SET online=0, offline_seit=? WHERE quelle='marketcheck' AND online=1 AND zuletzt_gesehen < ?",
+               (jetzt(), (datetime.now() - timedelta(days=45)).isoformat(timespec="seconds")))
     db.commit()
     return db
 

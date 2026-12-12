@@ -63,6 +63,8 @@ def _seite_alle_familien(seite, familien):
         try:
             funde, vollstaendig, fehler = _mit_suchwoertern(seite)
             art = "ok"
+            if getattr(seite, "NUR_NEUE", False):
+                vollstaendig = False   # liefert nur neue Inserate -> nichts als "nicht mehr online" markieren
         except Uebersprungen as grund:
             art, funde, vollstaendig, fehler = "übersprungen", [], False, str(grund)
         except Teilergebnis as teil:

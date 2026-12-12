@@ -41,6 +41,7 @@ jobs:
       MAIL_AN: ${{ secrets.MAIL_AN }}
       EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
       EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}
+      MARKETCHECK_API_KEY: ${{ secrets.MARKETCHECK_API_KEY }}
     steps:
       - uses: actions/checkout@v7
 
