@@ -2888,7 +2888,6 @@ function karte(a, inGruppe) {
         <p><b>Zustand:</b> ${esc(a.zd)}<br><b>Wirklich ${/^(s197|bmw|s4|s5|s6)/.test(PROF) ? "ein" : "eine"} ${KURZ}?</b> ${a.c5 === "sicher" ? "✔ Ja, sicher" : "❔ Wahrscheinlich – bitte im Inserat nachprüfen"} (${esc(a.c5g)})<br>` +
         `${fakten.length ? `<b>Daten:</b> ${fakten.join(" · ")}<br>` : ""}${a.v ? `<b>Verkäufer:</b> ${esc(a.v)}<br>` : ""}<b>VIN:</b> ${esc(a.vin || "–")}${vinText}<br><b>Quelle:</b> ${esc(a.q)}${verlauf}</p>
         ${mkText}
-        ${rueckText}
         ${reparaturBox(a)}
         ${checkliste(a)}
         ${echtDetails(a)}
