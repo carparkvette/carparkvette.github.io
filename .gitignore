@@ -7,7 +7,7 @@ daten/
 
 # Wird bei jedem Lauf neu erzeugt
 corvette_angebote.html
-icon.png
+icon*.png
 daten_*.js
 _site/
 __pycache__/

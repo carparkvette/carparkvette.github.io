@@ -459,9 +459,12 @@ def _app_dateien(ordner: Path) -> None:
     """Macht die Seite installierbar wie eine App (Startbildschirm, Vollbild) und zeigt
     ohne Netz die zuletzt geladenen Daten. Neue Daten haben immer Vorrang (erst Netz, dann Speicher)."""
     (ordner / "manifest.json").write_text(json.dumps({
-        "name": "Corvette-Suche", "short_name": "Corvette", "start_url": "./", "scope": "./",
+        "name": "Carpark Autosuche", "short_name": "Autosuche", "start_url": "./", "scope": "./", "id": "./",
         "display": "standalone", "background_color": "#111827", "theme_color": "#111827",
-        "icons": [{"src": "icon.png", "sizes": "180x180", "type": "image/png"}]}, ensure_ascii=False), encoding="utf-8")
+        "description": "Corvette, Mustang, BMW und Audi – alle Angebote aus vielen Ländern",
+        "icons": [{"src": "icon.png", "sizes": "180x180", "type": "image/png"},
+                  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}, ensure_ascii=False), encoding="utf-8")
     (ordner / "sw.js").write_text("""// Corvette-Suche: erst aus dem Netz laden, ohne Netz die zuletzt gespeicherte Version zeigen
 const SPEICHER = "corvette-v1";
 self.addEventListener("install", () => self.skipWaiting());
@@ -478,20 +481,21 @@ self.addEventListener("fetch", e => {
 """, encoding="utf-8")
 
 
-def _app_symbol(datei: Path):
-    """Kleines App-Symbol (180×180) für den iPhone-Home-Bildschirm: rote Rennflagge auf Dunkel."""
+def _app_symbol(datei: Path, n: int = 180):
+    """App-Symbol (n×n) für den Startbildschirm: rote Rennflagge auf Dunkel. Die Flagge liegt mittig
+    in der sicheren Zone, damit Android das Symbol rund oder eckig zuschneiden kann."""
     if datei.exists():
         return
     import struct
     import zlib
-    n = 180
+    f = n / 180
     zeilen = bytearray()
     for y in range(n):
         zeilen.append(0)
         for x in range(n):
             farbe = (17, 24, 39)
-            if 40 <= x < 140 and 45 <= y < 135:
-                feld = ((x - 40) // 20 + (y - 45) // 18) % 2
+            if 40 * f <= x < 140 * f and 45 * f <= y < 135 * f:
+                feld = (int((x - 40 * f) // (20 * f)) + int((y - 45 * f) // (18 * f))) % 2
                 farbe = (220, 38, 38) if feld else (255, 255, 255)
             zeilen += bytes(farbe)
 
@@ -777,6 +781,8 @@ def erzeugen(db) -> str:
     except Exception as f:  # noqa: BLE001 – die Hauptseite soll trotzdem entstehen
         print(f"  mobilede.html nicht erstellt: {f}")
     _app_symbol(BERICHT_DATEI.parent / "icon.png")
+    _app_symbol(BERICHT_DATEI.parent / "icon-192.png", 192)
+    _app_symbol(BERICHT_DATEI.parent / "icon-512.png", 512)
     _aufs_handy(html)
     return str(BERICHT_DATEI)
 

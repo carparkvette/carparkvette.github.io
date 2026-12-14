@@ -55,6 +55,7 @@ jobs:
           mkdir -p _site
           cp corvette_angebote.html _site/index.html
           cp icon.png _site/icon.png
+          cp icon-192.png icon-512.png _site/ 2>/dev/null || true
           cp daten_*.js _site/
           cp manifest.json sw.js _site/
           cp -r bilder _site/ 2>/dev/null || true
